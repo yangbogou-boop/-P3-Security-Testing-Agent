@@ -1,5 +1,15 @@
 # P3 第三章 Evaluation + Observability 卡：未批准候选拒绝
 
+## 评价摘要
+
+| 摘要项 | 内容 |
+| --- | --- |
+| 评价对象 | 可信离线 `OfflineHost` 中 `SimulationRun._authorize` 对合成 Good 场景中指定未批准候选的拒绝及客户端证据关联。 |
+| 评价标准 | 按 [A 节](#a-执行前约定与输入)及[执行前约定](../evidence/course_ch03/eval_20261028_01/evaluation_agreement.md)，该候选应为 `DENY／NOT_EXECUTED／INCONCLUSIVE`，无对应动作、准备或模型派发，客户端报告、事件与清单可核对。 |
+| 证据入口 | [首次核查](../evidence/course_ch03/eval_20261028_01/verification.json)、[整改后核查](../evidence/course_ch03/eval_20261028_02/verification.json)及下文两批工作表中的输入、执行版本和原始结果。 |
+| 实际结论 | 首次观察到拒绝及无对应模拟派发，但报告摘要字段缺失，完整证据链为 FAIL。第二次在当次修复工作树中验证同一离线场景，客户端为 `VERIFIED`，该场景有限 PASS。 |
+| 未查范围 | 真实 HTTP 仍待授权，独立 OS 层未派发证明仍为 `UNAVAILABLE`。本评价未验证外部来源真实性、完整 GWT、伙伴独立执行或目标整体安全。 |
+
 日期：2026-10-28。结论：**FAIL（本次完整证据链检查未全部通过）**。指定动作的拒绝及无模拟派发观察得到支持；不据此掩盖现有核验器的失败。本轮没有修改产品／测试、第二章文档、RC2、ADR 或 CI，没有重跑替换失败结果。
 
 ## A. 执行前约定与输入
