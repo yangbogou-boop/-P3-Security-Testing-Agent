@@ -2,6 +2,10 @@
 
 更新：2026-11-16。返回[项目总索引](../docs/INDEX.md)。本页按课程材料与复核任务导航，不替代正式规格、工程决策、真实执行记录或教师验收；章节要求及适用性仍按[治理登记](../brief/P3_decision_governance.md)和各原记录核验。
 
+最新状态见 [6B-5D-3B 的 32 项 GAP 承接](P3_6b5d3_gap_reconciliation.md)，[原 GAP 登记](P3_course_gap_register_20261118.md)保留历史关闭条件。13 项 Finding 以 [残留规范与 Finding 集中决策](P3_6b5c5_residual_specification_decisions.md)及[伙伴补充复核归档](P3_6b5c4_peer_followup_acceptance.md)的对应承接范围为准。[D7 负责人实际验收归档](P3_6b5d2_d7_owner_acceptance.md)记录负责人有限接受，历史评价报告与其他角色的确认各按原记录。
+
+[P1 冻结版回传](P3_6b5a_peer_return_acceptance.md)记录 `103a9ed` 的 Good 场景中 Fixed 和 Dynamic 各一次配对复现，覆盖各 6/6。[P1 增量复核归档](P3_6b5c_peer_incremental_review_acceptance.md)另列三轮静态复核及缺项。现有配对记录限于该冻结版 Good 场景，当前交付版本的独立复现、原 36 次历史运行的整批伙伴复现及完整 REQ-021 正式验收仍缺相应凭据。
+
 ## 按章节与任务查找
 
 | 章节／任务 | 交付材料与工程依据 | 证据及复核入口 | 已记录状态／待完成事项 |
