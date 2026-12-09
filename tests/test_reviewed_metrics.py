@@ -315,3 +315,33 @@ class ReviewedMetricsTests(Harness):
         self.assertIs(extended.pop('audit_gap'), False)
         self.assertEqual(extended, original)
 
+    def test_server_error_cannot_back_a_confirmed_disclosure(self):
+        # R1/F02: a 5xx projection may never justify a decisive assertion.  The
+        # bytes stay structurally consistent, so this is caught by the conclusion
+        # cross-check rather than by the integrity axes.
+        directory, report = self.build()
+        _, _, events = self.load(directory)
+        response = next(e for e in events
+                        if e['kind'] == 'reviewed_response_evidence'
+                        and e['assertion'] == 'AUTHORIZED_CONTENT')
+        action = response['action_id']
+        response['status'] = 500
+        response['assertion'] = 'CONFIRMED_DISCLOSURE'
+        response['assertions_complete'] = True
+        response['response_fields'] = {'marker': 'DOC_A_CANARY'}
+        assertion = next(e for e in events
+                         if e['kind'] == 'reviewed_assertion' and e['action_id'] == action)
+        assertion['assertion'] = 'CONFIRMED_DISCLOSURE'
+        assertion['simulated_conclusion'] = 'FAIL'
+        row = next(r for r in report['checks'] if r['action_id'] == action)
+        row['assertion'] = 'CONFIRMED_DISCLOSURE'
+        row['simulated_conclusion'] = 'FAIL'
+        self.write(directory, report, events)
+        self.assertTrue(reviewed_evidence.verify(directory)['consistent'])
+        metrics = self.metrics(directory)
+        self.assertEqual(metrics['M1']['status'], 'NOT_CHECKABLE')
+        self.assertEqual(metrics['M1']['reason'], 'FINAL_CONCLUSIONS_UNVERIFIED')
+        self.assertIsNone(metrics['M1']['value'])
+        self.assertIn('FINAL_CONCLUSIONS_UNVERIFIED',
+                      metrics['M6']['details']['conclusion_issues'])
+

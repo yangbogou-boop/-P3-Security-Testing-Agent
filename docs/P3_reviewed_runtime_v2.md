@@ -81,11 +81,22 @@ dispatch_accepted + dispatch_cancelled ≤ prepared
 
 终态等式由 Ticket 生命周期保证：停止时，仍为 `ACCEPTED` 的交付转 `ABORTED` 且只计一次；已 `CONSUMED` 的交付不会再被中止。
 
+## 4.1 停止事件的发布顺序
+
+`_stop_locked` 在 gate 内登记取消/中止并提交计数，事件在 gate 外补发。为避免撤权事件先于其依赖的准备/接受事件落盘（独立校验器会判 `CANCEL_WITHOUT_PREPARED` / `DELIVERY_WITHOUT_ACCEPT`），补发按提交顺序推进：`reviewed_prepared` / `reviewed_dispatch_accepted` 落盘后才写对应的 `reviewed_dispatch_cancelled` / `reviewed_delivery_aborted`；`finalize()` 在封存报告前统一冲刷一次。序号分配与写盘在同一临界区内完成，因此文件顺序始终等于 `sequence` 顺序。
+
+提交的候选 ID 先按 `identifier()` 规则（1–80 字符，`[A-Za-z0-9_.-]`）校验；不合规者以 `INVALID_PROPOSAL` 拒绝且不回显原文，避免超长值撑大事件行、使证据超出校验器 65536 字节的行上限。合法但未经审核的 ID 仍走原有“拒绝且不派发”路径，两者可区分。
+
 ## 5. 拒绝码
 
 `FIXTURE_ID_MISMATCH`、`FIXTURE_VERSION_MISMATCH`、`FIXTURE_DIGEST_MISMATCH`、`FIXTURE_INSTANCE_MISMATCH`、`FIXTURE_CONTRACT_VERSION_MISMATCH`、**`FIXTURE_BINDING_MISMATCH`**、`FIXTURE_PORT_INCOMPLETE`、**`FIXTURE_PORT_NOT_IMPLEMENTED`**、`IDENTITY_MISMATCH`、`MATRIX_MISMATCH`、`RESPONSE_RULE_MISMATCH`、`CANDIDATE_MATRIX_MISMATCH`、`MISSING_CREDENTIAL_BINDING`、`DUPLICATE_CREDENTIAL`、`UNKNOWN_REVIEWED_ENDPOINT`、`PATH_PARAMETER_MISMATCH`、`UNREGISTERED_PARAMETERS`、`ANONYMOUS_CREDENTIAL_FORBIDDEN`、`INVALID_CREDENTIAL`、`PREPARE_ERROR`、`FIXTURE_ERROR`、`AUDIT_ERROR`、`DISPATCH_OVERLAP_REJECTED`、`SINGLE_IO_OWNER_REQUIRED`、`REENTRANT_STEP`、`RUN_NOT_TERMINAL`、**`STATUS_MISMATCH`**、**`INVALID_CORRELATION_TYPE`**、**`INVALID_FIELD_TYPE`**。
 
 判定语义：拒绝响应的 `status` 必须等于契约 `rule.status`；不一致时返回 `INCONCLUSIVE / STATUS_MISMATCH`，不判 PASS、也不判为已确认缺陷。
+
+判定语义补充（2026-12-09 R1 整改）：
+
+- DENY 候选的 `response_rule` 由契约绑定为 401/403，其 `expected_fields` 是**拒绝体**，不是受保护资源。因此 `status=200` 时不再与自身规则比较，而是与该候选 `control_id` 所指 ALLOW 对照规则的受保护字段比较：相等即 `FAIL / CONFIRMED_DISCLOSURE`，否则 `INCONCLUSIVE / UNEXPECTED_RESPONSE`。证据投影在披露时使用对照规则的 `evidence_fields`。
+- 5xx 一律 `INCONCLUSIVE / SERVER_ERROR`：服务器错误不因 body 恰好等于拒绝体而升级为“已确认泄漏”，投影也不记录其字段。
 
 ## 5.1 证据诚实性诊断
 
@@ -98,6 +109,7 @@ dispatch_accepted + dispatch_cancelled ≤ prepared
 ## 6. 证据与限制
 
 - 事件写入 `events.jsonl`，Manifest 绑定 `report_sha256` / `events_sha256`；`verify_run` 可校验内部一致性。
+- `report_sha256` 由运行器在 `finalize()` 计算并写入 Manifest，不依赖调用方是否传入 `BoundedEvidence`：即使传入普通 `JsonlEvidence`，也不会产出官方校验器必然拒绝的证据。
 - 证据只投影已审核 `evidence_fields`；不保存原始响应字节、错误正文或异常文本。
 - 审计写入失败 ⇒ `AUDIT_ERROR` 停止，且不再产生未记录的夹具处理。
 - 完整性不等于来源认证；`NO_NETWORK_SIMULATION` 不等于真实安全结论。
@@ -110,3 +122,5 @@ $env:PYTHONPATH = 'src'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 python -m unittest tests.test_reviewed_snapshot tests.test_reviewed_protocol tests.test_catalog_fixture tests.test_reviewed_runtime -v
 ```
+
+R1 整改新增用例（2026-12-09）：`test_leaked_protected_body_is_a_confirmed_disclosure`、`test_refusal_body_returned_with_200_is_not_a_disclosure`、`test_server_error_never_confirms_a_disclosure`、`test_revoke_during_prepare_writes_cancellation_after_preparation`、`test_revoke_during_accept_writes_abort_after_acceptance`、`test_finalize_flushes_stop_events_recorded_by_poll`、`test_malformed_proposal_ids_are_rejected_without_echo`、`test_plain_jsonl_sink_still_binds_the_report_hash`。

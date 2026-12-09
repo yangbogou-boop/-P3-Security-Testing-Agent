@@ -106,6 +106,12 @@ dispatch_accepted → delivery_consumed → fixture_started → fixture_handled 
 
 审计失败时（`audit_gap`、`evidence_complete=false` 或 `unpersisted_event_kinds` 非空），已提交的计数可能没有对应事件，精确跃迁**不可判定**：只保留单调性检查，并把 `event counter transitions` 登记为 unverifiable。
 
+### 5.3 决定性断言的状态域
+
+`_assertion_issue` 只接受各断言声明的状态码：`AUTHORIZED_CONTENT` 与 `CONFIRMED_DISCLOSURE` 仅 200，`REFUSAL_WITH_CONTROL` 与 `CONFIRMED_OVERDENIAL` 仅 401/403。5xx 不再被当作“关联到的泄漏”（2026-12-09 R1）：服务端错误既不能支持决定性断言，也不会被计为已决结论，而以 `FINAL_CONCLUSIONS_UNVERIFIED` 登记为不可判定。
+
+该判定属结论层（`_verified_metric_facts` → `reviewed_metrics`），`verify()` 的六轴仍只负责字节完整性、计数重放与关联顺序。两层职责不合并，因此“结构自洽”从不等于“结论正确”。
+
 ## 6. Fail-Closed
 
 ```text

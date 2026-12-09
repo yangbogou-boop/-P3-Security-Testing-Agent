@@ -273,6 +273,19 @@ class SupervisorTests(unittest.TestCase):
         self.assertTrue(result['human_review_observed']);self.assertFalse(result['execution_allowed'])
         self.assertIn(dict(category='RUN_BINDING_PENDING',field='trusted_host'),result['issues'])
 
+    def test_invalid_owner_delegation_is_not_observed_review(self):
+        # A delegate owner without a delegation reference is not a valid record, so
+        # the diagnostic must not claim a human review was observed for it.
+        for role,delegation in (('delegate',None),('delegate',''),('owner','delegate-ref')):
+            with self.subTest(role=role,delegation=delegation):
+                doc=self.document();doc['owner']['role']=role;doc['owner']['delegation_ref']=delegation
+                result=authorization_preflight(doc,now=1,review_source=lambda field,digest:True)
+                expected=(dict(category='MISSING',field='owner.delegation_ref') if role=='delegate'
+                          else dict(category='CONFLICT',field='owner.delegation_ref'))
+                self.assertIn(expected,result['issues'])
+                self.assertFalse(result['human_review_observed'])
+                self.assertFalse(result['execution_allowed'])
+
     def test_material_conflicts_and_exception_permission(self):
         doc=self.document();doc['owner']['scope_digest']='f'*64;doc['experiment_scope']=['TIMEOUT']
         result=authorization_preflight(doc,now=101)

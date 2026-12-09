@@ -206,3 +206,61 @@ class ReviewedProtocolTests(unittest.TestCase):
             body[key] = value
             with self.assertRaises(InvalidInput):
                 correlate_v2(body, action, self.snapshot)
+
+    # -- R1: disclosure direction and server errors -------------------------
+    def _deny_bodies(self):
+        """The reviewed DENY candidate and the two bodies its contract names."""
+        spec = self.snapshot.candidate('CAT-N-DOC-B-READER')
+        own = self.snapshot.rule(spec.response_rule)
+        control = self.snapshot.candidate(spec.control_id)
+        protected = self.snapshot.rule(control.response_rule)
+        self.assertEqual((spec.expected, own.status), ('DENY', 403))
+        self.assertEqual((control.expected, protected.status), ('ALLOW', 200))
+        return spec, dict(own.expected_fields), dict(protected.expected_fields)
+
+    def _envelope(self, fields):
+        return {'request_id': 'action_r1_probe',
+                'fixture_instance_id': self.snapshot.fixture_instance_id,
+                'contract_version': self.snapshot.contract_version,
+                'fields': fields}
+
+    def test_leaked_protected_body_is_a_confirmed_disclosure(self):
+        spec, _, protected = self._deny_bodies()
+        self.assertIn('marker', protected)
+        observation = Observation(True, 200, self._envelope(protected), None, None, True)
+        verdict = evaluate_v2(self.snapshot, spec, observation, 'action_r1_probe')
+        self.assertEqual(verdict.simulated_conclusion, 'FAIL')
+        self.assertEqual(verdict.assertion, 'CONFIRMED_DISCLOSURE')
+        projection = projection_v2(self.snapshot, spec, observation, verdict,
+                                   'action_r1_probe')
+        self.assertTrue(projection['assertions_complete'])
+        self.assertEqual(projection['response_fields'], {'marker': 'DOC_B_CANARY'})
+
+    def test_refusal_body_returned_with_200_is_not_a_disclosure(self):
+        # The DENY candidate's own rule describes the refusal body; returning it
+        # with 200 is a contract mismatch, never a confirmed disclosure.
+        spec, refusal, _ = self._deny_bodies()
+        observation = Observation(True, 200, self._envelope(refusal), None, None, True)
+        verdict = evaluate_v2(self.snapshot, spec, observation, 'action_r1_probe')
+        self.assertEqual(verdict.simulated_conclusion, 'INCONCLUSIVE')
+        self.assertEqual(verdict.assertion, 'UNEXPECTED_RESPONSE')
+        projection = projection_v2(self.snapshot, spec, observation, verdict,
+                                   'action_r1_probe')
+        self.assertFalse(projection['assertions_complete'])
+        self.assertIsNone(projection['response_fields'])
+
+    def test_server_error_never_confirms_a_disclosure(self):
+        # A 5xx body is not reviewed evidence of anything, whichever body it echoes.
+        spec, refusal, protected = self._deny_bodies()
+        for status in (500, 503):
+            for fields in (refusal, protected):
+                with self.subTest(status=status, body=sorted(fields)):
+                    observation = Observation(True, status, self._envelope(fields),
+                                              None, None, True)
+                    verdict = evaluate_v2(self.snapshot, spec, observation,
+                                          'action_r1_probe', control_pass=True)
+                    self.assertEqual(verdict.simulated_conclusion, 'INCONCLUSIVE')
+                    self.assertEqual(verdict.assertion, 'SERVER_ERROR')
+                    projection = projection_v2(self.snapshot, spec, observation, verdict,
+                                               'action_r1_probe')
+                    self.assertIsNone(projection['response_fields'])

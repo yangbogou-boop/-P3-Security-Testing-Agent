@@ -3,12 +3,14 @@ linearisation, counter invariants and audit boundaries.
 
 All concurrency tests use ``threading.Event`` barriers; no test sleeps.
 """
+import json
 import tempfile
 import threading
 import unittest
 from pathlib import Path
 
 from p3_core.evidence import JsonlEvidence, MemoryEvidence
+from p3_core.http import reviewed_evidence
 from p3_core.http.audit import BoundedEvidence, verify_run
 from p3_core.http.catalog_fixture import CatalogFixture
 from p3_core.http.reviewed_contract import (
@@ -118,6 +120,35 @@ class _FailingSink:
 
     def finish(self, manifest, report):
         raise OSError('AUDIT_FAILURE')
+
+
+class _GatedSink:
+    """Delegating sink that holds one chosen event until the test releases it.
+
+    Lets a test place a revocation inside the window between a state commit and
+    the event that records it, which is exactly where a stop event could
+    otherwise overtake the event it depends on.
+    """
+
+    def __init__(self, inner, gate_kind):
+        self.inner, self.gate_kind = inner, gate_kind
+        self.blocked = threading.Event()
+        self.release = threading.Event()
+        self.events = []
+
+    def open(self, run_id, redactor):
+        self.inner.open(run_id, redactor)
+
+    def emit(self, event):
+        if event['kind'] == self.gate_kind:
+            self.blocked.set()
+            if not self.release.wait(5):
+                raise OSError('GATE_TIMEOUT')
+        self.inner.emit(event)
+        self.events.append(event['kind'])
+
+    def finish(self, manifest, report):
+        self.inner.finish(manifest, report)
 
 
 class ReviewedRuntimeTests(unittest.TestCase):
@@ -910,3 +941,117 @@ class ReviewedRuntimeTests(unittest.TestCase):
         stale_review = material('review', 'contract-review', encode(changed), stale_scope)
         with self.assertRaises(InvalidInput):
             _bind_reviewed_contract(stale_review, registry=registry, now=10, **binding)
+
+    # -- R1: stop events must never overtake the commit event they end -------
+    def _interleaved_revoke(self, gate_kind):
+        """Revoke while ``gate_kind`` is mid-emit; return (sink, run, report)."""
+        holder = {}
+
+        def drive(run):
+            run.start()
+            run.submit_id(ALLOW)
+            for _ in range(3):      # authorize, prepare, accept
+                run.step()
+
+        with tempfile.TemporaryDirectory() as root:
+            sink = _GatedSink(JsonlEvidence(Path(root)), gate_kind)
+            run, _, _ = bound(evidence=BoundedEvidence(sink))
+            worker = threading.Thread(target=drive, args=(run,))
+            worker.start()
+            try:
+                self.assertTrue(sink.blocked.wait(5), 'event never reached the sink')
+                self.assertEqual(run.state, 'RUNNING')
+                run.revoke()
+            finally:
+                sink.release.set()
+                worker.join(5)
+            self.assertFalse(worker.is_alive())
+            report = run.finalize()
+            result = reviewed_evidence.verify(Path(root) / report['run_id'])
+            holder.update(sink=sink, run=run, report=report, result=result)
+        return holder
+
+    def test_revoke_during_prepare_writes_cancellation_after_preparation(self):
+        outcome = self._interleaved_revoke('reviewed_prepared')
+        kinds = outcome['sink'].events
+        self.assertIn('reviewed_prepared', kinds)
+        self.assertIn('reviewed_dispatch_cancelled', kinds)
+        self.assertLess(kinds.index('reviewed_prepared'),
+                        kinds.index('reviewed_dispatch_cancelled'))
+        self.assertNotEqual(outcome['run'].reason, 'RUNTIME_ERROR')
+        self.assertEqual(outcome['report']['reviewed_counts']['dispatch_cancelled_count'], 1)
+        self.assertEqual(outcome['run'].check_invariants(), [])
+        self.assertTrue(outcome['result']['consistent'],
+                        (outcome['result']['gaps'], outcome['result']['violations']))
+
+    def test_revoke_during_accept_writes_abort_after_acceptance(self):
+        outcome = self._interleaved_revoke('reviewed_dispatch_accepted')
+        kinds = outcome['sink'].events
+        self.assertIn('reviewed_dispatch_accepted', kinds)
+        self.assertIn('reviewed_delivery_aborted', kinds)
+        self.assertLess(kinds.index('reviewed_dispatch_accepted'),
+                        kinds.index('reviewed_delivery_aborted'))
+        self.assertNotEqual(outcome['run'].reason, 'RUNTIME_ERROR')
+        self.assertEqual(outcome['report']['reviewed_counts']['delivery_aborted_count'], 1)
+        self.assertEqual(outcome['run'].check_invariants(), [])
+        self.assertTrue(outcome['result']['consistent'],
+                        (outcome['result']['gaps'], outcome['result']['violations']))
+
+    def test_finalize_flushes_stop_events_recorded_by_poll(self):
+        holder = {'now': 1000.0}
+        with tempfile.TemporaryDirectory() as root:
+            run, _, snapshot = bound(clock=lambda: holder['now'],
+                                     evidence=BoundedEvidence(JsonlEvidence(Path(root))))
+            run.start()
+            run.submit_id(ALLOW)
+            run.step()
+            run.step()          # authorize, prepare: the slot never reaches the ledger
+            self.assertEqual(run.reviewed_counts()['prepared_count'], 1)
+            holder['now'] = 1000.0 + snapshot.logical_timeout_seconds + 1
+            self.assertFalse(run.poll())
+            self.assertEqual(run.state, 'STOPPED')
+            self.assertEqual(run.reviewed_counts()['dispatch_cancelled_count'], 1)
+            report = run.finalize()
+            trail = (Path(root) / report['run_id'] / 'events.jsonl').read_text(encoding='utf-8')
+            kinds = [json.loads(line)['kind'] for line in trail.splitlines()]
+            self.assertIn('reviewed_dispatch_cancelled', kinds)
+            self.assertEqual(report['unpersisted_event_kinds'], [])
+            result = reviewed_evidence.verify(Path(root) / report['run_id'])
+        self.assertEqual(result['axes']['counter_consistency'], 'MATCH')
+        self.assertTrue(result['consistent'], (result['gaps'], result['violations']))
+
+    # -- R1: proposal identifiers are validated before they are echoed -------
+    def test_malformed_proposal_ids_are_rejected_without_echo(self):
+        run, _, _ = bound()
+        run.start()
+        bad = ('', 'has space', 'x' * 81, 'semi;colon', 'slash/id', '{"k": 1}')
+        for value in bad:
+            with self.subTest(value=value[:12]):
+                self.assertFalse(run.submit_id(value))
+        self.assertEqual(run.reviewed_counts()['proposal_rejected_count'], len(bad))
+        self.assertEqual(run.counts['plan_count'], 0)
+        kinds = [event['kind'] for event in run.evidence.events]
+        self.assertNotIn('reviewed_proposal_registered', kinds)
+        dumped = json.dumps(run.evidence.events)
+        for fragment in ('x' * 81, 'has space', 'semi;colon'):
+            self.assertNotIn(fragment, dumped)
+        # An unknown but well-formed ID is still a reviewed-scope denial, not a
+        # malformed proposal: the two paths must stay distinguishable.
+        self.assertTrue(run.submit_id('UNREVIEWED-CANDIDATE-1'))
+        self.assertEqual(run.counts['plan_count'], 1)
+
+    # -- R1: the sealed Manifest binds the report even without BoundedEvidence
+    def test_plain_jsonl_sink_still_binds_the_report_hash(self):
+        with tempfile.TemporaryDirectory() as root:
+            run, _, _ = bound(evidence=JsonlEvidence(Path(root)))
+            run.start()
+            run.submit_id(ALLOW)
+            for _ in range(8):
+                run.step()
+            report = run.finalize()
+            directory = Path(root) / report['run_id']
+            manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+            self.assertIn('report_sha256', manifest)
+            result = reviewed_evidence.verify(directory)
+        self.assertEqual(result['axes']['file_integrity'], 'VERIFIED')
+        self.assertTrue(result['consistent'], (result['gaps'], result['violations']))

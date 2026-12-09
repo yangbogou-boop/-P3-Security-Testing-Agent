@@ -365,6 +365,22 @@ class ReviewedOfflineRun:
         if kind not in self._unpersisted_facts:
             self._unpersisted_facts.append(kind)
 
+    def _unpersisted_kinds(self):
+        """Facts counted but not recorded, including stop events still queued.
+
+        A cancellation/abort whose commit event never persisted stays queued (an
+        abort may only be written after the acceptance it ends).  The report must
+        still disclose that the fact exists without a record.
+        """
+        kinds = list(self._unpersisted_facts)
+        if (any(not slot.prepared_emitted for slot, _ in self._cancelled_slots)
+                and 'reviewed_dispatch_cancelled' not in kinds):
+            kinds.append('reviewed_dispatch_cancelled')
+        if (any(not ticket.accepted_emitted for ticket in self._aborted_tickets)
+                and 'reviewed_delivery_aborted' not in kinds):
+            kinds.append('reviewed_delivery_aborted')
+        return kinds
+
     def _emit(self, kind, **safe):
         """Emit one in-memory event; None means the audit failed and the run stopped."""
         if self._audit_gap:
@@ -790,7 +806,7 @@ class ReviewedOfflineRun:
                 reviewed_counts=dict(self._counters),
                 checks=rows, audit_gap=self._audit_gap,
                 evidence_complete=not self._audit_gap,
-                unpersisted_event_kinds=list(self._unpersisted_facts),
+                unpersisted_event_kinds=self._unpersisted_kinds(),
                 evidence_version=EVIDENCE_VERSION,
                 reviewed_scope=self._scope_facts(),
                 snapshot_id=self._snapshot.snapshot_id,
@@ -822,16 +838,9 @@ class ReviewedOfflineRun:
                     self._requests.clear()
                 # Anything stopped but not yet written has to reach the trail before
                 # the report is sealed, or the counters and the events disagree.
+                # Entries that still cannot be written (their commit event never
+                # persisted) stay queued and are disclosed by _unpersisted_kinds().
                 self._drain_stop_events()
-                if self._cancelled_slots or self._aborted_tickets:
-                    # Their commit event never persisted (audit gap): the fact exists,
-                    # the record does not, and the report must say so.
-                    for _slot, _reason in self._cancelled_slots:
-                        self._note_unpersisted('reviewed_dispatch_cancelled')
-                    for _ticket in self._aborted_tickets:
-                        self._note_unpersisted('reviewed_delivery_aborted')
-                    self._cancelled_slots.clear()
-                    self._aborted_tickets.clear()
                 report = self.report()
                 manifest = dict(run_id=self.run_id, provenance=self.provenance,
                                 counts=report['counts'], audit_gap=self._audit_gap,

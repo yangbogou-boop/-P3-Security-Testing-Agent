@@ -66,6 +66,7 @@
 - [AI 使用与责任](../review/P3_ai_usage_and_responsibility.md)、[开发任务卡](../review/P3_development_task_cards.md)保留各自的来源与时点。Word/PDF 课程交付格式按教师要求另行处理。
 - 历史总览：[阶段覆盖](../review/P3_stage_report_coverage.md)、[需求](../review/P3_requirements_summary.md)、[架构](../review/P3_architecture_summary.md)、[离线工程](../review/P3_offline_engineering_summary.md)。旧 README 的阶段综述可用 `git show eba1e1b:README.md` 查看。
 - 阶段审核：[HTTP 设计](../review/P3_http_design_review.md)、[无网核心](../review/P3_http_offline_core_review.md)、[模拟 API](../review/P3_mock_api_c1_review.md)、[后续工程](../review/P3_remaining_development_review.md)、[C-3A/B 预检](../review/P3_c3_preflight_review.md)、[C-3C 监督](../review/P3_c3_supervisor_review.md)、[C-3D 实现](../review/P3_c3d_implementation_review.md)。
+- 本轮集中整改（2026-12-09）：[R1 缺陷确认与有限整改登记](../review/P3_core_r1_finding_register_20261209.md)逐项给出 F01–F08 的独立核实结论、整改范围、基线与测试结果；冻结基线为 `7b28fbc`，本轮源码改动位于其后的提交 `b6d0014`。
 
 ## 维护
 
