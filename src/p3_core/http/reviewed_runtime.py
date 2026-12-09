@@ -20,11 +20,12 @@ Concurrency protocol
 """
 from dataclasses import dataclass, field
 import hashlib
+import json
 from threading import get_ident, Lock, RLock
 import time
 
 from ..evidence import MemoryEvidence, Redactor, unique_id
-from ..models import InvalidInput
+from ..models import InvalidInput, identifier
 from .audit import BoundedEvidence
 from .contract import digest
 from .reviewed_contract import MAX_ROWS
@@ -45,6 +46,13 @@ REAL_NETWORK_NOT_MEASURED = 'NOT_MEASURED'
 EVIDENCE_VERSION = 'p3-reviewed-evidence-v2'
 
 
+def _report_digest(report):
+    """Canonical report hash; identical to the one ``BoundedEvidence`` seals."""
+    canonical = json.dumps(report, sort_keys=True, ensure_ascii=False,
+                           allow_nan=False).encode('utf-8')
+    return hashlib.sha256(canonical).hexdigest()
+
+
 @dataclass
 class _Ticket:
     """One-shot delivery capability. Private; never exposed to planner or strategy."""
@@ -55,6 +63,9 @@ class _Ticket:
     wire: bytes = field(repr=False)
     wire_sha256: str
     state: str = 'ACCEPTED'
+    # True once ``reviewed_dispatch_accepted`` is persisted: an abort may only be
+    # recorded after the acceptance it ends.
+    accepted_emitted: bool = False
 
 
 @dataclass
@@ -72,6 +83,9 @@ class _Slot:
     simulated_conclusion: str = 'INCONCLUSIVE'
     processed: bool = False
     evidence_ids: list = field(default_factory=list)
+    # True once ``reviewed_prepared`` is persisted: a cancellation may only be
+    # recorded after the preparation it ends.
+    prepared_emitted: bool = False
 
 
 class ReviewedOfflineRun:
@@ -89,6 +103,9 @@ class ReviewedOfflineRun:
         self._fixture = fixture
         self.clock, self.wall_clock = clock, wall_clock
         self._lock, self._gate = RLock(), Lock()
+        # Held across sequence allocation and the sink write so two threads can
+        # never persist events in an order that disagrees with their numbers.
+        self._emit_lock = Lock()
         self._owner = None
         self._stepping = False
         self.run_id = unique_id('run')
@@ -243,19 +260,29 @@ class ReviewedOfflineRun:
             return False
         slot.phase = 'CANCELLED'
         self._counters['dispatch_cancelled_count'] += 1
-        self._cancelled_slots.append((slot.slot_id, slot.action_id, reason))
+        self._cancelled_slots.append((slot, reason))
         return True
 
     def _drain_stop_events(self):
-        """Emit events for deliveries cancelled/aborted at stop time (outside the gate)."""
-        while self._cancelled_slots:
-            slot_id, action_id, reason = self._cancelled_slots.pop(0)
-            self._emit('reviewed_dispatch_cancelled', slot_id=slot_id,
-                       action_id=action_id, reason=reason or self.reason)
-        while self._aborted_tickets:
-            action_id, dispatch_seq = self._aborted_tickets.pop(0)
-            self._emit('reviewed_delivery_aborted', action_id=action_id,
-                       dispatch_seq=dispatch_seq, revoke_seq=self._revoke_seq,
+        """Emit stop events only after the commit event they depend on is persisted.
+
+        ``_stop_locked`` records a cancellation/abort inside the gate while the
+        matching ``reviewed_prepared``/``reviewed_dispatch_accepted`` may still be
+        in flight outside it.  Writing the stop event first would make the trail
+        claim the cancellation of something never recorded as prepared/accepted,
+        and the independent verifier would correctly reject it
+        (``CANCEL_WITHOUT_PREPARED`` / ``DELIVERY_WITHOUT_ACCEPT``).  Entries whose
+        commit event is still pending stay queued; the emitter flushes them
+        immediately after persisting that event.
+        """
+        while self._cancelled_slots and self._cancelled_slots[0][0].prepared_emitted:
+            slot, reason = self._cancelled_slots.pop(0)
+            self._emit('reviewed_dispatch_cancelled', slot_id=slot.slot_id,
+                       action_id=slot.action_id, reason=reason or self.reason)
+        while self._aborted_tickets and self._aborted_tickets[0].accepted_emitted:
+            ticket = self._aborted_tickets.pop(0)
+            self._emit('reviewed_delivery_aborted', action_id=ticket.action_id,
+                       dispatch_seq=ticket.dispatch_seq, revoke_seq=self._revoke_seq,
                        reason=self.reason)
 
     def _drain_cancelled(self):
@@ -281,7 +308,7 @@ class ReviewedOfflineRun:
         ticket.state = 'ABORTED'
         self._ledger = None
         self._counters['delivery_aborted_count'] += 1
-        self._aborted_tickets.append((ticket.action_id, ticket.dispatch_seq))
+        self._aborted_tickets.append(ticket)
         return True
 
     def _stop_locked(self, reasons):
@@ -343,19 +370,23 @@ class ReviewedOfflineRun:
         if self._audit_gap:
             self._note_unpersisted(kind)
             return None
-        self._seq += 1
-        evidence_id = unique_id('evidence')
-        event = dict(mode=self.mode, provenance=self.provenance, run_id=self.run_id,
-                     evidence_id=evidence_id, sequence=self._seq, kind=kind,
-                     counts=self.counts, **safe)
-        try:
-            self.evidence.emit(self._redactor.clean(event))
-        except Exception:
-            self._audit_gap = True
-            self._note_unpersisted(kind)
-            with self._gate:
-                self._checkpoint_locked('AUDIT_ERROR')
-            return None
+        # One critical section for "take the next sequence number" and "write it":
+        # the stepping owner and a revoking caller both emit, and the trail must
+        # never persist a record whose number precedes one written earlier.
+        with self._emit_lock:
+            self._seq += 1
+            evidence_id = unique_id('evidence')
+            event = dict(mode=self.mode, provenance=self.provenance, run_id=self.run_id,
+                         evidence_id=evidence_id, sequence=self._seq, kind=kind,
+                         counts=self.counts, **safe)
+            try:
+                self.evidence.emit(self._redactor.clean(event))
+            except Exception:
+                self._audit_gap = True
+                self._note_unpersisted(kind)
+                with self._gate:
+                    self._checkpoint_locked('AUDIT_ERROR')
+                return None
         action_id = safe.get('action_id')
         if action_id:
             for slot in self._slots:
@@ -373,7 +404,18 @@ class ReviewedOfflineRun:
             if self.state != 'RUNNING':
                 self._emit('reviewed_proposal_rejected', reason='NOT_RUNNING')
                 return False
-            if type(check_id) is not str or not check_id:
+            if type(check_id) is not str:
+                with self._gate:
+                    self._counters['proposal_rejected_count'] += 1
+                self._emit('reviewed_proposal_rejected', reason='INVALID_PROPOSAL')
+                return False
+            try:
+                # The same identifier rule the reviewed contract applies to
+                # ``check_id``: an unknown but well-formed ID is still denied below,
+                # while a malformed one must not be echoed into the evidence trail
+                # (an oversized value makes every event line unverifiable).
+                identifier(check_id)
+            except InvalidInput:
                 with self._gate:
                     self._counters['proposal_rejected_count'] += 1
                 self._emit('reviewed_proposal_rejected', reason='INVALID_PROPOSAL')
@@ -494,12 +536,19 @@ class ReviewedOfflineRun:
             self._requests[slot.slot_id] = request
         emitted = self._emit('reviewed_prepared', slot_id=slot.slot_id,
                              action_id=slot.action_id, candidate=slot.check_id)
-        return bool(emitted)
+        if emitted is None:
+            return False
+        # The preparation is now in the trail, so a cancellation recorded meanwhile
+        # can finally be written after it.
+        slot.prepared_emitted = True
+        self._drain_stop_events()
+        return True
 
     def _accept(self, slot):
         request = self._requests.pop(slot.slot_id, None)
         accepted = False
         seq = None
+        ticket = None
         with self._gate:
             cancelled = False
             if request is None or not self._checkpoint_locked():
@@ -514,8 +563,9 @@ class ReviewedOfflineRun:
             else:
                 self.gate_sequence += 1
                 seq = self.gate_sequence
-                self._ledger = _Ticket(seq, slot.action_id, slot, request.wire,
-                                       hashlib.sha256(request.wire).hexdigest())
+                ticket = _Ticket(seq, slot.action_id, slot, request.wire,
+                                 hashlib.sha256(request.wire).hexdigest())
+                self._ledger = ticket
                 slot.dispatch_seq = seq
                 slot.phase = 'ACCEPTED'
                 self._counters['dispatch_accepted_count'] += 1
@@ -526,9 +576,15 @@ class ReviewedOfflineRun:
         if not accepted:
             self._drain_stop_events()
             return False
-        return bool(self._emit('reviewed_dispatch_accepted', slot_id=slot.slot_id,
-                               action_id=slot.action_id, dispatch_seq=seq,
-                               wire_sha256=self._ledger.wire_sha256))
+        # Read the digest from the ticket captured above, never from ``self._ledger``:
+        # a revocation may already have aborted and cleared the ledger.
+        if self._emit('reviewed_dispatch_accepted', slot_id=slot.slot_id,
+                      action_id=slot.action_id, dispatch_seq=seq,
+                      wire_sha256=ticket.wire_sha256) is None:
+            return False
+        ticket.accepted_emitted = True
+        self._drain_stop_events()
+        return True
 
     def _binding_unchanged(self):
         """Cheap pre-dispatch/pre-consume binding check.
@@ -764,12 +820,28 @@ class ReviewedOfflineRun:
                 # Terminal: no dispatch can use these request bytes any more.
                 with self._gate:
                     self._requests.clear()
+                # Anything stopped but not yet written has to reach the trail before
+                # the report is sealed, or the counters and the events disagree.
+                self._drain_stop_events()
+                if self._cancelled_slots or self._aborted_tickets:
+                    # Their commit event never persisted (audit gap): the fact exists,
+                    # the record does not, and the report must say so.
+                    for _slot, _reason in self._cancelled_slots:
+                        self._note_unpersisted('reviewed_dispatch_cancelled')
+                    for _ticket in self._aborted_tickets:
+                        self._note_unpersisted('reviewed_delivery_aborted')
+                    self._cancelled_slots.clear()
+                    self._aborted_tickets.clear()
                 report = self.report()
                 manifest = dict(run_id=self.run_id, provenance=self.provenance,
                                 counts=report['counts'], audit_gap=self._audit_gap,
                                 evidence_complete=report['evidence_complete'],
                                 evidence_version=EVIDENCE_VERSION,
                                 reviewed_scope_sha256=digest(report['reviewed_scope']),
+                                # Bound here rather than by the sink: a plain
+                                # JsonlEvidence would otherwise seal a Manifest the
+                                # independent verifier must reject.
+                                report_sha256=_report_digest(report),
                                 snapshot_id=self._snapshot.snapshot_id,
                                 contract_digest=self._snapshot.contract_digest,
                                 fixture_content_sha256=self._snapshot.fixture_content_sha256)

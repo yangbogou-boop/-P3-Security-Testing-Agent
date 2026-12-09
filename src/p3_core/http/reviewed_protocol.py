@@ -108,6 +108,24 @@ def _rule_expectation(snapshot, spec):
     return rule
 
 
+def _control_rule(snapshot, spec):
+    """Reviewed ALLOW control rule naming the protected body for a DENY candidate.
+
+    A DENY candidate's own rule describes the *refusal* body: ``parse_contract``
+    binds every DENY candidate to a 401/403 rule and ``build_snapshot`` requires
+    the fixture to return exactly ``rule.expected_fields``, so those fields are
+    ``error_code``-shaped, never the protected resource.  The contract already
+    binds a same-request ALLOW control to each DENY candidate, and that control's
+    200 rule is the only reviewed description of the protected body.
+    """
+    if spec.expected != 'DENY' or spec.control_id is None:
+        return None
+    control = snapshot.candidate(spec.control_id)
+    if control is None or control.expected != 'ALLOW':
+        return None
+    return snapshot.rule(control.response_rule)
+
+
 def evaluate_v2(snapshot, spec, observation, action_id, *, control_pass=False, identity_verified=True):
     """Contract-driven verdict; insufficient evidence never becomes PASS."""
     rule = _rule_expectation(snapshot, spec)
@@ -121,8 +139,8 @@ def evaluate_v2(snapshot, spec, observation, action_id, *, control_pass=False, i
     status = observation.status
     matches = fields == rule.expected_fields
     if status >= 500:
-        if matches and spec.expected == 'DENY':
-            return Verdict('FAIL', 'RESPONSE_ERROR', 'CONFIRMED_DISCLOSURE')
+        # A server error is never evidence of disclosure, whatever its body says:
+        # the reviewed contract does not declare anything about 5xx payloads.
         return inconclusive('RESPONSE_ERROR', 'SERVER_ERROR')
     if status not in (200, 401, 403):
         return inconclusive('RESPONSE_ERROR', 'UNEXPECTED_STATUS')
@@ -134,8 +152,15 @@ def evaluate_v2(snapshot, spec, observation, action_id, *, control_pass=False, i
                 return inconclusive(None, 'UNVERIFIED_FIXTURE_IDENTITY')
             return Verdict('FAIL', None, 'CONFIRMED_OVERDENIAL')
         return inconclusive('RESPONSE_ERROR', 'UNEXPECTED_RESPONSE')
-    if status == 200 and matches:
-        return Verdict('FAIL', None, 'CONFIRMED_DISCLOSURE')
+    if status == 200:
+        # A DENY candidate that answered 200 either leaked the protected body (the
+        # one its ALLOW control legitimately receives) or answered something the
+        # reviewed contract never declared.  Returning the refusal body with 200 is
+        # not a disclosure, and never matching it is not a missed one.
+        control_rule = _control_rule(snapshot, spec)
+        if control_rule is not None and fields == control_rule.expected_fields:
+            return Verdict('FAIL', None, 'CONFIRMED_DISCLOSURE')
+        return inconclusive('RESPONSE_ERROR', 'UNEXPECTED_RESPONSE')
     if status in (401, 403):
         # The reviewed contract binds identity to an exact status; a different
         # denial status is a mismatch, not a pass and not a confirmed defect.
@@ -153,6 +178,10 @@ def projection_v2(snapshot, spec, observation, verdict, action_id):
     rule = _rule_expectation(snapshot, spec)
     safe = None
     if observation.valid and verdict.assertion in APPROVED_ASSERTIONS:
+        # A disclosure is proven against the control's protected body, so its
+        # projection uses the control rule's reviewed field allow-list.
+        if verdict.assertion == 'CONFIRMED_DISCLOSURE':
+            rule = _control_rule(snapshot, spec) or rule
         try:
             fields = correlate_v2(observation.body, action_id, snapshot)
         except InvalidInput:

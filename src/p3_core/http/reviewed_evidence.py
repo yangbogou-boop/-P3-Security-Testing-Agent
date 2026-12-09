@@ -733,10 +733,9 @@ def _assertion_issue(response, assertion, conclusion):
     if decisive is None:
         return None
     status = response['status']
-    # The protocol also recognizes a correlated disclosure in a server error.
-    server_disclosure = (assertion == 'CONFIRMED_DISCLOSURE'
-                         and type(status) is int and 500 <= status <= 599)
-    if response['response_valid'] is not True or (status not in decisive[1] and not server_disclosure):
+    # A 5xx carries no reviewed payload shape: it can never back a decisive
+    # assertion, not even a disclosure whose body happens to match.
+    if response['response_valid'] is not True or status not in decisive[1]:
         return 'FINAL_CONCLUSIONS_UNVERIFIED'
     if assertion != 'CONFIRMED_OVERDENIAL' and response['assertions_complete'] is not True:
         return 'FINAL_CONCLUSIONS_UNVERIFIED'

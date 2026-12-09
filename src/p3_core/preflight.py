@@ -42,8 +42,9 @@ def authorization_preflight(document,*,now,review_source=None):
             if field=='owner':
                 if value['role'] not in ('owner','delegate'):raise ValueError()
                 if value['role']=='delegate' and (type(value['delegation_ref']) is not str or not value['delegation_ref']):
-                    add('MISSING','owner.delegation_ref')
-                if value['role']=='owner' and value['delegation_ref'] is not None:add('CONFLICT','owner.delegation_ref')
+                    add('MISSING','owner.delegation_ref');reviewed=False
+                if value['role']=='owner' and value['delegation_ref'] is not None:
+                    add('CONFLICT','owner.delegation_ref');reviewed=False
             start,end=number(value['valid_from']),number(value['valid_until'])
             if start>=end:raise ValueError()
             if not start<=now<end:add('CONFLICT',field+'.validity')
