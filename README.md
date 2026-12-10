@@ -6,6 +6,23 @@ P3 面向软件验收阶段的**黑盒 HTTP JSON API 安全检查**：提供受�
 
 [项目文档索引](docs/INDEX.md)是仓库级唯一总入口，本页只提供概要导航。
 
+## Web 证据展示与辅助分析
+
+![Web 平台总览](web/assets/overview.png)
+
+以上总览和下方 Mock 示例来自迁移前独立展示版本的实拍，界面导航随版本有所变化。[Mock 分析截图](web/assets/mock-analysis.png)
+
+打开 [静态页面](web/index.html) 可离线查看、导入多批证据、回放历史运行并导出摘要。启动本机服务后，可管理评价对象与任务、通过 SQLite 保存材料及结果，并使用 Mock 或已获授权的单模型接口辅助解读。独立评价与模型分析分别展示。任务分析限于已关联的 P3 离线运行。
+
+从仓库根目录在 PowerShell 执行以下命令。第一行用于首次安装 Web 依赖。
+
+~~~powershell
+python .\web\start_demo.py --setup
+.\web\.venv\Scripts\python.exe .\web\start_demo.py --open
+~~~
+
+服务默认监听 127.0.0.1:8765。模型默认使用 Mock，输出仅用于功能验证。真实模型需配置批准的 HTTPS 地址与模型名称，凭据由 Windows 当前用户 DPAPI 保护，每次发送须确认。Web 平台只浏览和分析已有证据，目标参考地址用于登记。DEMO-6B 双模型并排比较尚待开发。[Web 使用说明](web/README.md)
+
 ## 项目概述
 
 | 项 | 说明 |
@@ -15,7 +32,7 @@ P3 面向软件验收阶段的**黑盒 HTTP JSON API 安全检查**：提供受�
 | 被测对象 | 本地隔离的合成 HTTP JSON API（黑盒，不要求被测系统源码） |
 | 要解决的问题 | 授权边界是否被强制执行、拒绝是否有据可查、工具自身是否会越权派发 |
 | 当前交付范围 | 离线模拟（`NO_NETWORK_SIMULATION`）与只读评价 |
-| 技术栈 | Python 3.9+，仅标准库，无第三方运行时依赖 |
+| 技术栈 | Python 3.9+。核心使用标准库，Web 本地服务依赖见 [依赖清单](web/requirements.txt) |
 
 核心工程思路：
 

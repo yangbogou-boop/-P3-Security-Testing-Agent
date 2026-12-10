@@ -2,6 +2,8 @@
 
 更新：2026-11-16。返回[项目总索引](../docs/INDEX.md)。本页提供设计用途、依据和正文状态的导航；规范以[RC2](../brief/P3_specification_v1.0-rc2.md)、执行边界以[授权边界](../brief/P3_authorization_boundary.md)、审批责任以[治理登记](../brief/P3_decision_governance.md)为准。ADR状态以各正文当前状态段为准，索引不授予执行权或批准。
 
+[Web 平台构成](../web/README.md#平台构成)说明静态展示、回环服务、SQLite 和模型适配器之间的职责。
+
 ## ADR 状态概览
 
 | ADR | 正文当前状态 | 主要用途与依据 | 阅读限制 |

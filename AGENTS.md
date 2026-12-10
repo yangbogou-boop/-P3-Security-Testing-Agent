@@ -12,6 +12,8 @@ P3 是面向软件验收阶段的黑盒授权安全测试 Agent；当前推荐�
 - `src/p3_core/delivery.py`、`offline_summary.py`：推荐产品入口和可读摘要；`evaluator.py`：独立只读评价入口，对应 `tests/test_evaluator.py`。
 - `tests/` 为回归；`evidence/` 与历史 `Evidence/` 为原件；`docs/`、`review/` 为运行和解释材料。`src/main.py`、`src/planner/`、`src/controller/` 是历史原型，不作为推荐入口。
 
+- [Web 平台](web/README.md)位于 web/，用于离线证据浏览、回放、本机任务管理和单模型辅助分析。核心执行与独立评价沿用原入口。Web 开发使用 Mock 和已有离线证据验证。设置、凭据、数据库和真实模型记录留在本机。
+
 ## 三条最重要的工程约定
 
 1. **授权独立**：Planner 只提出候选，Controller 独立决定是否允许。宿主、策略和评价器不得绕过授权、预算、撤权或终态；产品 Agent 与评价 Agent 不共享执行权限，评价器不能发起产品检查。重要取舍按 ADR 治理，冲突先说明并交负责人处理。
@@ -20,7 +22,7 @@ P3 是面向软件验收阶段的黑盒授权安全测试 Agent；当前推荐�
 
 ## 环境、入口与验证命令
 
-Python 3.9+，标准库，无独立编译步骤。仓库根目录 PowerShell：
+核心使用 Python 3.9+ 标准库，无独立编译步骤。Web 本地服务单独安装依赖。仓库根目录 PowerShell：
 
 ```powershell
 $env:PYTHONPATH = 'src'

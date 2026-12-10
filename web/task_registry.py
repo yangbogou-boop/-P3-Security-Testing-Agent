@@ -1,0 +1,249 @@
+"""Local registry for document-only evidence review."""
+import base64
+import binascii
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+from uuid import uuid4
+
+TYPES = {"software", "website", "api", "teaching"}
+KINDS = {"requirements", "openapi", "acceptance", "test_report", "run_report",
+         "run_manifest", "run_events", "evaluation", "authorization"}
+RUN_FILES = {"report.json": "run_report", "manifest.json": "run_manifest", "events.jsonl": "run_events"}
+SCOPES = {"functional", "interface", "evidence"}
+
+
+class RegistryError(ValueError):
+    pass
+
+
+def need(ok, message):
+    if not ok:
+        raise RegistryError(message)
+
+
+def clean(raw, key, limit, required=False):
+    v = raw.get(key, "")
+    need(isinstance(v, str) and len(v) <= limit and (not required or v.strip()), "请核对字段 " + key + " 的内容和长度。")
+    return v.strip()
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Registry:
+    def __init__(self, state_dir, provenance):
+        self.path = Path(state_dir) / "evaluation-tasks.sqlite3"
+        source = json.loads(provenance.read_bytes())
+        self.sample = source["sections"]["运行总览"]["record"] if "运行总览" in source["sections"] else None
+        if not self.sample:
+            self.sample = next(part.split("/")[-2] for part in source["source_files"] if part.endswith("/report.json"))
+        self.archive = {}
+        for path, entry in source["sections"]["历史实验"]["archived_artifacts"].items():
+            rid, name = path.split("/")
+            self.archive.setdefault(rid, {})[name] = entry
+        self.archive[self.sample] = {p.rsplit("/", 1)[-1]: v for p, v in source["source_files"].items()
+                                     if "/" + self.sample + "/" in p}
+        self.sample_sources = {p.rsplit("/", 1)[-1]: p for p in source["source_files"] if "/" + self.sample + "/" in p}
+        self.sample_evaluation = next(p for p in source["source_files"] if p.endswith("/bundle_history_good.json"))
+
+    @contextmanager
+    def db(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        cx = sqlite3.connect(self.path)
+        cx.row_factory = sqlite3.Row
+        try:
+            cx.execute("PRAGMA foreign_keys=ON")
+            cx.executescript("""
+            CREATE TABLE IF NOT EXISTS objects(id TEXT PRIMARY KEY, data TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS bindings(run_id TEXT PRIMARY KEY, object_id TEXT NOT NULL REFERENCES objects(id), version TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, object_id TEXT NOT NULL REFERENCES objects(id), data TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS materials(id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), data TEXT NOT NULL, body BLOB);
+            CREATE TABLE IF NOT EXISTS history(seq INTEGER PRIMARY KEY, task_id TEXT NOT NULL, state TEXT NOT NULL, time TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS analyses(id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id),
+              model_slot TEXT NOT NULL, model_config_id TEXT NOT NULL, data TEXT NOT NULL);
+            """)
+            with cx:
+                yield cx
+        finally:
+            cx.close()
+
+    def _one(self, cx, table, id):
+        row = cx.execute(f"SELECT data FROM {table} WHERE id=?", (id,)).fetchone()
+        need(row is not None, "未找到对象或任务。")
+        return json.loads(row["data"])
+
+    def index(self):
+        with self.db() as cx:
+            return {k: [json.loads(r[0]) for r in cx.execute(f"SELECT data FROM {k} ORDER BY rowid DESC")]
+                    for k in ("objects", "tasks")}
+
+    def object_save(self, raw):
+        text = {k: clean(raw,k,n,k in {"name","type","version"}) for k,n in
+                (("name",100),("type",20),("version",80),("description",2000),("reference",400),
+                 ("scope",2000),("acceptance",2000),("evidence",1000),("authorization",1000))}
+        need(text["type"] in TYPES, "请选择对象类型。")
+        with self.db() as cx:
+            cx.execute("BEGIN IMMEDIATE")
+            oid = raw.get("id")
+            old = self._one(cx, "objects", oid) if isinstance(oid,str) and oid else None
+            need(not old or not old["archived"], "归档对象不可编辑。")
+            if old and old["type"] == "teaching" and text["type"] != "teaching":
+                need(cx.execute("SELECT 1 FROM bindings WHERE object_id=?", (oid,)).fetchone() is None, "已关联教学归档的对象不能变为真实对象。")
+            item = dict(text,id=oid if old else uuid4().hex,archived=False,updated_at=now(),created_at=old["created_at"] if old else now())
+            cx.execute("INSERT INTO objects VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", (item["id"],json.dumps(item)))
+            return item
+
+    def archive_item(self, table, id):
+        with self.db() as cx:
+            cx.execute("BEGIN IMMEDIATE")
+            item = self._one(cx,table,id)
+            if table == "tasks":
+                need(item["state"] != "REVIEWING", "请等待本次分析结束。")
+                if item["state"] == "ARCHIVED": return item
+                self._move(cx,item,"ARCHIVED")
+            else:
+                item.update(archived=True,updated_at=now())
+                cx.execute("UPDATE objects SET data=? WHERE id=?", (json.dumps(item), id))
+            return item
+
+    def _move(self,cx,task,state):
+        task.update(state=state,updated_at=now())
+        cx.execute("UPDATE tasks SET data=? WHERE id=?", (json.dumps(task),task["id"]))
+        cx.execute("INSERT INTO history(task_id,state,time) VALUES (?,?,?)",(task["id"],state,task["updated_at"]))
+
+    def _uploads(self, files):
+        need(type(files) is list and len(files) <= 16,"每项任务最多 16 个材料。")
+        uploads = []
+        total = 0
+        for raw in files:
+            need(type(raw) is dict,"材料格式无效。")
+            kind = clean(raw,"kind",40,True)
+            name = clean(raw,"name",230,True)
+            need(kind in KINDS and not any(c in name for c in "/\\") and all(ord(c)>=32 for c in name),"材料类别或名称无效。")
+            try:
+                data = base64.b64decode(raw.get("data",""),validate=True)
+            except (ValueError, TypeError, binascii.Error) as exc:
+                raise RegistryError("材料编码无效。") from exc
+            total += len(data)
+            need(0 < len(data) <= 8*1024*1024 and total <= 24*1024*1024,"单文件限 8 MiB，任务材料合计限 24 MiB。")
+            uploads.append((dict(id=uuid4().hex,kind=kind,name=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),source="本地选取副本"),data))
+        return uploads
+
+    def create_task(self, raw):
+        task_name = clean(raw,"name",120,True)
+        scope = clean(raw,"scope",20,True)
+        need(scope in SCOPES,"请选择评价范围。")
+        scope_note = clean(raw,"scope_note",2000)
+        oid = clean(raw,"object_id",40,True)
+        run_id = clean(raw,"run_id",40)
+        uploads = self._uploads(raw.get("files",[]))
+        with self.db() as cx:
+            cx.execute("BEGIN IMMEDIATE")
+            obj = self._one(cx,"objects",oid)
+            need(not obj["archived"], "归档对象不可创建新任务。")
+            if run_id:
+                need(obj["type"] == "teaching" and run_id in self.archive,
+                     "该运行是教学归档或缺少可信对象身份，无法关联到此对象。")
+                found = cx.execute("SELECT object_id,version FROM bindings WHERE run_id=?", (run_id,)).fetchone()
+                need(not found or tuple(found) == (oid,obj["version"]),"该运行已绑定到另一教学对象。")
+                if run_id == self.sample:
+                    need(not any(m["kind"] in RUN_FILES.values() or m["kind"] == "evaluation" for m,_ in uploads),
+                         "内置示例已包含三件套及原始规则评价。")
+                    for name,meta in self.archive[run_id].items():
+                        uploads.append((dict(id=uuid4().hex,kind=RUN_FILES[name],name=name,source=self.sample_sources[name],**meta),None))
+                    uploads.append((dict(id=uuid4().hex,kind="evaluation",name="bundle_history_good.json",source=self.sample_evaluation),None))
+                else:
+                    for name,kind in RUN_FILES.items():
+                        matches = [m for m,_ in uploads if m["kind"] == kind]
+                        expected = self.archive[run_id][name]
+                        need(len(matches)==1 and matches[0]["sha256"]==expected["sha256"] and matches[0]["bytes"]==expected["bytes"],
+                             "运行三件套与该 Run ID 的归档指纹不符。")
+                    evaluations = [data for m,data in uploads if m["kind"]=="evaluation"]
+                    need(len(evaluations)<=1,"同一运行仅关联一个独立评价文件。")
+                    if evaluations:
+                        try: value = json.loads(evaluations[0])
+                        except (ValueError,RecursionError) as exc: raise RegistryError("独立评价 JSON 无法解析。") from exc
+                        need(isinstance(value,dict) and value.get("subject_run_id")==run_id,"独立评价与运行身份不符。")
+                cx.execute("INSERT OR IGNORE INTO bindings VALUES (?,?,?)",(run_id,oid,obj["version"]))
+            kinds = {m["kind"] for m,_ in uploads}
+            missing = [key for key in ("requirements","acceptance") if key not in kinds]
+            if scope == "interface" or obj["type"] == "api":
+                if "openapi" not in kinds: missing.append("openapi")
+            if not run_id and "test_report" not in kinds: missing.append("test_report")
+            task = dict(id=uuid4().hex,name=task_name,object_id=oid,object_name=obj["name"],object_version=obj["version"],
+                        scope=scope,scope_note=scope_note,run_id=run_id,missing=missing,
+                        created_at=now(),updated_at=now(),state="DRAFT")
+            cx.execute("INSERT INTO tasks VALUES (?,?,?)",(task["id"],oid,json.dumps(task)))
+            cx.execute("INSERT INTO history(task_id,state,time) VALUES (?,?,?)",(task["id"],"DRAFT",task["created_at"]))
+            for m,data in uploads:
+                cx.execute("INSERT INTO materials VALUES (?,?,?,?)",(m["id"],task["id"],json.dumps(m),data))
+            if not raw.get("draft"):
+                self._move(cx,task,"EVIDENCE_REQUIRED" if missing else "READY_FOR_REVIEW")
+            return task
+
+    def detail(self,id,include_run=False):
+        with self.db() as cx:
+            task=self._one(cx,"tasks",id)
+            materials = [json.loads(r[0]) for r in cx.execute("SELECT data FROM materials WHERE task_id=?",(id,))]
+            view=dict(task=task,materials=materials,history=[dict(r) for r in cx.execute("SELECT state,time FROM history WHERE task_id=? ORDER BY seq",(id,))],
+                      analyses=[dict(json.loads(r["data"]),model_slot=r["model_slot"],model_config_id=r["model_config_id"])
+                                for r in cx.execute("SELECT * FROM analyses WHERE task_id=? ORDER BY rowid DESC",(id,))])
+            if include_run and task["run_id"] and task["run_id"]!=self.sample:
+                view["run_files"]={m["kind"]:dict(name=m["name"],data=base64.b64encode(r[1]).decode("ascii"))
+                                   for r in cx.execute("SELECT data,body FROM materials WHERE task_id=?",(id,))
+                                   if (m:=json.loads(r[0]))["kind"] in [*RUN_FILES.values(),"evaluation"]}
+            return view
+
+    def review(self,id,run_id,start=False):
+        with self.db() as cx:
+            cx.execute("BEGIN IMMEDIATE")
+            task=self._one(cx,"tasks",id)
+            need(task["run_id"] and task["run_id"]==run_id, "任务与当前运行身份不匹配。")
+            need(task["state"] in {"READY_FOR_REVIEW","FAILED","COMPLETED"}, "任务尚未满足分析条件。")
+            if start: self._move(cx,task,"REVIEWING")
+
+    def finish(self,id,analysis,record,config_id):
+        with self.db() as cx:
+            cx.execute("BEGIN IMMEDIATE")
+            task=self._one(cx,"tasks",id)
+            need(task["state"]=="REVIEWING","任务当前不在分析状态。")
+            cx.execute("INSERT INTO analyses VALUES (?,?,?,?,?)",
+                       (uuid4().hex,id,"A",config_id,json.dumps(dict(result=analysis,request=record,time=now()))))
+            self._move(cx,task,"COMPLETED" if analysis is not None else "FAILED")
+
+    def recover(self):
+        if not self.path.exists(): return
+        with self.db() as cx:
+            cx.execute("BEGIN IMMEDIATE")
+            for row in cx.execute("SELECT data FROM tasks").fetchall():
+                task=json.loads(row[0])
+                if task["state"]=="REVIEWING":self._move(cx,task,"FAILED")
+
+    def supplement(self,raw):
+        id=clean(raw,"id",40,True)
+        uploads=self._uploads(raw.get("files",[]))
+        need(all(m["kind"] not in [*RUN_FILES.values(),"evaluation"] for m,_ in uploads),
+             "关联运行及其规则评价在任务建立时锁定。")
+        with self.db() as cx:
+            cx.execute("BEGIN IMMEDIATE")
+            task=self._one(cx,"tasks",id)
+            need(task["state"] in {"DRAFT","EVIDENCE_REQUIRED","READY_FOR_REVIEW"},"此状态不可追加材料。")
+            count, size=cx.execute("SELECT COUNT(*),COALESCE(SUM(length(body)),0) FROM materials WHERE task_id=?",(id,)).fetchone()
+            need(count+len(uploads)<=20 and size+sum(len(b) for _,b in uploads)<=24*1024*1024,"任务材料数量或容量超限。")
+            for m,data in uploads:
+                cx.execute("INSERT INTO materials VALUES (?,?,?,?)",(m["id"],id,json.dumps(m),data))
+            added={m["kind"] for m,_ in uploads}
+            task["missing"]=[kind for kind in task["missing"] if kind not in added]
+            self._move(cx,task,"EVIDENCE_REQUIRED" if task["missing"] else "READY_FOR_REVIEW")
+            return task
+
+    def material(self, task_id, material_id):
+        with self.db() as cx:
+            row=cx.execute("SELECT data,body FROM materials WHERE task_id=? AND id=?",(task_id,material_id)).fetchone()
+            need(row is not None and row["body"] is not None,"未取得此材料的本地副本。")
+            return json.loads(row["data"]),row["body"]

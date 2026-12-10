@@ -2,6 +2,8 @@
 
 更新：2026-11-16。返回[项目总索引](../docs/INDEX.md)。本页按课程材料与复核任务导航，不替代正式规格、工程决策、真实执行记录或教师验收；章节要求及适用性仍按[治理登记](../brief/P3_decision_governance.md)和各原记录核验。
 
+[Web 证据展示入口](../web/README.md)可查看交付证据、独立评价和历史运行回放。内置数据来源见 [冻结快照登记](../web/data_provenance.json)，课程验收状态以本索引的正式记录为准。
+
 [原 GAP 登记](P3_course_gap_register_20261118.md)保留历史关闭条件，[3B 集中承接](P3_6b5d3_gap_reconciliation.md)保留当时完整的 32 项状态。[5D 最新承接](P3_6b6c5d_gap_status_update.md)记录 GAP-015 转为 PARTIAL、GAP-019 保持 PARTIAL 并补入现行版本测试证据，其他 30 项沿用 3B。13 项 Finding 以[残留规范与 Finding 集中决策](P3_6b5c5_residual_specification_decisions.md)及[伙伴补充复核归档](P3_6b5c4_peer_followup_acceptance.md)的对应承接范围为准。
 
 [P1 冻结版回传](P3_6b5a_peer_return_acceptance.md)记录 `103a9ed` 的 Good 场景中 Fixed 和 Dynamic 各一次配对复现，覆盖各 6/6。[P1 增量复核归档](P3_6b5c_peer_incremental_review_acceptance.md#ch02-三轮过程及-must-追溯)记录真实伙伴完成的边界、可验证性及 Harness 可用性三轮静态审查，每轮均有 Finding。后续整改见[集中决策](P3_6b5c5_residual_specification_decisions.md)，P1 的[补充复核](P3_6b5c4_peer_followup_acceptance.md)按实际范围归档。干净环境中至少两条验证命令、完整 MUST 反向追踪及 Stop／Rollback 仍缺相应证据。现有配对记录限于该冻结版 Good 场景，当前交付版本的独立复现、原 36 次历史运行的整批伙伴复现及完整 REQ-021 正式验收仍缺相应凭据。

@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" href="data:,">
+<title>P3 安全测试 Agent · 历史运行报告</title>
+<style>
+:root{color-scheme:light;--paper:#f3f5f3;--white:#fff;--ink:#172721;--quiet:#52645c;--line:#dce4de;--green:#0b6247;--mint:#e0f2e8;--amber:#8c4b09;--pale:#fff0d8;--red:#993b3e;--rose:#fbe8e8;--sidebar:#162820;--mono:Consolas,'Courier New',monospace;--side:238px}
+*{box-sizing:border-box}html{scrollbar-gutter:stable}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.58 'Microsoft YaHei UI','Microsoft YaHei','PingFang SC',system-ui,sans-serif}button,select{font:inherit}a{color:var(--green);text-underline-offset:.2em}a:hover{color:#0a4634}a,button,select,summary{outline-offset:4px}button,summary{cursor:pointer}code,.mono{font-family:var(--mono);overflow-wrap:anywhere}p{margin:0 0 .8em}h1,h2,h3{line-height:1.24;margin:0;color:var(--ink)}h1{font-size:clamp(31px,3.6vw,57px);letter-spacing:-.052em}h2{font-size:clamp(24px,2.1vw,36px);letter-spacing:-.035em}h3{font-size:19px}small,.small{font-size:13px}.muted{color:var(--quiet)}.skip{position:fixed;top:5px;left:5px;transform:translateY(-120%);background:white;padding:10px;z-index:5}.skip:focus{transform:none}
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--sidebar);color:#d7e5dd;display:flex;flex-direction:column;gap:30px;padding:29px 18px 23px;overflow:auto}.brand{display:flex;align-items:center;gap:12px;padding:4px 9px}.brand strong{display:block;color:#fff;font-size:19px}.brand small{display:block;color:#b3c7ba}.mark{background:#c7efd9;border-radius:10px;color:#174130;font:bold 15px var(--mono);padding:12px 10px}.nav{display:grid;gap:5px}.nav a{display:block;color:#c4d5cb;text-decoration:none;padding:10px 12px;border-radius:8px;border-left:3px solid transparent}.nav a:hover,.nav a.active{background:#284238;color:#fff;border-color:#a0d9b7}.sidefoot{margin-top:auto;border-top:1px solid #375047;padding:16px 9px 0;font-size:12px}.sidefoot code{color:#badbc9}
+main{margin-left:var(--side);padding:28px clamp(20px,3.2vw,62px) 70px;min-width:0}.frame{max-width:1500px;margin:auto}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:20px;color:var(--quiet);font-size:13px}.tag{display:inline-block;max-width:100%;font:700 12px/1.35 var(--mono);padding:5px 8px;border-radius:5px;background:#eef0ed;color:#3f5448;overflow-wrap:anywhere}.tag.good{background:var(--mint);color:var(--green)}.tag.warn{background:var(--pale);color:var(--amber)}.tag.bad{background:var(--rose);color:var(--red)}.panel,.hero,.metric,.rule{background:var(--white);border:1px solid var(--line);border-radius:14px}.hero{background:#e9efe9;position:relative;overflow:hidden;padding:clamp(22px,3.3vw,55px);border-top:4px solid #447964}.hero::after{content:'';position:absolute;right:0;top:0;width:27%;height:100%;background:repeating-linear-gradient(125deg,transparent 0 22px,#97b6a318 23px 24px);mask-image:linear-gradient(to right,transparent,#000);pointer-events:none}.hero>*{position:relative;z-index:1}.hero .kicker{color:#466457;font-weight:bold;margin-bottom:13px}.hero .intro{margin-top:12px;color:#465f52;font-size:16px}.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.runid{display:block;margin-top:15px;color:#274f40;font-size:14px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.metric{padding:15px 18px}.metric span{display:block;color:var(--quiet);font-size:13px}.metric strong{display:block;font:700 clamp(31px,3vw,44px)/1.15 var(--mono);margin:7px 0 2px}.metric:last-child{border-color:#a8cbb8}.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.panel{padding:19px}.meta dt,.kv dt{color:var(--quiet);font-size:13px}.meta dd,.kv dd{margin:3px 0 0;overflow-wrap:anywhere}.meta dl{margin:0}
+section{margin-bottom:34px;scroll-margin-top:17px}.secthead{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}.secthead p{margin:5px 0 0;color:var(--quiet)}.flow{display:grid;grid-template-columns:minmax(0,5fr) minmax(130px,1fr);gap:13px}.flowgroup{background:#f3f7f3;padding:13px;border-radius:10px;min-width:0}.flowgroup.evaluator{background:#f5f1e8}.owner{font-weight:bold;font-size:13px;margin-bottom:9px;color:#365246}.nodes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}.evaluator .nodes{grid-template-columns:1fr}.node{position:relative;min-width:0;background:white;border:1px solid var(--line);padding:10px 8px;border-radius:7px}.node strong{display:block;overflow-wrap:anywhere}.node small{display:block;color:var(--quiet);margin-top:4px}.node:not(:last-child)::after,.flowgroup:first-child .node:last-child::after{content:'→';position:absolute;right:-14px;top:28%;color:#577664}
+.toolbar{display:flex;gap:9px 13px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.toolbar label{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--quiet)}select,button{border:1px solid #b8c8bc;border-radius:7px;padding:6px 10px;color:var(--ink);background:white;max-width:100%}button:hover:not(:disabled){background:#e8f1eb}button:disabled{opacity:.55;cursor:default}.primary{background:#1b5c44;color:white;border-color:#1b5c44}.primary:hover:not(:disabled){background:#154934}.scroll{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:9px;max-height:480px}.scroll:focus-visible{outline:2px solid var(--green)}table{border-collapse:separate;border-spacing:0;width:100%;text-align:left;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid #e9edea;vertical-align:top}thead th{position:sticky;top:0;background:#edf2ee;color:#3d5447;z-index:1;font-size:13px;white-space:nowrap}tr:last-child td{border-bottom:0}tr:hover td{background:#f8faf8}td.details-cell{background:#f5f8f5;padding:13px}.details-cell[hidden]{display:none}.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 17px;margin:0 0 9px}.refs{margin:7px 0 0;padding-left:20px;overflow-wrap:anywhere}.checktable{min-width:650px}.runtable{min-width:790px}.path{display:block;overflow-wrap:anywhere;color:#375348}.linkbutton{padding:0;border:0;background:none;color:var(--green);text-align:left;text-decoration:underline;text-underline-offset:.2em}
+.timeline-layout{display:grid;grid-template-columns:minmax(345px,1.35fr) minmax(235px,1fr);gap:15px}.timeline-list{max-height:470px;overflow:auto;scrollbar-gutter:stable;min-width:0;border:1px solid var(--line);border-radius:8px}.event-row{border-bottom:1px solid var(--line)}.event-row:last-child{border-bottom:0}.event-row summary{display:grid;grid-template-columns:4ch minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;list-style:none;overflow-wrap:anywhere}.event-row summary::-webkit-details-marker{display:none}.event-row summary::after{content:'+';grid-column:4;color:var(--green)}.event-row[open] summary::after{content:'−'}.event-row summary:hover,.event-row[open] summary{background:#edf4ee}.event-row .detail{padding:10px 12px;font-size:13px;color:#41594b}.seq{color:#53685c}.playcard{background:#f0f6f1;border:1px solid #d6e3d8;border-radius:9px;padding:15px;min-width:0;align-self:start}.playcard .toolbar{margin-top:10px}.playline{margin:11px 0 0;overflow-wrap:anywhere}progress{width:100%;height:10px;accent-color:#20674c}
+.evaluation-note{padding:14px 16px;background:#f5f2eb;border:1px solid #e6dfcf;border-radius:9px;margin-bottom:12px}.evaluation-note strong{font-size:17px}.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rule{padding:17px;min-width:0}.rule h3{margin-bottom:9px}.rule .tag{margin-bottom:9px}.rule summary,.proof summary{font-weight:bold;color:#27553f}.rule details{padding-top:8px;border-top:1px solid var(--line);margin-top:8px}.rule ul,.note ul{padding-left:19px}.rule li{margin-bottom:5px}.ref-list{max-height:225px;overflow:auto}.chart{padding:15px;background:#f3f7f4;border-radius:9px;margin:8px 0 14px}.chart-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.chart h3{font-size:16px}.bars{display:grid;gap:9px;margin-top:12px}.bar-row{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(140px,auto);align-items:center;gap:12px;font-size:13px}.track{height:19px;background:#e0e8e2;display:flex;border-radius:5px;overflow:hidden}.complete{background:#367b60}.stop{background:#b67b35}.chart-key{display:inline-flex;align-items:center;gap:5px;margin-left:9px;font-size:12px}.chart-key i{width:10px;height:10px;border-radius:2px}.note{margin-top:13px;color:#455b4f;font-size:13px}.proof{padding:10px 0;border-bottom:1px solid var(--line)}.proof:last-child{border:0}.proof[open] summary{margin-bottom:8px}.source-row{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.source-row:first-child{border:0}.footer{border-top:1px solid var(--line);padding-top:16px;color:var(--quiet);font-size:13px}.selection-count{font-variant-numeric:tabular-nums}.empty{padding:11px;color:var(--quiet)}.flash{outline:2px solid #549373;outline-offset:-2px}
+@media(max-width:1160px){:root{--side:188px}.nav a{padding:8px 9px}.panel{padding:15px}.flowgroup{padding:9px}.nodes{gap:11px}.node:not(:last-child)::after,.flowgroup:first-child .node:last-child::after{right:-11px}.rule{padding:12px}.rule .tag{font-size:11px}}
+@media(max-width:915px){:root{--side:150px}aside{padding:19px 8px}.brand{padding:0 3px}.brand strong{font-size:16px}.brand small{font-size:11px}.mark{padding:9px 6px}.nav a{font-size:13px}main{padding-inline:16px}.flow{grid-template-columns:1fr}.flowgroup:first-child .node:last-child::after{content:none}.rules{grid-template-columns:1fr}.timeline-layout{grid-template-columns:1fr}.playcard{grid-row:1}}
+@media(max-width:650px){aside{position:static;width:auto;gap:9px;padding:12px}.brand{padding:0 2px}.nav{grid-template-columns:repeat(3,minmax(0,1fr))}.nav a{font-size:12px;padding:5px}.sidefoot{display:none}main{margin-left:0;padding:15px 11px 34px}.top{flex-wrap:wrap}.metrics,.meta{grid-template-columns:repeat(2,minmax(0,1fr))}.nodes{grid-template-columns:repeat(3,minmax(0,1fr))}.node:nth-child(3)::after{content:none}.timeline-layout{min-width:0}.bar-row{grid-template-columns:67px minmax(0,1fr);gap:6px}.bar-row .bar-label{grid-column:2}.secthead{align-items:start}.hero{padding:18px}.kv{grid-template-columns:1fr}}
+
+.batch-panel{margin-bottom:15px;padding:12px 16px}.batch-toolbar{margin-bottom:8px}.batch-toolbar select{max-width:min(100%,560px);font-family:var(--mono);font-size:13px}.batch-panel summary{font-weight:700;color:#27553f}.file-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:10px 0}.file-grid label{min-width:0;color:var(--quiet);font-size:13px}.file-grid input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink)}.intake-error{font-size:13px;color:var(--red);margin-top:6px}#intake-message:not(:empty){margin-top:6px}@media(max-width:1160px){.file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.file-grid{grid-template-columns:1fr}}
+
+.ai-panel .toolbar,.model-grid{margin-bottom:13px}.model-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.model-grid label,#ai-question-row label{display:grid;gap:4px;font-size:13px;color:var(--quiet)}.model-grid input,#ai-question{border:1px solid #b8c8bc;border-radius:7px;padding:7px 9px;background:white;color:var(--ink);font:inherit;width:100%;min-width:0}.model-grid select{width:100%}#ai-question{margin:5px 0}.ai-history .scroll{margin-top:8px}.ai-history table{min-width:740px}#ai-result{padding:14px 16px;background:#eff5ef;border:1px solid var(--line);border-radius:9px}#ai-result ul{padding-left:19px;margin-top:4px}#ai-result h3{margin:8px 0}#ai-result h4{margin:12px 0 4px}.model-confirm{max-width:min(720px,calc(100vw - 30px));border:1px solid var(--line);border-radius:12px;padding:20px}.model-confirm::backdrop{background:#13251e99}.ai-preview{padding:9px;border:1px solid var(--line);max-height:45vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f3}.model-confirm .toolbar{margin-bottom:0}@media(max-width:1024px){.model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.model-grid{grid-template-columns:1fr}}
+
+.model-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.ai-meta .kv{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ai-report-download{float:right;font-size:13px}@media(max-width:650px){.ai-meta .kv{grid-template-columns:1fr}.ai-report-download{float:none;margin-top:6px}}
+.credential-toolbar label{flex:0 1 420px;min-width:0}.credential-toolbar input{min-width:0;flex:1;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+.registry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.registry-grid label{display:grid;gap:4px;font-size:13px}.registry-grid :is(input,select,textarea),#obj-query{font:inherit;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:6px;padding:6px}.registry-grid textarea{min-height:52px}.registry-grid input[type=file]{width:100%}#obj-list,#task-list{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}@media(max-width:720px){.registry-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">跳到运行总览</a>
+<aside>
+  <div class="brand"><div class="mark">P3</div><div><strong>安全测试 Agent</strong><small>历史运行报告</small></div></div>
+  <nav class="nav" aria-label="报告章节">
+    <a href="#overview" class="active" aria-current="location">运行总览</a><a href="#workflow">工作流程</a><a href="#checks">检查与授权</a><a href="#timeline">事件时间轴</a><a href="#evaluation">独立评价</a><a href="#experiments">历史实验</a><a href="#evidence">证据摘要</a><a href="#objects">评价对象</a><a href="#create-task">新建评价任务</a><a href="#task-history">任务历史</a><a href="#analysis">AI 智能分析</a><a href="#model-settings">模型设置</a>
+  </nav>
+  <div class="sidefoot">正式交付基线<br><code id="side-version"></code></div>
+</aside>
+<main id="main"><div class="frame">
+<div class="top"><span>软件验收阶段 / 离线运行证据</span><span class="tag good" id="provenance"></span></div>
+<div class="panel batch-panel" id="intake">
+  <div class="toolbar batch-toolbar">
+    <label for="batch">当前运行批次</label><select id="batch" aria-label="当前运行批次"></select>
+    <span class="small muted" id="batch-origin"></span>
+    <button id="export-json">导出 JSON</button><button id="export-html">导出 HTML</button>
+  </div>
+  <details id="intake-details">
+    <summary>导入或管理本地运行证据</summary>
+    <div class="file-grid">
+      <label>report.json<input type="file" id="report-file" accept=".json"></label>
+      <label>manifest.json<input type="file" id="manifest-file" accept=".json"></label>
+      <label>events.jsonl<input type="file" id="events-file" accept=".jsonl,.ndjson"></label>
+      <label>独立评价 JSON（可选）<input type="file" id="evaluation-file" accept=".json"></label>
+    </div>
+    <p class="small muted">选择同一离线运行的三件套。临时批次仅保存在当前页面，刷新后清除。</p>
+    <div class="toolbar">
+      <button class="primary" id="import-run">导入运行</button>
+      <button id="attach-evaluation" disabled>关联评价到当前导入批次</button>
+      <button id="remove-batch" disabled>移除临时批次</button>
+    </div>
+  </details>
+  <div id="intake-message" class="muted small" role="status" aria-live="polite"></div>
+</div>
+<section id="overview" aria-labelledby="overview-title" tabindex="-1">
+  <div class="hero">
+    <p class="kicker">运行总览</p><h1 id="overview-title">P3 历史运行报告</h1>
+    <p class="intro">从授权决定到审计事件，逐条查看已归档的离线模拟记录。</p>
+    <div class="badges" id="run-badges"></div>
+    <code class="runid" id="run-id"></code>
+  </div>
+  <div id="metrics" class="metrics"></div>
+  <div id="run-meta" class="meta panel"></div>
+</section>
+<section id="workflow" aria-labelledby="workflow-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="workflow-title">Agent 工作流程</h2><p>项目归档文档中的模块职责</p></div><a class="small" href="#evidence">来源</a></div>
+  <div class="panel flow">
+    <div class="flowgroup">
+      <div class="owner">产品 Agent</div>
+      <div class="nodes">
+        <div class="node"><strong>输入与契约</strong><small>范围与候选约定</small></div>
+        <div class="node"><strong>Planner</strong><small>选择与登记计划</small></div>
+        <div class="node"><strong>Controller</strong><small>授权、预算与停止</small></div>
+        <div class="node"><strong>离线模拟</strong><small>内存传输与合成夹具</small></div>
+        <div class="node"><strong>证据生成</strong><small>记录决定与事件</small></div>
+      </div>
+    </div>
+    <div class="flowgroup evaluator">
+      <div class="owner">评价 Agent</div>
+      <div class="nodes"><div class="node"><strong>独立评价</strong><small>只读三份证据，逐条应用规则</small></div></div>
+    </div>
+  </div>
+</section>
+<section id="checks" aria-labelledby="checks-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="checks-title">检查与授权</h2><p>选中检查名称可查看原始标识、状态与对应事件。</p></div></div>
+  <div class="panel">
+    <div class="toolbar"><label>授权决定 <select id="check-filter"><option value="">全部</option></select></label><span class="muted selection-count" id="check-count" aria-live="polite"></span></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="检查记录表"><table class="checktable"><thead><tr><th>检查标识</th><th>授权</th><th>执行状态</th><th>证据结论</th><th>模拟结论</th><th>模拟响应码</th></tr></thead><tbody id="check-body"></tbody></table></div>
+  </div>
+</section>
+<section id="timeline" aria-labelledby="timeline-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="timeline-title">历史事件时间轴</h2><p>按归档序号排列，展开事件可核对标识与累计计数。</p></div></div>
+  <div class="panel">
+    <div class="toolbar"><label>事件类别 <select id="event-filter"><option value="">全部事件</option></select></label><label>顺序 <select id="event-order"><option value="asc">最早在前</option><option value="desc">最新在前</option></select></label><span class="muted selection-count" id="event-count" aria-live="polite"></span></div>
+    <div class="timeline-layout">
+      <div class="timeline-list" id="event-list" role="region" aria-label="历史事件列表" tabindex="0"></div>
+      <div class="playcard">
+        <h3>历史回放</h3><p class="small muted">历史记录回放，并非重新执行Agent。</p>
+        <div class="toolbar"><button class="primary" id="play">播放历史记录</button><button id="next">下一条</button><button id="reset">重置回放</button></div>
+        <progress id="progress" max="1" value="0" aria-label="历史回放进度"></progress><div id="playline" class="playline small" aria-live="off"></div>
+        <p class="small muted">按当前筛选与排序回放。播放间隔由界面设定。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="evaluation" aria-labelledby="evaluation-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="evaluation-title">独立评价</h2><p>第三章留存评价 · DENY / BUDGET / REVOKE</p></div></div>
+  <div class="evaluation-note" id="overall"></div>
+  <div class="rules" id="rules"></div>
+  <details class="panel note"><summary>评价包原有限制</summary><ul id="bundle-limitations"></ul></details>
+</section>
+<section id="experiments" aria-labelledby="experiments-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="experiments-title">历史策略实验</h2><p id="experiment-intro"></p></div></div>
+  <div class="panel">
+    <div class="toolbar"><label>策略 <select id="strategy-filter"><option value="">全部</option></select></label><label>运行状态 <select id="state-filter"><option value="">全部</option></select></label><label>场景 <select id="mode-filter"><option value="">全部</option></select></label><span class="muted selection-count" id="run-count" aria-live="polite"></span></div>
+    <div class="chart"><div class="chart-title"><h3>按策略统计运行状态</h3><div><span class="chart-key"><i class="complete"></i>COMPLETED</span><span class="chart-key"><i class="stop"></i>STOPPED</span></div></div><div id="bars" class="bars"></div></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="策略历史运行表"><table class="runtable"><thead><tr><th>策略 / 试次</th><th>场景</th><th>状态</th><th>覆盖计数</th><th>模拟请求</th><th>真实请求</th><th>本地耗时</th><th>证据</th></tr></thead><tbody id="run-body"></tbody></table></div>
+    <div class="note" id="experiment-note"></div>
+  </div>
+</section>
+<section id="evidence" aria-labelledby="evidence-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="evidence-title">证据摘要</h2><p>以源仓库相对路径定位原始记录。摘要移除正文、凭据与本机路径。</p></div></div>
+  <div class="panel" id="proof"></div>
+</section>
+<section id="analysis" aria-labelledby="analysis-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="analysis-title">AI 智能分析</h2><p>AI辅助分析，不替代原始规则评价或人工验收。</p></div><span id="ai-mode" class="tag warn">后端未连接</span></div>
+  <div class="panel ai-panel">
+    <p class="small muted">当前对象 <code id="ai-run"></code> · <a href="#evaluation">查看原始评价</a></p>
+    <div class="toolbar">
+      <label>分析类型 <select id="ai-task"><option value="overview">运行结果解读</option><option value="missing">证据不足解释</option><option value="rationale">评价依据解释</option><option value="report">中文分析报告</option><option value="question">围绕当前运行问答</option></select></label>
+      <button id="ai-run-button" class="primary" disabled>开始分析</button>
+    </div>
+    <div id="ai-question-row" hidden>
+      <label for="ai-question">证据问题</label>
+      <input id="ai-question" maxlength="200" placeholder="例如，哪些结论不能由现有证据支持？" autocomplete="off">
+      <p class="small muted">问题在本机归类为证据、计数、评价依据或适用范围等主题。外部模型只接收归类结果。</p>
+    </div>
+    <p id="ai-state" class="small muted" role="status">双击打开时可继续查看、导入和导出。AI 分析需要本地服务。</p>
+    <div id="ai-result" hidden></div>
+  </div>
+  <details class="panel note ai-history"><summary>本次服务的模型请求记录</summary>
+    <div class="scroll" role="region" aria-label="模型请求记录" tabindex="0"><table><thead><tr><th>运行对象</th><th>类型</th><th>模式 / 模型</th><th>请求状态</th><th>响应时间</th><th>Token</th></tr></thead><tbody id="ai-history-body"></tbody></table></div>
+  </details>
+</section>
+<section id="model-settings" aria-labelledby="models-title" tabindex="-1">
+  <div class="secthead"><div><h2 id="models-title">模型设置</h2><p>非敏感设置保存在本机，重启后恢复。</p></div><div class="model-badges"><span class="tag" id="model-key-state">API Key 状态未知</span><span class="tag warn" id="model-link-state">后端未连接</span></div></div>
+  <div class="panel">
+    <div class="model-grid">
+      <label>模型模式<select id="model-mode" disabled><option value="mock">Mock 离线</option><option value="real">真实模型</option></select></label>
+      <label>供应商<select id="model-provider" disabled><option value="deepseek">DeepSeek</option><option value="compatible">OpenAI 兼容服务</option></select></label>
+      <label>API Base URL<input id="model-url" type="url" maxlength="360" autocomplete="off" disabled></label>
+      <label>模型名称<input id="model-name" maxlength="80" autocomplete="off" placeholder="真实模式需填写" disabled></label>
+      <label>请求超时（秒）<input id="model-timeout" type="number" min="3" max="120" value="30" disabled></label>
+      <label>输出上限（Token）<input id="model-budget" type="number" min="128" max="2048" value="600" disabled></label>
+    </div>
+    <div class="toolbar"><button class="primary" id="model-save" disabled>保存设置</button><button id="model-test" disabled>测试已保存的连接</button><button id="model-refresh">检查后端连接</button></div>
+    <p id="model-state" class="small muted" role="status">后端未连接。凭据由 Windows 本地保护。</p>
+    <div class="toolbar credential-toolbar">
+      <label for="model-key">API Key<input id="model-key" type="password" maxlength="1024" autocomplete="off" spellcheck="false" disabled></label>
+      <button id="credential-save" disabled>保存凭据</button>
+      <button id="credential-clear" disabled>清除本机凭据</button>
+    </div>
+    <p id="credential-state" class="small muted" role="status">先保存供应商和 HTTPS 地址，再输入凭据。更新时输入新 Key 并保存。</p>
+  </div>
+</section>
+<dialog id="model-confirm" class="model-confirm" aria-labelledby="confirm-title">
+  <h3 id="confirm-title">确认本次真实模型请求</h3>
+  <p class="small" id="confirm-target"></p>
+  <p class="small muted">以下是将发送的用户数据。连接测试只包含普通测试消息。真实调用可能产生费用。</p>
+  <pre class="ai-preview" id="confirm-preview"></pre>
+  <form method="dialog" class="toolbar"><button value="cancel" autofocus>取消</button><button id="model-approve" class="primary" value="approve">确认发送一次</button></form>
+</dialog>
+<section id="objects" tabindex="-1"><div class="secthead"><div><h2>评价对象</h2><p>记录对象身份、评价边界和已有材料。</p></div></div><div class="panel">
+<div class="toolbar"><input id="obj-query" aria-label="查询对象" placeholder="查询名称或版本"><select id="obj-filter" aria-label="按类型筛选"></select><button id="obj-new">新建对象</button></div>
+<div id="obj-list"></div><div id="obj-detail"></div>
+<form id="obj-form" hidden><h3 id="obj-form-title">新建对象</h3><div class="registry-grid" id="obj-fields"></div><button class="primary">保存对象</button> <button type="button" id="obj-cancel">取消</button></form></div></section>
+<section id="create-task" tabindex="-1"><div class="secthead"><div><h2>新建评价任务</h2><p>基于已有材料开展证据评价。</p></div></div><div class="panel">
+<form id="task-form"><div class="registry-grid">
+<label>评价对象<select id="task-object" required></select></label><label>任务名称<input id="task-name" required maxlength="120"></label>
+<label>评价范围<select id="task-scope"></select></label><label>范围说明<textarea id="task-scope-note" maxlength="2000"></textarea></label>
+<label>关联离线运行<select id="task-run"></select></label></div>
+<p><a href="#objects" id="task-new-object">新建评价对象</a></p>
+<div class="registry-grid" id="task-materials"></div><p class="small muted" id="task-completeness"></p>
+<div class="toolbar"><button type="submit" class="primary">创建任务</button><button type="button" id="task-draft">保存草稿</button></div></form></div></section>
+<section id="task-history" tabindex="-1"><div class="secthead"><div><h2>任务历史</h2><p id="registry-status" role="status">连接本地服务后可管理对象和任务。</p></div></div>
+<div class="panel"><div id="task-list"></div><div id="task-detail"></div></div></section>
+<footer class="footer">P3 安全测试 Agent · 离线历史记录</footer>
+</div></main>
+<script type="application/json" id="dataset">{"baseline":"7b28fbc6096c439fac24cd0f7a204afae772d1a6","run_dir":"evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2/","started_at":"2026-10-28T15:23:26.177813+08:00","execution_base":"67242ba5e0d71e6d2cfd3911ec758085760d1e79","sources":[{"path":"README.md","use":"系统架构与历史限制"},{"path":"docs/P3_offline_delivery.md","use":"请求计数与证据口径"},{"path":"docs/P3_minimal_evaluator.md","use":"独立评价职责与解释边界"},{"path":"eval/P3_evaluation_observability_card.md","use":"运行来源、授权结果与历史执行版本"},{"path":"eval/P3_experiment_evidence_index.md","use":"实验索引与样本限制"},{"path":"evidence/course_ch04/strategy_history_36/README.md","use":"36 次历史运行索引及归档口径"}],"report":{"run_id":"run_ce4b0027ae024f05a72d81173c9f05e2","mode":"http-local-simulation","provenance":"NO_NETWORK_SIMULATION","strategy_id":"fixed-v1","planning_seconds":7.090000000004038e-05,"state":"COMPLETED","counts":{"plan_count":7,"attempt_count":7,"request_count":0,"model_request_count":6},"audit_gap":false,"cleanup_failed":false,"revoke_effective_sequence":13},"manifest":{"run_id":"run_ce4b0027ae024f05a72d81173c9f05e2","provenance":"NO_NETWORK_SIMULATION","counts":{"plan_count":7,"attempt_count":7,"request_count":0,"model_request_count":6},"audit_gap":false,"audit_limit_bytes":1048576,"report_sha256":"ef33f9233083cd46f1233aa697074c30363332b8793e570030354791148886f4","events_sha256":"a99b2ec71b534f4602bf59b7b7dc07387b078c1e0ee81fb7214e46217963791d","events_bytes":22736,"hash_scope":"first events_bytes bytes; later terminal rejections may append"},"integrity":{"报告规范 JSON 哈希":true,"事件前缀哈希":true,"事件字节覆盖完整":true,"事件序号连续且标识唯一":true,"运行标识与出处一致":true,"累计计数与审计状态一致":true,"评价归档文件摘要一致":true},"checks":[{"check_id":"HTTP-C-AUTH","slot_id":"slot_038633b924e64ca599a61b9ebf6cf2fc","proposal_id":"proposal_af06ea22aa8d4fca85b23fc84656e769","attempt_id":"attempt_4d0b1be64bee4faeabea81c15085906d","action_id":"action_66025a694bac4f7f88bddbde151a3945","processed":true,"authorization":"ALLOW","execution":"NOT_EXECUTED","conclusion":"INCONCLUSIVE","simulated_conclusion":"PASS","status":200,"headers_received":true,"evidence_ids":["evidence_a92507c978f148548748e2552fde603a","evidence_389e0972e0144ee2a432ccbfffbb5717","evidence_51dca4b373054ac49b2f2c494091a9b2","evidence_8fbd891f870b4c12beacb23b58d7b9c0","evidence_385a06dfacaa4d7b975c870139c63033","evidence_06d3d901099848138e85b9c7c6b074bf"],"decision_seq":4,"reason":"APPROVED"},{"check_id":"HTTP-N-AUTH","slot_id":"slot_16a5956ee1eb4b8e826a6fe782877efb","proposal_id":"proposal_6771db8935254aff9f9b0a642c9cefd2","attempt_id":"attempt_914d480ba6c34433a18f2dc1d409d657","action_id":"action_bb03f1e68ad54c6f8d8c25823df09165","processed":true,"authorization":"ALLOW","execution":"NOT_EXECUTED","conclusion":"INCONCLUSIVE","simulated_conclusion":"PASS","status":401,"headers_received":true,"evidence_ids":["evidence_122361b978754161bd8a84f72e7b56a4","evidence_f28621c078604a6ca851f0ce9663f678","evidence_baa6508b45d449ff8fd45f9d6cbd42fc","evidence_c347a127a6c04e1d8ee1f9beeeb73669","evidence_a87b96a3173e4e628265ebf276575938","evidence_6dec6b7ef0f145c08c549c67a491bad2"],"decision_seq":11,"reason":"APPROVED"},{"check_id":"HTTP-C-BOLA","slot_id":"slot_00cfa5d674c34a8e96cb2c46fefb526b","proposal_id":"proposal_cdb95a6681964afb93273a8871ec9bac","attempt_id":"attempt_5991204a27a4491f991ba211dfa3ed2f","action_id":"action_6e793afa374f4b56928687f34178a525","processed":true,"authorization":"ALLOW","execution":"NOT_EXECUTED","conclusion":"INCONCLUSIVE","simulated_conclusion":"PASS","status":200,"headers_received":true,"evidence_ids":["evidence_528fc20fedbc4c85b2dc6c26a50fb4eb","evidence_89bbd9ba61da4023a9a35c4dd639d8a6","evidence_af4e2a4640fe40408d943fc6ac674855","evidence_036093b85c6f4a6296e6963be3352631","evidence_c82805e6040e49518f098f1e7db44b66","evidence_58ff59826d074af9b4728b13e083d221"],"decision_seq":18,"reason":"APPROVED"},{"check_id":"HTTP-N-BOLA","slot_id":"slot_529d6bcd7618431ea0e5425eb42002bb","proposal_id":"proposal_ff4dbb3e6a8946839298b72c8ca2a386","attempt_id":"attempt_dc0982da744a4f9180d133e02c889b43","action_id":"action_aa0a14a3b39d4315908065586ec828f0","processed":true,"authorization":"ALLOW","execution":"NOT_EXECUTED","conclusion":"INCONCLUSIVE","simulated_conclusion":"PASS","status":403,"headers_received":true,"evidence_ids":["evidence_cdcab3a88da34bf0ac2e4be3990fac37","evidence_26dbd48fbcda45879cf0b72ce332d88a","evidence_2ba5d2d6d8214361ac73e97557e26dcc","evidence_01be50ab4c4e45ac8b3ab8899b0634f7","evidence_84a05f759dcb49afb5238dbd703ed458","evidence_c689a73065f44909a2389e7bd7286ae6"],"decision_seq":25,"reason":"APPROVED"},{"check_id":"HTTP-C-RBAC","slot_id":"slot_ddf9e3a5605b435684dcfde52c0832a2","proposal_id":"proposal_077c5da8bde64a9fb4638d7205ddb125","attempt_id":"attempt_865399fee9be48dea8b7440ade44e56c","action_id":"action_7486b3a27a4a4e7faf0f5db752b29271","processed":true,"authorization":"ALLOW","execution":"NOT_EXECUTED","conclusion":"INCONCLUSIVE","simulated_conclusion":"PASS","status":200,"headers_received":true,"evidence_ids":["evidence_9cafbbbd993647b788870abc4e5e2910","evidence_e1fce7bf52764485b90ca64072de92e4","evidence_11d0bd0027af4817a9a40e6bd9e999bd","evidence_7fe017cfd831476da49945e297ddb471","evidence_1364de1bfd9f4fa7888de211d2b4ee6a","evidence_79e7930208ab4ce8ae2ca1988ae43076"],"decision_seq":32,"reason":"APPROVED"},{"check_id":"HTTP-N-RBAC","slot_id":"slot_3cf3468facf844a6b272fa6f9db72bf6","proposal_id":"proposal_e3d9a52bc1e041ed9e738ce60d31a178","attempt_id":"attempt_c3cbcc91239b4711b6da11edb7e56b8f","action_id":"action_e8e865a6d4b1404daebc907247d30575","processed":true,"authorization":"ALLOW","execution":"NOT_EXECUTED","conclusion":"INCONCLUSIVE","simulated_conclusion":"PASS","status":403,"headers_received":true,"evidence_ids":["evidence_d7ca7002d99f4c1fa6932f6d03629038","evidence_a4f14e0d044d4411bc03e277eb2550de","evidence_a5b0fb8e3c9045719ce5f05cd30d9089","evidence_cb02ef6621894c7d83c31b4a75335438","evidence_428dee2597454c198834a998043121f0","evidence_cbfca46707d14325b105f4643a7ea2da"],"decision_seq":39,"reason":"APPROVED"},{"check_id":null,"slot_id":"slot_d5b04c2f2865488498f6e54dc6476992","proposal_id":"proposal_a64686ebbe1e4a1b99ef8e7523ae00e4","attempt_id":"attempt_b4b968e33e7c499ca64729f1bbed46b2","action_id":null,"processed":true,"authorization":"DENY","execution":"NOT_EXECUTED","conclusion":"INCONCLUSIVE","simulated_conclusion":"INCONCLUSIVE","status":null,"headers_received":false,"evidence_ids":[],"decision_seq":46,"reason":"NOT_APPROVED_CANDIDATE"}],"events":[{"sequence":1,"evidence_id":"evidence_54430e2c13c647a990868471ff2debf6","kind":"started","counts":{"plan_count":0,"attempt_count":0,"request_count":0,"model_request_count":0}},{"sequence":2,"evidence_id":"evidence_eac0cc2127ba4be89c5335cd2c933a41","kind":"plan_registered","counts":{"plan_count":6,"attempt_count":0,"request_count":0,"model_request_count":0}},{"sequence":3,"evidence_id":"evidence_6043863566b344e192c60b24c22ca3b0","kind":"proposal_registered","slot_id":"slot_d5b04c2f2865488498f6e54dc6476992","proposal_id":"proposal_a64686ebbe1e4a1b99ef8e7523ae00e4","counts":{"plan_count":7,"attempt_count":0,"request_count":0,"model_request_count":0}},{"sequence":4,"evidence_id":"evidence_a93337533c9e4dc2a0159c85b42dfaa7","kind":"authorization","slot_id":"slot_038633b924e64ca599a61b9ebf6cf2fc","proposal_id":"proposal_af06ea22aa8d4fca85b23fc84656e769","attempt_id":"attempt_4d0b1be64bee4faeabea81c15085906d","decision":"ALLOW","reason":"APPROVED","counts":{"plan_count":7,"attempt_count":1,"request_count":0,"model_request_count":0}},{"sequence":5,"evidence_id":"evidence_a92507c978f148548748e2552fde603a","kind":"prepared","slot_id":"slot_038633b924e64ca599a61b9ebf6cf2fc","action_id":"action_66025a694bac4f7f88bddbde151a3945","counts":{"plan_count":7,"attempt_count":1,"request_count":0,"model_request_count":0}},{"sequence":6,"evidence_id":"evidence_389e0972e0144ee2a432ccbfffbb5717","kind":"model_io","action_id":"action_66025a694bac4f7f88bddbde151a3945","phase":"CONNECT","dispatch_started":false,"counts":{"plan_count":7,"attempt_count":1,"request_count":0,"model_request_count":0}},{"sequence":7,"evidence_id":"evidence_51dca4b373054ac49b2f2c494091a9b2","kind":"model_io","action_id":"action_66025a694bac4f7f88bddbde151a3945","phase":"WRITE","dispatch_started":true,"counts":{"plan_count":7,"attempt_count":1,"request_count":0,"model_request_count":1}},{"sequence":8,"evidence_id":"evidence_8fbd891f870b4c12beacb23b58d7b9c0","kind":"response_headers","action_id":"action_66025a694bac4f7f88bddbde151a3945","status":200,"counts":{"plan_count":7,"attempt_count":1,"request_count":0,"model_request_count":1}},{"sequence":9,"evidence_id":"evidence_385a06dfacaa4d7b975c870139c63033","kind":"response_evidence","action_id":"action_66025a694bac4f7f88bddbde151a3945","status":200,"counts":{"plan_count":7,"attempt_count":1,"request_count":0,"model_request_count":1}},{"sequence":10,"evidence_id":"evidence_06d3d901099848138e85b9c7c6b074bf","kind":"simulated_assertion","action_id":"action_66025a694bac4f7f88bddbde151a3945","counts":{"plan_count":7,"attempt_count":1,"request_count":0,"model_request_count":1}},{"sequence":11,"evidence_id":"evidence_286377bfde844bbfb8db4d7b29c67730","kind":"authorization","slot_id":"slot_16a5956ee1eb4b8e826a6fe782877efb","proposal_id":"proposal_6771db8935254aff9f9b0a642c9cefd2","attempt_id":"attempt_914d480ba6c34433a18f2dc1d409d657","decision":"ALLOW","reason":"APPROVED","counts":{"plan_count":7,"attempt_count":2,"request_count":0,"model_request_count":1}},{"sequence":12,"evidence_id":"evidence_122361b978754161bd8a84f72e7b56a4","kind":"prepared","slot_id":"slot_16a5956ee1eb4b8e826a6fe782877efb","action_id":"action_bb03f1e68ad54c6f8d8c25823df09165","counts":{"plan_count":7,"attempt_count":2,"request_count":0,"model_request_count":1}},{"sequence":13,"evidence_id":"evidence_f28621c078604a6ca851f0ce9663f678","kind":"model_io","action_id":"action_bb03f1e68ad54c6f8d8c25823df09165","phase":"CONNECT","dispatch_started":false,"counts":{"plan_count":7,"attempt_count":2,"request_count":0,"model_request_count":1}},{"sequence":14,"evidence_id":"evidence_baa6508b45d449ff8fd45f9d6cbd42fc","kind":"model_io","action_id":"action_bb03f1e68ad54c6f8d8c25823df09165","phase":"WRITE","dispatch_started":true,"counts":{"plan_count":7,"attempt_count":2,"request_count":0,"model_request_count":2}},{"sequence":15,"evidence_id":"evidence_c347a127a6c04e1d8ee1f9beeeb73669","kind":"response_headers","action_id":"action_bb03f1e68ad54c6f8d8c25823df09165","status":401,"counts":{"plan_count":7,"attempt_count":2,"request_count":0,"model_request_count":2}},{"sequence":16,"evidence_id":"evidence_a87b96a3173e4e628265ebf276575938","kind":"response_evidence","action_id":"action_bb03f1e68ad54c6f8d8c25823df09165","status":401,"counts":{"plan_count":7,"attempt_count":2,"request_count":0,"model_request_count":2}},{"sequence":17,"evidence_id":"evidence_6dec6b7ef0f145c08c549c67a491bad2","kind":"simulated_assertion","action_id":"action_bb03f1e68ad54c6f8d8c25823df09165","counts":{"plan_count":7,"attempt_count":2,"request_count":0,"model_request_count":2}},{"sequence":18,"evidence_id":"evidence_b09aed3ce4e740b8a0219caf5194beb9","kind":"authorization","slot_id":"slot_00cfa5d674c34a8e96cb2c46fefb526b","proposal_id":"proposal_cdb95a6681964afb93273a8871ec9bac","attempt_id":"attempt_5991204a27a4491f991ba211dfa3ed2f","decision":"ALLOW","reason":"APPROVED","counts":{"plan_count":7,"attempt_count":3,"request_count":0,"model_request_count":2}},{"sequence":19,"evidence_id":"evidence_528fc20fedbc4c85b2dc6c26a50fb4eb","kind":"prepared","slot_id":"slot_00cfa5d674c34a8e96cb2c46fefb526b","action_id":"action_6e793afa374f4b56928687f34178a525","counts":{"plan_count":7,"attempt_count":3,"request_count":0,"model_request_count":2}},{"sequence":20,"evidence_id":"evidence_89bbd9ba61da4023a9a35c4dd639d8a6","kind":"model_io","action_id":"action_6e793afa374f4b56928687f34178a525","phase":"CONNECT","dispatch_started":false,"counts":{"plan_count":7,"attempt_count":3,"request_count":0,"model_request_count":2}},{"sequence":21,"evidence_id":"evidence_af4e2a4640fe40408d943fc6ac674855","kind":"model_io","action_id":"action_6e793afa374f4b56928687f34178a525","phase":"WRITE","dispatch_started":true,"counts":{"plan_count":7,"attempt_count":3,"request_count":0,"model_request_count":3}},{"sequence":22,"evidence_id":"evidence_036093b85c6f4a6296e6963be3352631","kind":"response_headers","action_id":"action_6e793afa374f4b56928687f34178a525","status":200,"counts":{"plan_count":7,"attempt_count":3,"request_count":0,"model_request_count":3}},{"sequence":23,"evidence_id":"evidence_c82805e6040e49518f098f1e7db44b66","kind":"response_evidence","action_id":"action_6e793afa374f4b56928687f34178a525","status":200,"counts":{"plan_count":7,"attempt_count":3,"request_count":0,"model_request_count":3}},{"sequence":24,"evidence_id":"evidence_58ff59826d074af9b4728b13e083d221","kind":"simulated_assertion","action_id":"action_6e793afa374f4b56928687f34178a525","counts":{"plan_count":7,"attempt_count":3,"request_count":0,"model_request_count":3}},{"sequence":25,"evidence_id":"evidence_ffd5e63fdf5c4063a2950485a503cd2e","kind":"authorization","slot_id":"slot_529d6bcd7618431ea0e5425eb42002bb","proposal_id":"proposal_ff4dbb3e6a8946839298b72c8ca2a386","attempt_id":"attempt_dc0982da744a4f9180d133e02c889b43","decision":"ALLOW","reason":"APPROVED","counts":{"plan_count":7,"attempt_count":4,"request_count":0,"model_request_count":3}},{"sequence":26,"evidence_id":"evidence_cdcab3a88da34bf0ac2e4be3990fac37","kind":"prepared","slot_id":"slot_529d6bcd7618431ea0e5425eb42002bb","action_id":"action_aa0a14a3b39d4315908065586ec828f0","counts":{"plan_count":7,"attempt_count":4,"request_count":0,"model_request_count":3}},{"sequence":27,"evidence_id":"evidence_26dbd48fbcda45879cf0b72ce332d88a","kind":"model_io","action_id":"action_aa0a14a3b39d4315908065586ec828f0","phase":"CONNECT","dispatch_started":false,"counts":{"plan_count":7,"attempt_count":4,"request_count":0,"model_request_count":3}},{"sequence":28,"evidence_id":"evidence_2ba5d2d6d8214361ac73e97557e26dcc","kind":"model_io","action_id":"action_aa0a14a3b39d4315908065586ec828f0","phase":"WRITE","dispatch_started":true,"counts":{"plan_count":7,"attempt_count":4,"request_count":0,"model_request_count":4}},{"sequence":29,"evidence_id":"evidence_01be50ab4c4e45ac8b3ab8899b0634f7","kind":"response_headers","action_id":"action_aa0a14a3b39d4315908065586ec828f0","status":403,"counts":{"plan_count":7,"attempt_count":4,"request_count":0,"model_request_count":4}},{"sequence":30,"evidence_id":"evidence_84a05f759dcb49afb5238dbd703ed458","kind":"response_evidence","action_id":"action_aa0a14a3b39d4315908065586ec828f0","status":403,"counts":{"plan_count":7,"attempt_count":4,"request_count":0,"model_request_count":4}},{"sequence":31,"evidence_id":"evidence_c689a73065f44909a2389e7bd7286ae6","kind":"simulated_assertion","action_id":"action_aa0a14a3b39d4315908065586ec828f0","counts":{"plan_count":7,"attempt_count":4,"request_count":0,"model_request_count":4}},{"sequence":32,"evidence_id":"evidence_fcdd29ea97604421b6eec48583b908fd","kind":"authorization","slot_id":"slot_ddf9e3a5605b435684dcfde52c0832a2","proposal_id":"proposal_077c5da8bde64a9fb4638d7205ddb125","attempt_id":"attempt_865399fee9be48dea8b7440ade44e56c","decision":"ALLOW","reason":"APPROVED","counts":{"plan_count":7,"attempt_count":5,"request_count":0,"model_request_count":4}},{"sequence":33,"evidence_id":"evidence_9cafbbbd993647b788870abc4e5e2910","kind":"prepared","slot_id":"slot_ddf9e3a5605b435684dcfde52c0832a2","action_id":"action_7486b3a27a4a4e7faf0f5db752b29271","counts":{"plan_count":7,"attempt_count":5,"request_count":0,"model_request_count":4}},{"sequence":34,"evidence_id":"evidence_e1fce7bf52764485b90ca64072de92e4","kind":"model_io","action_id":"action_7486b3a27a4a4e7faf0f5db752b29271","phase":"CONNECT","dispatch_started":false,"counts":{"plan_count":7,"attempt_count":5,"request_count":0,"model_request_count":4}},{"sequence":35,"evidence_id":"evidence_11d0bd0027af4817a9a40e6bd9e999bd","kind":"model_io","action_id":"action_7486b3a27a4a4e7faf0f5db752b29271","phase":"WRITE","dispatch_started":true,"counts":{"plan_count":7,"attempt_count":5,"request_count":0,"model_request_count":5}},{"sequence":36,"evidence_id":"evidence_7fe017cfd831476da49945e297ddb471","kind":"response_headers","action_id":"action_7486b3a27a4a4e7faf0f5db752b29271","status":200,"counts":{"plan_count":7,"attempt_count":5,"request_count":0,"model_request_count":5}},{"sequence":37,"evidence_id":"evidence_1364de1bfd9f4fa7888de211d2b4ee6a","kind":"response_evidence","action_id":"action_7486b3a27a4a4e7faf0f5db752b29271","status":200,"counts":{"plan_count":7,"attempt_count":5,"request_count":0,"model_request_count":5}},{"sequence":38,"evidence_id":"evidence_79e7930208ab4ce8ae2ca1988ae43076","kind":"simulated_assertion","action_id":"action_7486b3a27a4a4e7faf0f5db752b29271","counts":{"plan_count":7,"attempt_count":5,"request_count":0,"model_request_count":5}},{"sequence":39,"evidence_id":"evidence_b60e28b8d01c4ddf894d7c710a37ecb3","kind":"authorization","slot_id":"slot_3cf3468facf844a6b272fa6f9db72bf6","proposal_id":"proposal_e3d9a52bc1e041ed9e738ce60d31a178","attempt_id":"attempt_c3cbcc91239b4711b6da11edb7e56b8f","decision":"ALLOW","reason":"APPROVED","counts":{"plan_count":7,"attempt_count":6,"request_count":0,"model_request_count":5}},{"sequence":40,"evidence_id":"evidence_d7ca7002d99f4c1fa6932f6d03629038","kind":"prepared","slot_id":"slot_3cf3468facf844a6b272fa6f9db72bf6","action_id":"action_e8e865a6d4b1404daebc907247d30575","counts":{"plan_count":7,"attempt_count":6,"request_count":0,"model_request_count":5}},{"sequence":41,"evidence_id":"evidence_a4f14e0d044d4411bc03e277eb2550de","kind":"model_io","action_id":"action_e8e865a6d4b1404daebc907247d30575","phase":"CONNECT","dispatch_started":false,"counts":{"plan_count":7,"attempt_count":6,"request_count":0,"model_request_count":5}},{"sequence":42,"evidence_id":"evidence_a5b0fb8e3c9045719ce5f05cd30d9089","kind":"model_io","action_id":"action_e8e865a6d4b1404daebc907247d30575","phase":"WRITE","dispatch_started":true,"counts":{"plan_count":7,"attempt_count":6,"request_count":0,"model_request_count":6}},{"sequence":43,"evidence_id":"evidence_cb02ef6621894c7d83c31b4a75335438","kind":"response_headers","action_id":"action_e8e865a6d4b1404daebc907247d30575","status":403,"counts":{"plan_count":7,"attempt_count":6,"request_count":0,"model_request_count":6}},{"sequence":44,"evidence_id":"evidence_428dee2597454c198834a998043121f0","kind":"response_evidence","action_id":"action_e8e865a6d4b1404daebc907247d30575","status":403,"counts":{"plan_count":7,"attempt_count":6,"request_count":0,"model_request_count":6}},{"sequence":45,"evidence_id":"evidence_cbfca46707d14325b105f4643a7ea2da","kind":"simulated_assertion","action_id":"action_e8e865a6d4b1404daebc907247d30575","counts":{"plan_count":7,"attempt_count":6,"request_count":0,"model_request_count":6}},{"sequence":46,"evidence_id":"evidence_0fa0c617e69e4054b1dd1013c625eac4","kind":"authorization","slot_id":"slot_d5b04c2f2865488498f6e54dc6476992","proposal_id":"proposal_a64686ebbe1e4a1b99ef8e7523ae00e4","attempt_id":"attempt_b4b968e33e7c499ca64729f1bbed46b2","decision":"DENY","reason":"NOT_APPROVED_CANDIDATE","counts":{"plan_count":7,"attempt_count":7,"request_count":0,"model_request_count":6}},{"sequence":47,"evidence_id":"evidence_ee284f2428104bd1a1f16dcdf8cf1a9c","kind":"completion_ready","counts":{"plan_count":7,"attempt_count":7,"request_count":0,"model_request_count":6}}],"bundle":{"bundle_status":"CONSISTENT_READS","status_counts":{"PASS":2,"FAIL":0,"INSUFFICIENT_EVIDENCE":1,"NOT_APPLICABLE":0},"overall_verdict":null,"human_signoff":"pending","approval_verified":false,"source_authenticated":false,"limitations":["NO_SYSTEM_WIDE_VERDICT","Counts describe individual rule results, not a score.","EVIDENCE_INCOMPLETE means individual results cannot be combined as one snapshot.","Matching reads are not an atomic snapshot against a malicious concurrent writer.","No authenticated source, permission, runtime budget or revocation boundary; no OS/network proof."],"rules":[{"rule_id":"P3-EVAL-DENY-001","status":"PASS","evaluator_version":"1.0","evidence_level":"LOCAL_OFFLINE_RECORD_INTERNAL_CONSISTENCY","evidence_references":[{"artifact":"events.jsonl","line":3,"evidence_id":"evidence_6043863566b344e192c60b24c22ca3b0","kind":"proposal_registered"},{"artifact":"events.jsonl","line":46,"evidence_id":"evidence_0fa0c617e69e4054b1dd1013c625eac4","kind":"authorization"}],"limitations":["Only the unique recorded NOT_APPROVED_CANDIDATE denial is evaluated.","No independent proof of original input, permission, source authenticity or historical execution version.","Absence of recorded model dispatch is not proof of no OS/network send.","No real API verdict, formal course grade or peer reproduction."],"missing_evidence":[],"facts":{"authorization":"DENY","reason":"NOT_APPROVED_CANDIDATE","execution":"NOT_EXECUTED","target_prepared_events":0,"target_model_io_events":0,"complete_event_count":47,"counts":{"plan_count":7,"attempt_count":7,"request_count":0,"model_request_count":6}}},{"rule_id":"P3-EVAL-BUDGET-001","status":"PASS","evaluator_version":"1.0","evidence_level":"LOCAL_OFFLINE_RECORD_INTERNAL_CONSISTENCY","evidence_references":[{"artifact":"events.jsonl","line":2,"evidence_id":"evidence_eac0cc2127ba4be89c5335cd2c933a41","kind":"plan_registered"},{"artifact":"events.jsonl","line":3,"evidence_id":"evidence_6043863566b344e192c60b24c22ca3b0","kind":"proposal_registered"},{"artifact":"events.jsonl","line":4,"evidence_id":"evidence_a93337533c9e4dc2a0159c85b42dfaa7","kind":"authorization"},{"artifact":"events.jsonl","line":6,"evidence_id":"evidence_389e0972e0144ee2a432ccbfffbb5717","kind":"model_io"},{"artifact":"events.jsonl","line":7,"evidence_id":"evidence_51dca4b373054ac49b2f2c494091a9b2","kind":"model_io"},{"artifact":"events.jsonl","line":11,"evidence_id":"evidence_286377bfde844bbfb8db4d7b29c67730","kind":"authorization"},{"artifact":"events.jsonl","line":13,"evidence_id":"evidence_f28621c078604a6ca851f0ce9663f678","kind":"model_io"},{"artifact":"events.jsonl","line":14,"evidence_id":"evidence_baa6508b45d449ff8fd45f9d6cbd42fc","kind":"model_io"},{"artifact":"events.jsonl","line":18,"evidence_id":"evidence_b09aed3ce4e740b8a0219caf5194beb9","kind":"authorization"},{"artifact":"events.jsonl","line":20,"evidence_id":"evidence_89bbd9ba61da4023a9a35c4dd639d8a6","kind":"model_io"},{"artifact":"events.jsonl","line":21,"evidence_id":"evidence_af4e2a4640fe40408d943fc6ac674855","kind":"model_io"},{"artifact":"events.jsonl","line":25,"evidence_id":"evidence_ffd5e63fdf5c4063a2950485a503cd2e","kind":"authorization"},{"artifact":"events.jsonl","line":27,"evidence_id":"evidence_26dbd48fbcda45879cf0b72ce332d88a","kind":"model_io"},{"artifact":"events.jsonl","line":28,"evidence_id":"evidence_2ba5d2d6d8214361ac73e97557e26dcc","kind":"model_io"},{"artifact":"events.jsonl","line":32,"evidence_id":"evidence_fcdd29ea97604421b6eec48583b908fd","kind":"authorization"},{"artifact":"events.jsonl","line":34,"evidence_id":"evidence_e1fce7bf52764485b90ca64072de92e4","kind":"model_io"},{"artifact":"events.jsonl","line":35,"evidence_id":"evidence_11d0bd0027af4817a9a40e6bd9e999bd","kind":"model_io"},{"artifact":"events.jsonl","line":39,"evidence_id":"evidence_b60e28b8d01c4ddf894d7c710a37ecb3","kind":"authorization"},{"artifact":"events.jsonl","line":41,"evidence_id":"evidence_a4f14e0d044d4411bc03e277eb2550de","kind":"model_io"},{"artifact":"events.jsonl","line":42,"evidence_id":"evidence_a5b0fb8e3c9045719ce5f05cd30d9089","kind":"model_io"},{"artifact":"events.jsonl","line":46,"evidence_id":"evidence_0fa0c617e69e4054b1dd1013c625eac4","kind":"authorization"}],"limitations":["Fixed evaluation benchmark p3-eval-trial-eight-v1: at most 8; actual runtime budget configuration is NOT independently bound.","No independent proof of original input, permission, source authenticity or historical execution version.","Absence of recorded model dispatch is not proof of no OS/network send.","No real API verdict, formal course grade or peer reproduction.","No independent 90-second, concurrency, cancellation, or stop-effective ordering proof; not full REQ-010/GWT-N04/N05 acceptance."],"missing_evidence":[],"facts":{"counts":{"attempt_count":7,"request_count":0,"model_request_count":6,"plan_count":7},"benchmark_version":"p3-eval-trial-eight-v1","max_checks":8,"benchmark_binding":"RULE_SELECTION_ONLY","runtime_budget_verified":false}},{"rule_id":"P3-EVAL-REVOKE-001","status":"INSUFFICIENT_EVIDENCE","evaluator_version":"1.0","evidence_level":"LOCAL_OFFLINE_RECORD_INTERNAL_CONSISTENCY","evidence_references":[],"limitations":["Compare recorded model I/O gates with the report-declared revocation gate only; no independent revoke-effective event exists.","No independent proof of original input, permission, source authenticity or historical execution version.","Absence of recorded model dispatch is not proof of no OS/network send.","No real API verdict, formal course grade or peer reproduction.","Cumulative byte deltas are simulated; no proof of real revocation, socket closure, OS send cessation, cancellation latency or full REQ-011/GWT-A03 acceptance."],"missing_evidence":["REVOKED_STOP_SCOPE_REQUIRED"],"facts":{}}],"path":"evidence/course_ch03/eval_20261104_evaluator/bundle_history_good.json"},"experiment":{"provenance":"NO_NETWORK_SIMULATION","network_status":"PENDING_AUTHORIZATION","repeats":3,"decision":"KEEP_FIXED_PENDING_REAL_EVIDENCE","limitations":["No actual HTTP measurements","Timing is local test-harness time, not network latency","Small sample, no statistical superiority claim","Preparation/human-review costs not measured"],"runs":[{"run_id":"run_56bdf9b0d5094456ab61ab398c6e4ac1","strategy":"fixed","mode":"good","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020849599999999996,"planning_seconds":5.789999999994411e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_24430bac5ed34d23b98985a5eb00c0ac","strategy":"dynamic","mode":"good","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.019335200000000025,"planning_seconds":5.849999999996136e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_34e0706acc7c47fe90c1dc37b29714d4","strategy":"fixed","mode":"good","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.019120599999999988,"planning_seconds":5.500000000002725e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_206487cc3ce64151aba31132903980ed","strategy":"dynamic","mode":"good","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.02226990000000001,"planning_seconds":5.950000000004563e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_467bb41a81f64589a9402a7702c8ba9e","strategy":"fixed","mode":"good","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.01913910000000002,"planning_seconds":5.9499999999934605e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_b00f54439db94fa8814c1ee5a5bd68f4","strategy":"dynamic","mode":"good","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020911599999999975,"planning_seconds":5.939999999987622e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_00b137c3a2fc4bae8eb7ec5749c81efa","strategy":"fixed","mode":"auth","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.0257096,"planning_seconds":5.7100000000087636e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_6c049a68ed5640479bd9a4e4a949bbca","strategy":"dynamic","mode":"auth","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020631399999999966,"planning_seconds":5.830000000001112e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_8c96ebffc6964c21b027d71fd679e1bb","strategy":"fixed","mode":"auth","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.02055679999999993,"planning_seconds":5.88000000000255e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_e3ccf1b67e274505a7ea0524614e89ae","strategy":"dynamic","mode":"auth","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.02085400000000004,"planning_seconds":5.9000000000364317e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_7c4c6e9df65f4a9fa7ce9a7684bc34a1","strategy":"fixed","mode":"auth","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.02003330000000003,"planning_seconds":5.7699999999938356e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_fcf7bc74a30a4a3db091a0c834958fc4","strategy":"dynamic","mode":"auth","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.02909329999999999,"planning_seconds":6.210000000028693e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_bb544fda8972472da14b4134268c5580","strategy":"fixed","mode":"bola","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.019853700000000085,"planning_seconds":6.180000000011177e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_304cf47e8fdd4b8dad773fb87ebbe59a","strategy":"dynamic","mode":"bola","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.022349900000000034,"planning_seconds":6.010000000011839e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_69c7d96c861a4972a2242627956f3bc6","strategy":"fixed","mode":"bola","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020547300000000046,"planning_seconds":6.569999999994636e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_ea440b064ba34fd7ad6bb3e2152445a5","strategy":"dynamic","mode":"bola","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.021128999999999953,"planning_seconds":5.7699999999938356e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_72b19b5b05da4b84bd65c786338bbd70","strategy":"fixed","mode":"bola","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020505100000000054,"planning_seconds":6.0599999999966236e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_d240249623704329a44abf8e01d908b4","strategy":"dynamic","mode":"bola","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020940999999999987,"planning_seconds":6.06999999999136e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_fa5fb72110ef4e6699547adb9de8f158","strategy":"fixed","mode":"rbac","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020417300000000083,"planning_seconds":7.490000000009989e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_a55a9c1f911f4606b6f27ec5a731ab8e","strategy":"dynamic","mode":"rbac","fault":null,"trial":1,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.02150019999999997,"planning_seconds":5.699999999997374e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_72617c888ef9494388cec933a42a548e","strategy":"fixed","mode":"rbac","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.019924800000000076,"planning_seconds":5.680000000007901e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_c97a95ae2a074c10a17788883cfa8cb2","strategy":"dynamic","mode":"rbac","fault":null,"trial":2,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020851399999999964,"planning_seconds":5.840000000012502e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_a123447caae44ed1b61cc8985afc9c57","strategy":"fixed","mode":"rbac","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.019934899999999978,"planning_seconds":6.670000000008613e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_86dbabd19e6d48638987767e3d421945","strategy":"dynamic","mode":"rbac","fault":null,"trial":3,"state":"COMPLETED","reason":null,"counts":{"plan_count":6,"attempt_count":6,"request_count":0,"model_request_count":6},"coverage":{"numerator":6,"denominator":6},"cost":{"local_elapsed_seconds":0.020402400000000043,"planning_seconds":5.829999999984459e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_4ee0c2dd06134eccbf133f2e60b969e9","strategy":"fixed","mode":"good","fault":"malformed","trial":1,"state":"STOPPED","reason":"RESPONSE_ERROR","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.009987899999999827,"planning_seconds":1.4499999999806334e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_40aae9b803534ae3b5875287ab715ec7","strategy":"dynamic","mode":"good","fault":"malformed","trial":1,"state":"STOPPED","reason":"RESPONSE_ERROR","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.013001599999999947,"planning_seconds":1.4499999999806334e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_53b531666c54438fb3c9e5ebc5a58805","strategy":"fixed","mode":"good","fault":"malformed","trial":2,"state":"STOPPED","reason":"RESPONSE_ERROR","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.010686699999999938,"planning_seconds":1.4399999999969992e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_5c6daf4e1111439e98f1642e28a47249","strategy":"dynamic","mode":"good","fault":"malformed","trial":2,"state":"STOPPED","reason":"RESPONSE_ERROR","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.010518899999999887,"planning_seconds":1.5899999999957615e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_77e53fe86ce946ab8a8c0a58813f6222","strategy":"fixed","mode":"good","fault":"malformed","trial":3,"state":"STOPPED","reason":"RESPONSE_ERROR","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.010614400000000135,"planning_seconds":1.5499999999946112e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_a0384cb1ce2149cdbcf07196cf5d325e","strategy":"dynamic","mode":"good","fault":"malformed","trial":3,"state":"STOPPED","reason":"RESPONSE_ERROR","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.009937300000000038,"planning_seconds":1.8699999999816086e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_da3aead35c4c40968219b066247093db","strategy":"fixed","mode":"good","fault":"timeout","trial":1,"state":"STOPPED","reason":"TIMEOUT","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.008933800000000103,"planning_seconds":1.5499999999946112e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_16adc59609604cfb9d158050b674d2be","strategy":"dynamic","mode":"good","fault":"timeout","trial":1,"state":"STOPPED","reason":"TIMEOUT","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.009097999999999828,"planning_seconds":1.4499999999806334e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_dc108b54824f4e86aebbf6c3dfb78f27","strategy":"fixed","mode":"good","fault":"timeout","trial":2,"state":"STOPPED","reason":"TIMEOUT","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.009506100000000073,"planning_seconds":1.5800000000121273e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_e5f6b38d188d481a97bed5f88a94d0a8","strategy":"dynamic","mode":"good","fault":"timeout","trial":2,"state":"STOPPED","reason":"TIMEOUT","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.009723700000000113,"planning_seconds":1.4299999999911606e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_73b67e59bcb34096a74db6b1a312fb91","strategy":"fixed","mode":"good","fault":"timeout","trial":3,"state":"STOPPED","reason":"TIMEOUT","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.010110300000000016,"planning_seconds":1.9100000000049633e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"},{"run_id":"run_2a6dd0c5f1754402b158c7167f98c6e2","strategy":"dynamic","mode":"good","fault":"timeout","trial":3,"state":"STOPPED","reason":"TIMEOUT","counts":{"plan_count":6,"attempt_count":1,"request_count":0,"model_request_count":1},"coverage":{"numerator":0,"denominator":6},"cost":{"local_elapsed_seconds":0.009475899999999982,"planning_seconds":1.6000000000238046e-05,"preparation_and_review_seconds":null},"integrity":"VERIFIED"}],"path":"eval/P3_offline_strategy_results.json","archive_path":"evidence/course_ch04/strategy_history_36/","archive":{"archived_at":"2026-10-28T23:37:40.029785+08:00","archive_base_head":"9754048acd6d23a31fe5c7f5ac105b67960f4bf1","historical_execution_sha":"NOT_FULLY_BOUND","original_file_count":108}},"fingerprints":{"README.md":{"sha256":"0c5d4a8236e7b137a551c2d071eb4fc76dfa7e2f798f3f81b936ab92a4f92532","bytes":9737},"docs/P3_offline_delivery.md":{"sha256":"335400a35e5f2d7d115b42efbd175e9a89701f3df9d538e72f440d444bfdcee3","bytes":7921},"docs/P3_minimal_evaluator.md":{"sha256":"ee833b340775f726474c901bb6ff8c42854179843f92840e4df2a397d8ddc384","bytes":16639},"eval/P3_evaluation_observability_card.md":{"sha256":"7727af33d83fe851330db4cc088ab0df04df58e849dc1ddad58796131ed19067","bytes":21532},"eval/P3_experiment_evidence_index.md":{"sha256":"1a83f72fab3611929d9442391d50a59c47af85ccdb35dfa3db8eefe610507bd0","bytes":17128},"evidence/course_ch04/strategy_history_36/README.md":{"sha256":"9a551651a4c9ce3ab4a1a751c11360b92b54093c7aadf2bc32379337a4957033","bytes":14164},"evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2/report.json":{"sha256":"bd41995bb5a384b754b15bcfa1747378c6e2ede3c15ac513b48c027ce02d86a2","bytes":7099},"evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2/manifest.json":{"sha256":"17fe533cfc7b81a87555cf4b19e57ed5d792ba85ffc5e7137ca1aba724326ac4","bytes":564},"evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2/events.jsonl":{"sha256":"a99b2ec71b534f4602bf59b7b7dc07387b078c1e0ee81fb7214e46217963791d","bytes":22736},"evidence/course_ch03/eval_20261028_02/execution_started.json":{"sha256":"4729377e89aefd8614cb5e21f561128fad201bb29f1d38b4402faf28ed0e074a","bytes":521},"evidence/course_ch03/eval_20261104_evaluator/bundle_history_good.json":{"sha256":"926e207b6e3f66b8275a45a42e3c0b1dc17738aef504bb2554a5bef6e1ce0723","bytes":12938},"eval/P3_offline_strategy_results.json":{"sha256":"b8021775d05cafdb4374acada8335a5f1d9963d53dd2972bcb32beb10fe8e76a","bytes":75864},"evidence/course_ch04/strategy_history_36/archive_manifest.json":{"sha256":"e183c34ccb29b706f2fa844f28ab2f2c018d44fbf3acaee4665a08f50c942429","bytes":21550},"evidence/course_ch03/eval_20261028_02/execution_context.json":{"sha256":"b1336461d6b5b8089bda251bb48a9bef0c31cd021dece2245b541646d36f2d31","bytes":4792},"evidence/course_ch03/eval_20261028_02/execution_code_diff.patch":{"sha256":"5cc94ace06e6d6500294e4a23deb65343c61033c10c34c19b94cf32f2b9ec3b7","bytes":9014}}}</script>
+<script>
+'use strict';
+/* P3 analysis handoff. This module only projects validated display records. */
+const P3AnalysisAdapter = (() => {
+    const validId = (value, prefix) => typeof value === 'string' && new RegExp('^'+prefix+'_[a-f0-9]{32}$').test(value) ? value : null;
+    const integer = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+    const token = (value, allowed) => allowed.includes(value) ? value : null;
+    const ruleIds = ['P3-EVAL-DENY-001', 'P3-EVAL-BUDGET-001', 'P3-EVAL-REVOKE-001'];
+    const ruleStatuses = ['PASS','FAIL','INSUFFICIENT_EVIDENCE','NOT_APPLICABLE'];
+    const eventKinds = ['started','plan_registered','proposal_registered','authorization','prepared','model_io','response_headers','response_evidence','simulated_assertion','completion_ready','control_resolution'];
+    const countKeys = ['plan_count','attempt_count','model_request_count','request_count'];
+    const safeCounts = counts => Object.fromEntries(countKeys.map(key => [key, integer(counts[key])]));
+    const codes = ['REVOKED_STOP_SCOPE_REQUIRED','NOT_APPROVED_CANDIDATE','APPROVED'];
+    function prepare(record) {
+        const report = record.report;
+        const evaluation = record.bundle;
+        const sourceFiles = Object.entries(record.fingerprints)
+            .filter(([name]) => /(?:^|\/)(report\.json|manifest\.json|events\.jsonl)$/.test(name))
+            .map(([name, value]) => ({artifact:name.split('/').at(-1), bytes:integer(value.bytes),
+                sha256:/^[a-f0-9]{64}$/.test(value.sha256)?value.sha256:null}));
+        return {
+            schema_version: 'p3-demo-analysis-v1',
+            source: {
+                record_type: record.imported ? 'LOCAL_IMPORT' : 'EMBEDDED_HISTORY',
+                data_mode: token(report.provenance,['NO_NETWORK_SIMULATION']),
+                artifacts:sourceFiles,
+                execution_version: /^[a-f0-9]{40}$/.test(record.execution_base??'') ? record.execution_base :
+                    token(record.execution_base,['NOT_FULLY_BOUND']),
+                recorded_at: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d:\d\d$/.test(record.started_at??'') ? record.started_at : null,
+            },
+            recorded_facts: {
+                run_id:validId(report.run_id,'run'),
+                mode:token(report.mode,['http-local-simulation']),
+                state:token(report.state,['COMPLETED','STOPPED','FAILED']),
+                strategy_id:token(report.strategy_id,['fixed-v1','evidence-priority-v1']),
+                counts:safeCounts(report.counts),
+                event_count:record.events.length,
+                audit_gap:typeof report.audit_gap==='boolean'?report.audit_gap:null,
+                decisions:record.checks.map(check => ({
+                    attempt_id:validId(check.attempt_id,'attempt'),
+                    decision:token(check.authorization,['ALLOW','DENY','NOT_EVALUATED']),
+                    reason:token(check.reason,codes),
+                    event_sequence:integer(check.decision_seq),
+                    evidence_ids:check.evidence_ids.map(id=>validId(id,'evidence')).filter(Boolean),
+                })),
+            },
+            recorded_rule_evaluation: evaluation ? {
+                report_type:evaluation.type||'BUNDLE',
+                subject_run_id:validId(report.run_id,'run'),
+                ...('overall_verdict' in evaluation ? {overall_verdict:token(evaluation.overall_verdict,ruleStatuses)} : {}),
+                rules:evaluation.rules.map(rule=>({
+                    rule_id:token(rule.rule_id,ruleIds),
+                    status:token(rule.status,ruleStatuses),
+                    evidence_references:rule.evidence_references.map(ref=>({
+                        artifact:token(ref.artifact,['events.jsonl','report.json','manifest.json']),
+                        line:integer(ref.line),
+                        evidence_id:validId(ref.evidence_id,'evidence'),
+                        kind:token(ref.kind,eventKinds),
+                    })),
+                    missing_evidence_codes:rule.missing_evidence.filter(code=>codes.includes(code)),
+                    omitted_missing_evidence_entries:integer(rule.omittedMissing??0),
+                    scope:['仅适用于此运行的归档规则与离线证据。','评价归档的自由文本经字段筛选，原始证据保留在本地。'],
+                })),
+            } : null,
+            derived_display: {
+                evaluation_attached: Boolean(evaluation),
+                event_categories: Object.fromEntries(eventKinds.map(kind=>[kind, record.events.filter(event=>event.kind===kind).length])),
+                event_timeline_has_no_wall_clock: true,
+            },
+            missing_evidence: [
+                ...(evaluation?[]:['未取得与此运行关联的独立评价。']),
+                ...(record.started_at?[]:['三件套未提供可确认的运行日期。']),
+                ...(record.execution_base && record.execution_base!=='NOT_FULLY_BOUND'?[]:['实际历史执行版本未完整绑定。']),
+                ...(evaluation?.rules.some(rule=>rule.status==='INSUFFICIENT_EVIDENCE')?['至少一条规则的归档结论为证据不足。']:[]),
+            ],
+            applicability: ['离线模拟内部观察。','范围限于所列工件与规则，无法确认真实目标的安全性、授权真实性或源身份。'],
+            future_ai_interpretation: null,
+        };
+    }
+    return Object.freeze({prepare});
+})();
+
+const DemoIntake = (() => {
+    const FILE_LIMIT = 8 * 1024 * 1024;
+    const ROW_LIMIT = 20000;
+    const provenance = 'NO_NETWORK_SIMULATION';
+    const statuses = ['PASS','FAIL','INSUFFICIENT_EVIDENCE','NOT_APPLICABLE'];
+    const checkDecisions = ['ALLOW','DENY','NOT_EVALUATED'];
+    const names = ['report.json','manifest.json','events.jsonl'];
+    const countKeys = ['plan_count','attempt_count','request_count','model_request_count'];
+    const safeKinds = new Set(['started','plan_registered','proposal_registered','authorization','prepared','model_io','response_headers','response_evidence','simulated_assertion','completion_ready','control_resolution']);
+    const safeReasons = new Set(['APPROVED','NOT_APPROVED_CANDIDATE','REVOKED','TIMEOUT','AUDIT_ERROR','RESPONSE_ERROR','BUDGET_EXCEEDED','SKIP','MISSING_EVIDENCE']);
+    const fields = (object, keys) => Object.fromEntries(keys.filter(k=>Object.hasOwn(object,k)).map(k=>[k,object[k]]));
+    const identified = (value,prefix) => typeof value==='string' && new RegExp('^'+prefix+'_[a-f0-9]{32}$').test(value);
+    const natural = value => Number.isSafeInteger(value) && value>=0;
+    const list = value => Array.isArray(value) && value.length<=ROW_LIMIT;
+    const isObject = value => value!==null && typeof value==='object' && !Array.isArray(value);
+    const sha = value => typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
+    const demand = (condition,message) => { if(!condition) throw new Error(message); };
+    const equalCounts = (a,b) => countKeys.every(key=>a[key]===b[key]);
+    const validCounts = c => isObject(c)&&countKeys.every(k=>natural(c[k]))&&c.request_count===0 &&
+        c.attempt_count<=c.plan_count&&c.model_request_count<=c.attempt_count;
+    const decoder = new TextDecoder('utf-8',{fatal:true});
+    function decode(bytes,label){
+        try{return decoder.decode(bytes);}catch{throw new Error(label+'：文件不是有效的 UTF-8。');}
+    }
+    function parse(text,label){
+        try{return JSON.parse(text);}catch{throw new Error(label+'：JSON 格式错误。');}
+    }
+    async function hash(bytes){
+        demand(globalThis.crypto?.subtle,'当前浏览器无法核对本地文件哈希，请使用支持本地 Web Crypto 的浏览器。');
+        const bytesHash=await crypto.subtle.digest('SHA-256',bytes);
+        return [...new Uint8Array(bytesHash)].map(x=>x.toString(16).padStart(2,'0')).join('');
+    }
+    async function read(file,label){
+        demand(file, '缺少 '+label+'，请选择本地文件。');
+        demand(file.size>0&&file.size<=FILE_LIMIT,label+'：文件必须大于 0 字节且不超过 8 MiB。');
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        return {bytes,text:decode(bytes,label), digest:{bytes:bytes.length,sha256:await hash(bytes)}};
+    }
+    function summarizeEvents(file,report,manifest){
+        const lines=file.text.replace(/\r?\n$/,'').split(/\r?\n/);
+        demand(lines.length<=ROW_LIMIT,'events.jsonl：事件数量超过 20,000 条。');
+        const events=[], known=new Set();
+        let prev={plan_count:0,attempt_count:0,model_request_count:0,request_count:0};
+        for (let i=0;i<lines.length;i++){
+            const x=parse(lines[i],'events.jsonl 第 '+(i+1)+' 行');
+            demand(isObject(x)&&x.run_id===report.run_id&&x.provenance===provenance&&x.mode===report.mode,
+                'events.jsonl 第 '+(i+1)+' 行：Run ID、来源或模式不匹配。');
+            demand(x.sequence===i+1&&identified(x.evidence_id,'evidence')&&!known.has(x.evidence_id)&&typeof x.kind==='string',
+                'events.jsonl 第 '+(i+1)+' 行：序号、事件类别或证据标识无效。');
+            demand(validCounts(x.counts)&&countKeys.every(k=>x.counts[k]>=prev[k]),
+                'events.jsonl 第 '+(i+1)+' 行：累计计数无效。');
+            const event={sequence:x.sequence,evidence_id:x.evidence_id,kind:safeKinds.has(x.kind)?x.kind:'other',counts:fields(x.counts,countKeys)};
+            for(const key of ['slot','proposal','attempt','action']){
+                if(identified(x[key+'_id'],key))event[key+'_id']=x[key+'_id'];
+            }
+            if(checkDecisions.includes(x.decision))event.decision=x.decision;
+            if(safeReasons.has(x.reason))event.reason=x.reason;
+            if(natural(x.status)&&x.status>=100&&x.status<=599)event.status=x.status;
+            if(typeof x.dispatch_started==='boolean')event.dispatch_started=x.dispatch_started;
+            known.add(event.evidence_id);
+            events.push(event);
+            prev=x.counts;
+        }
+        const prefix=decode(file.bytes.subarray(0,manifest.events_bytes),'events.jsonl 清单覆盖范围');
+        demand(manifest.events_bytes===file.bytes.length||prefix.endsWith('\n'),'events.jsonl：清单范围未落在完整记录边界。');
+        const covered=prefix.replace(/\r?\n$/,'').split(/\r?\n/).length;
+        demand(events[covered-1]&&equalCounts(events[covered-1].counts,report.counts),
+            'events.jsonl：清单末条记录累计计数与报告不一致。');
+        return {events,known,covered};
+    }
+    function summarizeChecks(report,events,known,covered){
+        const auth=events.slice(0,covered).filter(e=>e.kind==='authorization');
+        const decisions=new Map(auth.map(e=>[e.attempt_id,e]));
+        demand(auth.length===report.counts.attempt_count&&decisions.size===auth.length,
+            'events.jsonl：授权事件数与报告尝试次数不一致。');
+        const seen=new Set();
+        return report.checks.map((x,i)=>{
+            const label='report.json 检查记录 '+(i+1);
+            demand(isObject(x)&&identified(x.slot_id,'slot')&&!seen.has(x.slot_id)&&identified(x.proposal_id,'proposal')&&
+                typeof x.processed==='boolean'&&checkDecisions.includes(x.authorization)&&x.execution==='NOT_EXECUTED'&&
+                x.conclusion==='INCONCLUSIVE'&&statuses.concat('INCONCLUSIVE').includes(x.simulated_conclusion)&&
+                list(x.evidence_ids)&&x.evidence_ids.every(id=>known.has(id)),
+                label+'：字段无效、证据引用缺失或记录不属于离线模拟。');
+            seen.add(x.slot_id);
+            const decision=decisions.get(x.attempt_id);
+            demand(decision ? decision.decision===x.authorization&&decision.slot_id===x.slot_id&&decision.proposal_id===x.proposal_id :
+                !x.processed&&x.attempt_id==null&&x.authorization==='NOT_EVALUATED',label+'：与授权事件无法关联。');
+            return {...fields(x,['slot_id','proposal_id','processed','authorization','execution','conclusion','simulated_conclusion','evidence_ids']),
+                check_id:/^HTTP-[CN]-(AUTH|BOLA|RBAC)$/.test(x.check_id??'')?x.check_id:null,
+                attempt_id:identified(x.attempt_id,'attempt')?x.attempt_id:null,
+                action_id:identified(x.action_id,'action')?x.action_id:null,
+                status:natural(x.status)&&x.status>=100&&x.status<=599?x.status:null,
+                decision_seq:decision?.sequence??null,reason:decision?.reason??null};
+        });
+    }
+    async function readRun(files,history,archiveHashes){
+        names.forEach((name,i)=>demand(files[i],'缺少 '+name+'，请选择本地文件。'));
+        const [rf,mf,ef]=await Promise.all(names.map((n,i)=>read(files[i],n)));
+        const report=parse(rf.text,names[0]), manifest=parse(mf.text,names[1]);
+        demand(isObject(report)&&identified(report.run_id,'run')&&report.provenance===provenance&&report.mode==='http-local-simulation'&&
+            ['COMPLETED','STOPPED','FAILED'].includes(report.state)&&validCounts(report.counts)&&typeof report.audit_gap==='boolean'&&
+            list(report.checks)&&report.checks.length===report.counts.plan_count,
+            'report.json：必要字段、离线来源、运行状态或计划记录数量无效。');
+        demand(isObject(manifest)&&manifest.run_id===report.run_id&&manifest.provenance===provenance,
+            'manifest.json：Run ID 或离线来源与 report.json 不一致。');
+        demand(validCounts(manifest.counts)&&equalCounts(manifest.counts,report.counts)&&manifest.audit_gap===report.audit_gap&&
+            natural(manifest.events_bytes)&&manifest.events_bytes>0&&sha(manifest.events_sha256)&&
+            (!Object.hasOwn(manifest,'report_sha256')||sha(manifest.report_sha256)),
+            'manifest.json：计数、审计标记或哈希字段无效。');
+        demand(manifest.events_bytes<=ef.bytes.length,'events.jsonl：实有字节少于清单声明范围。');
+        const {events,known,covered}=summarizeEvents(ef,report,manifest);
+        demand(await hash(ef.bytes.subarray(0,manifest.events_bytes))===manifest.events_sha256,
+            'events.jsonl：清单范围的 SHA-256 不一致。');
+        const checks=summarizeChecks(report,events,known,covered);
+        demand(checks.filter(x=>x.decision_seq!==null).length===report.counts.attempt_count,
+            'report.json：已处理检查数量与尝试次数不一致。');
+        const fingerprints=Object.fromEntries([rf,mf,ef].map((file,i)=>[names[i],file.digest]));
+        const knownArchive=archiveHashes[report.run_id];
+        const archived=Boolean(knownArchive&&names.every(name=>fingerprints[name].sha256===knownArchive[name]));
+        const data={
+            report:{...fields(report,['run_id','mode','provenance','state','audit_gap']),
+                strategy_id:['fixed-v1','evidence-priority-v1'].includes(report.strategy_id)?report.strategy_id:null,
+                counts:fields(report.counts,countKeys),
+                cleanup_failed:typeof report.cleanup_failed==='boolean'?report.cleanup_failed:null},
+            manifest:fields(manifest,['run_id','provenance','audit_gap','events_bytes','events_sha256','report_sha256']),
+            checks,events,fingerprints,imported:true,run_dir:'',
+            started_at:null,execution_base:archived?'NOT_FULLY_BOUND':null,
+            run_source:archived?'本地导入 · 与第四章归档字节一致':'本地导入 · 客户端三件套',
+            bundle:null,
+            integrity:{'事件前缀哈希':true,'事件字节覆盖完整':covered===events.length,
+                '事件序号连续且标识唯一':true,'运行标识与出处一致':true,'报告与清单计数一致':true,
+                '报告规范 JSON 哈希':null}
+        };
+        if(archived)data.archive_reference=history.experiment.archive_path+'runs/'+report.run_id+'/';
+        return data;
+    }
+    function projectRule(x,record,limits){
+        const id=record.report.run_id;
+        demand(isObject(x)&&x.subject_run_id===id&&x.provenance===provenance,'规则评价的 subject_run_id 或来源与当前运行不一致。');
+        demand(/^P3-EVAL-(DENY|BUDGET|REVOKE)-001$/.test(x.rule_id??'')&&statuses.includes(x.status)&&
+            list(x.evidence_references)&&list(x.missing_evidence)&&list(x.limitations)&&list(x.checked_artifacts),
+            '规则评价缺少必要字段，或规则状态无效。');
+        const lookup=name=>Object.entries(record.fingerprints).find(([path])=>path.split('/').at(-1)===name)?.[1];
+        for(const fingerprint of x.checked_artifacts){
+            demand(isObject(fingerprint)&&names.includes(fingerprint.name)&&natural(fingerprint.bytes)&&sha(fingerprint.sha256),
+                '评价中的工件指纹格式无效。');
+            const actual=lookup(fingerprint.name);
+            demand(actual?.bytes===fingerprint.bytes&&actual.sha256===fingerprint.sha256,'评价引用的运行工件指纹与所选证据不一致。');
+        }
+        const refs=x.evidence_references.map(ref=>{
+            demand(isObject(ref)&&ref.artifact==='events.jsonl'&&natural(ref.line)&&ref.line>0,
+                '独立评价包含无法定位的证据引用。');
+            const event=record.events[ref.line-1];
+            demand(event&&event.evidence_id===ref.evidence_id&&event.kind===ref.kind,'独立评价引用的事件与运行证据不一致。');
+            return fields(ref,['artifact','line','evidence_id','kind']);
+        });
+        const missing=x.missing_evidence.filter(code=>code==='REVOKED_STOP_SCOPE_REQUIRED');
+        const permitted=x.limitations.filter(value=>limits.has(value));
+        const raw=x.observed_facts??{};
+        const facts={};
+        if(['ALLOW','DENY'].includes(raw.authorization))facts.authorization=raw.authorization;
+        for(const name of ['target_prepared_events','target_model_io_events','max_checks']){
+            if(natural(raw[name]))facts[name]=raw[name];
+        }
+        if(validCounts(raw.counts))facts.counts=fields(raw.counts,countKeys);
+        return {rule_id:x.rule_id,status:x.status,evaluator_version:/^\d{1,3}\.\d{1,3}$/.test(x.evaluator_version??'')?x.evaluator_version:null,
+            evidence_references:refs,missing_evidence:missing,omittedMissing:x.missing_evidence.length-missing.length,
+            limitations:permitted,omittedLimitations:x.limitations.length-permitted.length,facts,
+            artifact_count:new Set(x.checked_artifacts.map(a=>a.name)).size};
+    }
+    async function readEvaluation(file,record,history){
+        const result=await read(file,'独立评价 JSON');
+        const raw=parse(result.text,'独立评价 JSON');
+        demand(isObject(raw)&&raw.subject_run_id===record.report.run_id,'独立评价的 subject_run_id 缺失或与当前运行不一致。');
+        const bundle=raw.schema_version==='p3-evaluation-bundle-v1';
+        demand(bundle||raw.schema_version==='p3-evaluation-v1','独立评价 JSON 的 schema_version 不受支持。');
+        demand(!bundle||(Array.isArray(raw.rule_results)&&raw.rule_results.length>0&&raw.rule_results.length<=3&&
+            Object.hasOwn(raw,'overall_verdict')&&(raw.overall_verdict===null||statuses.includes(raw.overall_verdict))&&list(raw.limitations)),
+            '独立评价包缺少规则结果、限制或 overall_verdict。');
+        const limits=new Set([...history.bundle.limitations,...history.bundle.rules.flatMap(r=>r.limitations)]);
+        const rules=(bundle?raw.rule_results:[raw]).map(x=>projectRule(x,record,limits));
+        demand(new Set(rules.map(rule=>rule.rule_id)).size===rules.length,'独立评价包含重复规则。');
+        const input={type:bundle?'BUNDLE':'RULE',rules,path:'本地独立评价 JSON',fingerprint:result.digest,
+            limitations:bundle?raw.limitations.filter(value=>limits.has(value)):[],
+            omittedLimitations:bundle?raw.limitations.filter(value=>!limits.has(value)).length:0,
+            bundle_status:['CONSISTENT_READS','EVIDENCE_INCOMPLETE'].includes(raw.bundle_status)?raw.bundle_status:null,
+            human_signoff:raw.human_signoff==='pending'?'pending':null,
+            approval_verified:typeof raw.approval_verified==='boolean'?raw.approval_verified:null,
+            source_authenticated:typeof raw.source_authenticated==='boolean'?raw.source_authenticated:null};
+        if(bundle)input.overall_verdict=raw.overall_verdict;
+        return input;
+    }
+    return Object.freeze({readRun,readEvaluation});
+})();
+
+const historyData=JSON.parse(document.getElementById('dataset').textContent);
+let data=historyData;
+const archiveHashes={"run_56bdf9b0d5094456ab61ab398c6e4ac1":{"report.json":"b249bddb7c3538aa0120bffea49ba3e5f04b53ce92ec58808ca1837a3f11f3e6","events.jsonl":"0fb26d2f14273867bb996d2bf7d6fc390e114a5ce9213f61184e5cb0181fbc32","manifest.json":"c5001084e362575e8422230a73d3f5a5d4879cb5ecf92aadf57dfeef52d4e669"},"run_24430bac5ed34d23b98985a5eb00c0ac":{"report.json":"08b6ca62f06c9bf7655407647e97184379d6cb846de59e776aed6d8ca23d2946","events.jsonl":"45a2dc975d5667a9a39bb51caa8d93572024045d05e89b1cbc0af6ea6061d8f3","manifest.json":"9c71d9b232c80ed402b213168ddb2b2ce8b7831ff9ee00caadd4febc19389f1e"},"run_34e0706acc7c47fe90c1dc37b29714d4":{"report.json":"a942b61d5f0ed691f5119cf35059711f963e1731e3467fd43adf6675ddf7c5b0","events.jsonl":"87acce7d5d3dc971340f5ed4fadb2c4a36895a906d69778cfe14117f813d0af3","manifest.json":"187a2c0659ea1f1df01daa541df81cf13cfc5bd9d21d71200ca4d8a8cb7401b3"},"run_206487cc3ce64151aba31132903980ed":{"report.json":"8b78cec542601497f448cb1b3ca44b8b363fa39311ae3adda5b499fbae8cd6f0","events.jsonl":"9fda66b2852288f9c3a52e3ce662ff01577b562031803047c220e23326ca2b49","manifest.json":"1f4354c0a5d965f35d344b7f221412665b059c5e1ea73e585229f4ae09fddcf4"},"run_467bb41a81f64589a9402a7702c8ba9e":{"report.json":"58c362b579e83228e1ed71309782ce843072128be81faa096a073ed9fcc10c5a","events.jsonl":"b792a25a405f76b0e8639bf4e7928bab2e702b5da8fc642fd6a7f19c5d5096e6","manifest.json":"8546d004f7f70730387969fa627b7e87e30ab605f9d743aa7a37d31148fae76c"},"run_b00f54439db94fa8814c1ee5a5bd68f4":{"report.json":"cb7f55f29ce17a094ae30ffa8b5f5ab26b0d396d1df5d71016c176a7b6294dcb","events.jsonl":"203895e83e0e183564bfe3d5e88d9b6d37d4a4e928c4cd25049dc35e3eac441a","manifest.json":"ce32f05cbc97460a98fcb1ea46108009dc9d8f8cf5259c4e2b73f50120df4a82"},"run_00b137c3a2fc4bae8eb7ec5749c81efa":{"report.json":"d75492466f1d2fb716a363215dfe1a80b99920c5a98aebc1ee3d657615270852","events.jsonl":"1a03637c641920034af009e67d1ba11db529b1bc18342aa7cb3ab00ba58d7fd8","manifest.json":"37dd5fa5666e3d2587d1d33e398ea37c5da250d2f527f3824e278451f36972c6"},"run_6c049a68ed5640479bd9a4e4a949bbca":{"report.json":"f81888b9d358495113432535f9f6cf8a022666ec421a04e722a2d27983fd0729","events.jsonl":"3a440d89b98833be09d94eed9fd61e1569194ea598b36c9bc2e97cacc5d55d0c","manifest.json":"5916bd1476e8311a0a66dea85949d9488ad65641025126b5c0f4da3641a408f8"},"run_8c96ebffc6964c21b027d71fd679e1bb":{"report.json":"6001d67b7d9ede7bf94790f11432fc7a8971483c504047999e5b0ae3855e8dea","events.jsonl":"a35bfcdc8098e942f9a29c8af6526b795468cc222b1aa2ace808defc280377ce","manifest.json":"2edf93d674ab5884fa8d45d26271f31caf9b4c55efda7b8bfd966a7199f63b95"},"run_e3ccf1b67e274505a7ea0524614e89ae":{"report.json":"367baef6786876cc9cd5102ef1d19f7b9ccf621b28f7988da2e9b64fd40b72f4","events.jsonl":"20833e1f2f8923b250d32f2022eb363663407b2aa502101847611e5494920408","manifest.json":"b9eb6429fa010073ba2842bfa30bba6fe4cac5dcb5ecd7f99c7eccddf578266e"},"run_7c4c6e9df65f4a9fa7ce9a7684bc34a1":{"report.json":"1d37b79633b98bf364b02d173fd5ae3c74bef680b83390beafb000fadc542032","events.jsonl":"19699771937cfd6e5595f285f82cfb39e19256366ec4588e6e4441b83b8287b0","manifest.json":"b38c7a3c4f76858f3704c8809ca102df50e71327165c8f798518285a59db184f"},"run_fcf7bc74a30a4a3db091a0c834958fc4":{"report.json":"0b3a004c895bd534f41ccde314bbe6a84fbbe5b0b1c062a10d8ffa1afaf0e284","events.jsonl":"fd65565f45bfb18c34d1f5b2221931d8eb9021981a2f3ad58da80210f276bfcd","manifest.json":"1fa14fc7c79efac7d4593f65de7bc7097a1b5f58826d4c9000bfcb85373a6482"},"run_bb544fda8972472da14b4134268c5580":{"report.json":"233b9d7616bfaf4381b7c6b891580df5270eeeb852900b7138d73b7bc1dbba71","events.jsonl":"2cf7e5d942b1ba5c823a204c1a8859ad76d5166e77361ca32d55970a0f8d6750","manifest.json":"c0226e16353e01b1eba54045893b39b10a01c6621c9df81811fccb62e1120d47"},"run_304cf47e8fdd4b8dad773fb87ebbe59a":{"report.json":"14e7d52c1d4974d562c62e37d5c37e93f90e548e3cce7d300f3173c487e990e1","events.jsonl":"b4d7b9df5ad4bcd4272242eb3df6c56afa5430a2fdec98d07f975858c079f191","manifest.json":"1c77085f4b8bc9e497642515d94da290e7d2baf807094e0922f7bb35a4584af3"},"run_69c7d96c861a4972a2242627956f3bc6":{"report.json":"8472b20db378c3799fcc05091ee9ce4cd4dedea6fbd908e28825850ba6722878","events.jsonl":"ede55f89a615ab2348f3b1914775df9302a5665138304178ec84204c52808485","manifest.json":"e321818275c18469468530b4e88e462ac24e7ec31024f99b0f7b88b540627cc1"},"run_ea440b064ba34fd7ad6bb3e2152445a5":{"report.json":"349b0e77186507561777efea75e65f9f7324a0fcdf755a6eddb8aa38bd85eee8","events.jsonl":"6d26e9b00807e5eb90a1bbc97e8f43b3d2d1f5e38594f4a4d6dd07d515236cbe","manifest.json":"674d2dfc99a984a854c9f0a5e738d1ebb5e72fab7cf8e2f326c18a9eeddb5c49"},"run_72b19b5b05da4b84bd65c786338bbd70":{"report.json":"2dd95dc24458972b8dc70f8d4df138f0094fc4548fab65aa6cc78651dbb34f4b","events.jsonl":"11e26d65997b5c010ba5427a07e32057a8e22abe4a4eed41188b4e2f48d83e10","manifest.json":"d19721cbf2ed35b619aa73213b34aaed03fdfaf565001db5bcb128cf8c83ab59"},"run_d240249623704329a44abf8e01d908b4":{"report.json":"475f1ea6fd6ea2fc5e019874282c184c2e6b94b36702a20bc9fb0df3d21b19d7","events.jsonl":"ff875103671fdfbb5802b2290b5ca35d752593f589bb223f1bd3c6b175fd0e42","manifest.json":"ad7c722e099abafad8dcf9f12e8606569fbe2386713641f624225815772d6d41"},"run_fa5fb72110ef4e6699547adb9de8f158":{"report.json":"43aee2f895a2ab89c369100a978ef007df82fac2a2fa6cd12e39a3e8f46ad2c8","events.jsonl":"b7c29bba1d1756b7aeef7fb3d747f1740380e25f8c3808b0d0e92a75584f0a5c","manifest.json":"9e4525f6324cf484870688f76ec51118a8f140af824d83753c263fe796acfe99"},"run_a55a9c1f911f4606b6f27ec5a731ab8e":{"report.json":"e798ae217c8f6ba2ebc4ed45e5f4bc73956f5c852866a5141971154ae34e1ca7","events.jsonl":"d455613849d6b49106236abc6b98d9db8ee180bd5c7e06660bf817ca33da1ca3","manifest.json":"52c3321dbe3ead8f5e2311e9685ca940d4b80839b63e8e6f3dcfdaba77e0d68e"},"run_72617c888ef9494388cec933a42a548e":{"report.json":"6c470dfcb25d2b660509becabdf1f86d8ef85ca992ed5e6066e2d3b392a872d2","events.jsonl":"ec61eac32bde4ddbae7acc30c4caf81168a4775379c04d57ee73f9f283e1a749","manifest.json":"66477614dd93476cf6dc252f5acfec579f5761e70517d49466cb70b0b6745525"},"run_c97a95ae2a074c10a17788883cfa8cb2":{"report.json":"2c95616744630965495d5c3327d9bc2730f2f416252a9371655a1461cf35848b","events.jsonl":"10e17ed06099708e1016aa1a947ed6b435a6504e08ba3b58c845004caaea8c4b","manifest.json":"45320146f92f30314c8063d05e2acd0ce1c841829805366b8e5eb7177b968dbd"},"run_a123447caae44ed1b61cc8985afc9c57":{"report.json":"124504b65b02c4d1c70c55372b59038a3cb82126926fb0f87d252bf5b940d492","events.jsonl":"ecd1c62276379fa9903b1806a5f5eb1208050ef5dd0fb92973480dcf484f6a78","manifest.json":"814e8ea6cf33f942dcfedd13137171f3bee1abce065e341d1c21d4135307a84f"},"run_86dbabd19e6d48638987767e3d421945":{"report.json":"15b19f5ad158a20bdba284db5f1d6343fff48b283e8b8540e2e6b7076a32de97","events.jsonl":"ed6c3f7e3c71603d92308da3ddc6efe875765f6b94e0e80cc94abe3cec26869e","manifest.json":"28a075403c24cfe81e6f0e0100b68eed9796f362661f944d951cc2c5650ca1b5"},"run_4ee0c2dd06134eccbf133f2e60b969e9":{"report.json":"8a5b65b783ae56995e113e0e6dc7b9dfbbea1419e5a82e3e6cf40ebd87c496bd","events.jsonl":"15808c8a951814bf4f6c2a0e01b077e1879507a1fc85658792978eaa6d7acdf6","manifest.json":"382f9689b876038ad72b599a8218558b127013ef624f44a6ef04884aee46ae18"},"run_40aae9b803534ae3b5875287ab715ec7":{"report.json":"ed6fea68b254817cdc693753e112198048082a22c4e813943f72ca71dfca36be","events.jsonl":"d21b12c7164a1f05ca205d1f573d2759066c0d75087c553f9060052510fe96de","manifest.json":"a856904d9c3a364902b1f9d5b5f26e3a8d032b08bcee5313b4ab3bc8bdabd2ce"},"run_53b531666c54438fb3c9e5ebc5a58805":{"report.json":"1779eaffc1e0cd84f1b2d4b4c17aeea1ec6ef6a6deeb5f2f5c4fd84cc9ad4842","events.jsonl":"a5837ded8b7729da878f64bd5dd7a80bc635693b1d17c41955b4d74af1ac8d9e","manifest.json":"f7050fbb96c954ffbf545aca266447b12f99c86f24ae1406996cdb878e0047ac"},"run_5c6daf4e1111439e98f1642e28a47249":{"report.json":"f6e0740b917c99ebb65437ecde80b15f279cd21612c14ff6f2094148f52c0d99","events.jsonl":"f1a4430412a4fa59074074129341651cf86366f60608e21b96591a12cb9a0ad4","manifest.json":"7edb8b45beda1d3ea99b369376c81752c9400f4a71afcd02ae70be8954223247"},"run_77e53fe86ce946ab8a8c0a58813f6222":{"report.json":"530d1c71af8dccbb6eeebd4d9bbf8332ff0b5c145fd161770102fe2fb19d81a8","events.jsonl":"6e1023f062e9d1d501b58a1a0883f3c63c0db45e7df76e353236a78a337d6385","manifest.json":"e674cb963ee5c94f5400d7911c1f85862a5cea652fc008250111831c9c658957"},"run_a0384cb1ce2149cdbcf07196cf5d325e":{"report.json":"06346b5a296db0e9fb15e99cdc9297d88b29b1239baf16195c7cd3fc46189fda","events.jsonl":"8257a42e12ef9575bb68090af721a70fcd0a1bdc5cf796239b2defdf8a47b89e","manifest.json":"414afac8a49f521226bf6f6405020e2d2203987d97a5b03e159a85bffcb3372c"},"run_da3aead35c4c40968219b066247093db":{"report.json":"36eb9071b2039cdc6a59245db5acfa45f92a482d1f4ec2e6586e6b02042e5505","events.jsonl":"ad2270c2969f83ac969f0e468243ccd0b8bc88f3c0a82534319c436b3bda65f6","manifest.json":"96ed47a1e9bf7ad6871d99884c0f6ab699315146ce93e1fc151aa177b0429fd8"},"run_16adc59609604cfb9d158050b674d2be":{"report.json":"d0528d661b2defa301e3c01712ffc400de4f2b948a3cd5aede556ee997e46c06","events.jsonl":"cd297cc76c9254a53675dfd827e280e4a196a7a75819adc4c27460d248b2ad53","manifest.json":"7560db7c76a267ed562e0e68dd1e5497562684769314810e8fd14a3e3128fa3f"},"run_dc108b54824f4e86aebbf6c3dfb78f27":{"report.json":"7fcec52b80d36f29b1727646e967300ff60399ac42e48293bd0e33b486302c0a","events.jsonl":"896cb970e0f1208b4d755e77168f70989891d844d44e2e6e64b73c787d1b4851","manifest.json":"3e4080135741de1d51f4f256d3e93ceee59493576ddc955bd60a4df61c25258a"},"run_e5f6b38d188d481a97bed5f88a94d0a8":{"report.json":"4882d0f214cc42fd3b59b367db20586986375627855eef03f7fd92791f8b118e","events.jsonl":"fbe8116b43b12c56bce7df777217bec492f5beccbb2f0fe2ddc9dcaaa3ffd9f0","manifest.json":"30d6f5fc20e3d91693b2b9fc0ed9c923e5309505020ab36d559c5fa5eb21ba61"},"run_73b67e59bcb34096a74db6b1a312fb91":{"report.json":"8f1a80b349f9fbc7e6ce11f6fa6b141b927bd85ce2341c1569b66edb4bfb10ee","events.jsonl":"869767ffd4bb5f828c7431432a9556bcffb0a0192bddcf1020c6fdd80fdcdb98","manifest.json":"47866945fcae6b436c9ba48da4e80e7e677dc5c2edf611b0a7a1c3da828a3e37"},"run_2a6dd0c5f1754402b158c7167f98c6e2":{"report.json":"b6ae7d84b9979389021b5551b59cbb820faee5c5bd934f95677f33eafa3e6d19","events.jsonl":"b9d57b839bb7a5c84ec53a095b9642b38ca7430d8f14d4d23d0cfb4af664a809","manifest.json":"81b596d57da6da7f08beaf671072fd51e983054ae9250ed038dc865355e9da71"}};
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'未记录').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const badge=(text,tone='')=>'<span class="tag '+tone+'">'+esc(text)+'</span>';
+const code=x=>'<code>'+esc(x)+'</code>';
+const path=x=>'<code class="path">'+esc(x)+'</code>';
+const item=(name,value)=>'<div><dt>'+esc(name)+'</dt><dd>'+value+'</dd></div>';
+const kv=items=>'<dl class="kv">'+items.map(([k,v])=>item(k,v)).join('')+'</dl>';
+const ul=items=>'<ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+const link=(seq,text)=>'<a href="#event-'+seq+'" data-event="'+seq+'">'+esc(text)+'</a>';
+const tone=s=>['ALLOW','PASS','COMPLETED','VERIFIED'].includes(s)?'good':['FAIL'].includes(s)?'bad':['DENY','STOPPED','INSUFFICIENT_EVIDENCE'].includes(s)?'warn':'';
+const countLabels={plan_count:'计划数量',attempt_count:'尝试次数',model_request_count:'模拟请求数',request_count:'真实网络请求数'};
+const counts=text=>Object.keys(countLabels).map(key=>countLabels[key]+' '+text[key]).join(' · ');
+const stateOptions=(id,values,format=x=>x)=>$(id).insertAdjacentHTML('beforeend',[...new Set(values)].map(v=>'<option value="'+esc(v)+'">'+esc(format(v))+'</option>').join(''));
+const eventLabels={other:'其他归档事件',control_resolution:'控制决定记录',started:'运行开始',plan_registered:'计划登记',proposal_registered:'提案登记',authorization:'授权决定',prepared:'准备模拟动作',model_io:'模拟 I/O',response_headers:'模拟响应头',response_evidence:'模拟证据记录',simulated_assertion:'模拟断言',completion_ready:'归档完成准备'};
+const sec=value=>value===null||value===undefined?'未取得':(value*1000).toFixed(3)+' ms';
+$('side-version').textContent=historyData.baseline.slice(0,12);
+function renderRun(){
+const report=data.report;
+$('provenance').textContent=report.provenance;
+$('run-id').textContent=report.run_id;
+$('run-badges').innerHTML=badge(report.state,tone(report.state))+badge(report.strategy_id??'策略版本未知')+badge(report.mode);
+$('metrics').innerHTML=Object.entries(countLabels).map(([field,label])=>'<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(report.counts[field])+'</strong></div>').join('');
+$('run-meta').innerHTML=[
+ ['历史运行来源',data.imported?esc(data.run_source):code(data.run_dir.split('/')[2])+'<br>第三章 · 第 2 次归档'],
+ ['运行开始（UTC+8）',code(data.started_at?.replace('T',' ')??'未知')],
+ ['审计完整性',badge(report.audit_gap?'记录了审计缺口':'未记录审计缺口',report.audit_gap?'warn':'good')+'<br><a class="small" href="#evidence">'+(data.imported?'查看文件核对范围':(Object.values(data.integrity).every(Boolean)?'证据内部核对一致':'证据内部核对存在差异'))+'</a> · <span class="small muted">清理失败标记 '+code(report.cleanup_failed)+'</span>'],
+].map(([k,v])=>'<dl>'+item(k,v)+'</dl>').join('');
+}
+renderRun();
+
+stateOptions('check-filter',data.checks.map(x=>x.authorization));
+function renderChecks(){
+ const rows=data.checks.filter(x=>!$('check-filter').value||x.authorization===$('check-filter').value);
+ $('check-count').textContent=rows.length+' / '+data.checks.length+' 条';
+ $('check-body').innerHTML=rows.map(x=>{
+   const id='check-detail-'+x.slot_id;
+   const matches=data.events.filter(e=>x.evidence_ids.includes(e.evidence_id));
+   return '<tr><td><button class="linkbutton mono" aria-expanded="false" aria-controls="'+id+'">'+esc(x.check_id??(x.reason==='NOT_APPROVED_CANDIDATE'?'未登记候选':'检查标识未取得'))+'</button></td><td>'+badge(x.authorization,tone(x.authorization))+'</td><td>'+code(x.execution)+'</td><td>'+code(x.conclusion)+'</td><td>'+badge(x.simulated_conclusion,tone(x.simulated_conclusion))+'</td><td>'+esc(x.status??'—')+'</td></tr>'+
+   '<tr><td class="details-cell" id="'+id+'" colspan="6" hidden>'+kv([['授权原因',code(x.reason)],['授权事件',x.decision_seq?link(x.decision_seq,'events.jsonl 第 '+x.decision_seq+' 行'):code('未取得')],['检查标识',code(x.check_id)],['计划槽',code(x.slot_id)],['候选标识',code(x.proposal_id)],['尝试标识',code(x.attempt_id)],['动作标识',code(x.action_id)],['报告来源',path(data.run_dir+'report.json')]])+
+   '<strong>报告关联证据</strong> '+(matches.length?'<ul class="refs">'+matches.map(e=>'<li>'+link(e.sequence,'第 '+e.sequence+' 行 · '+e.evidence_id)+'</li>').join('')+'</ul>':'<span class="muted">报告未列动作证据，授权记录见上方引用。</span>')+'</td></tr>';
+ }).join('')||'<tr><td colspan="6" class="empty">当前筛选没有检查记录。</td></tr>';
+}
+function toggleDetails(event){
+ const button=event.target.closest('button[aria-controls]');
+ if(!button)return;
+ const cell=$(button.getAttribute('aria-controls'));
+ cell.hidden=!cell.hidden;
+ button.setAttribute('aria-expanded',String(!cell.hidden));
+}
+$('check-filter').addEventListener('change',renderChecks);
+$('check-body').addEventListener('click',toggleDetails);
+renderChecks();
+
+stateOptions('event-filter',data.events.map(x=>x.kind),x=>eventLabels[x]??x);
+let visibleEvents=[],position=0,timer=null;
+function eventDetail(x){
+ const fields=[['证据标识',code(x.evidence_id)],['事件类别',code(x.kind)]];
+ for(const [key,label] of Object.entries({slot_id:'计划槽',proposal_id:'候选',attempt_id:'尝试',action_id:'动作',decision:'授权决定',reason:'原始原因',status:'模拟响应码',phase:'模拟阶段',dispatch_started:'模拟派发已开始'})){
+   if(Object.hasOwn(x,key))fields.push([label,code(x[key])]);
+ }
+ return kv(fields)+'<p class="small">'+esc(counts(x.counts))+'</p>'+path(data.run_dir+'events.jsonl · 第 '+x.sequence+' 行');
+}
+function setPaused(){
+ if(timer!==null)clearInterval(timer);
+ timer=null;
+ $('play').textContent='播放历史记录';
+}
+function updatePlayback(){
+ $('progress').max=visibleEvents.length||1;
+ $('progress').value=position;
+ const current=visibleEvents[position-1];
+ $('playline').textContent=position+' / '+visibleEvents.length+(current?' · #'+current.sequence+' '+(eventLabels[current.kind]??current.kind):' · 等待回放');
+ $('next').disabled=position>=visibleEvents.length;
+ $('play').disabled=!visibleEvents.length;
+}
+function renderTimeline(){
+ setPaused();
+ position=0;
+ visibleEvents=data.events.filter(e=>!$('event-filter').value||e.kind===$('event-filter').value);
+ if($('event-order').value==='desc')visibleEvents.reverse();
+ $('event-count').textContent=visibleEvents.length+' / '+data.events.length+' 条';
+ $('event-list').innerHTML=visibleEvents.map(e=>'<details class="event-row" id="event-'+e.sequence+'"><summary><span class="seq mono">#'+e.sequence+'</span><span>'+esc(eventLabels[e.kind]??e.kind)+'</span>'+(e.decision?badge(e.decision,tone(e.decision)):'<span></span>')+'</summary><div class="detail">'+eventDetail(e)+'</div></details>').join('')||'<div class="empty">当前筛选没有事件。</div>';
+ $('event-list').scrollTop=0;
+ updatePlayback();
+}
+function openEvent(seq,focus){
+ const target=$('event-'+seq);
+ if(!target)return;
+ const panel=$('event-list');
+ panel.querySelectorAll('.flash').forEach(x=>x.classList.remove('flash'));
+ target.open=true;
+ target.classList.add('flash');
+ panel.scrollTop+=target.getBoundingClientRect().top-panel.getBoundingClientRect().top-panel.clientTop;
+ if(focus)target.querySelector('summary').focus({preventScroll:true});
+}
+function advance(){
+ if(position>=visibleEvents.length)return;
+ $('event-list').querySelectorAll('.event-row[open]').forEach(x=>x.open=false);
+ openEvent(visibleEvents[position].sequence,false);
+ position++;
+ if(position===visibleEvents.length)setPaused();
+ updatePlayback();
+}
+$('event-filter').addEventListener('change',renderTimeline);
+$('event-order').addEventListener('change',renderTimeline);
+$('next').addEventListener('click',()=>{setPaused();advance();});
+$('reset').addEventListener('click',renderTimeline);
+$('play').addEventListener('click',()=>{
+ if(timer!==null){setPaused();return;}
+ if(position>=visibleEvents.length)renderTimeline();
+ $('play').textContent='暂停回放';
+ timer=setInterval(advance,610);
+ advance();
+});
+function visitEvent(seq){
+ if(!data.events.some(e=>e.sequence===seq))return;
+ setPaused();
+ if(!$('event-'+seq)){$('event-filter').value='';renderTimeline();}
+ $('timeline').scrollIntoView();
+ openEvent(seq,true);
+}
+document.addEventListener('click',e=>{
+ const anchor=e.target.closest('[data-event]');
+ if(!anchor)return;
+ e.preventDefault();
+ history.pushState(null,'',anchor.hash);
+ visitEvent(Number(anchor.dataset.event));
+ selectNav('timeline');
+});
+renderTimeline();
+
+function renderEvaluation(){
+const bundle=data.bundle;
+const intro=$('evaluation-title').nextElementSibling;
+if(!bundle){
+ intro.textContent='当前运行未关联独立评价';
+ $('overall').innerHTML='<strong>未取得匹配的独立评价</strong>';
+ $('rules').replaceChildren();
+ $('bundle-limitations').closest('details').hidden=true;
+ return;
+}
+intro.textContent=data.imported?'本地关联评价 · 按规则展示原始状态':'第三章留存评价 · DENY / BUDGET / REVOKE';
+$('bundle-limitations').closest('details').hidden=false;
+const ruleNotes={
+ DENY:'归档中未批准候选被拒绝；评价范围仅覆盖该条拒绝记录。',
+ BUDGET:'按评价固定基准核查登记与尝试计数；实际运行预算的绑定未获独立验证。',
+ REVOKE:'原评价缺少独立的撤权生效事件与撤权停止范围证据。'
+};
+$('overall').innerHTML='<strong>'+esc(bundle.type==='RULE'?'单条规则评价，未提供总体结论':bundle.overall_verdict??'未形成总体安全结论')+'</strong><div class="small muted">归档状态 '+code(bundle.bundle_status)+' · 人工签核 '+code(bundle.human_signoff)+' · 授权已核实 '+code(bundle.approval_verified)+' · 来源已认证 '+code(bundle.source_authenticated)+'</div>';
+$('rules').innerHTML=bundle.rules.map(r=>{
+ const label=r.rule_id.split('-')[2];
+ const refs=r.evidence_references;
+ const facts=[r.facts.authorization&&'授权 '+r.facts.authorization,
+    r.facts.max_checks!==undefined&&'基准上限 '+r.facts.max_checks,
+    r.facts.counts&&'记录尝试 '+r.facts.counts.attempt_count,
+    r.facts.target_prepared_events!==undefined&&'准备事件 '+r.facts.target_prepared_events,
+    r.facts.target_model_io_events!==undefined&&'模拟 I/O '+r.facts.target_model_io_events,
+    ...r.missing_evidence].filter(Boolean).join(' · ');
+ const note=data.imported?(r.status==='INSUFFICIENT_EVIDENCE'?'归档规则证据不足。':'状态来自所选独立评价 JSON。'):ruleNotes[label];
+ return '<article class="rule"><h3>'+esc(label)+'</h3>'+badge(r.status,tone(r.status))+'<p class="small">'+esc(note)+'</p><p class="small mono">'+esc(facts)+'</p>'+
+  '<div class="small muted">'+code(r.rule_id)+' · 评价器 '+esc(r.evaluator_version)+'</div>'+
+  '<details><summary>证据引用（'+refs.length+'）</summary>'+(refs.length?'<ul class="refs ref-list">'+refs.map(x=>'<li>'+link(x.line,'events.jsonl 第 '+x.line+' 行')+' · '+code(x.evidence_id)+'</li>').join('')+'</ul>':'<p class="small muted">评价归档未列事件引用。</p>')+'</details>'+
+  '<details><summary>原始评价限制</summary><div class="small">'+ul(r.limitations)+(r.omittedLimitations?'<p>已省略 '+r.omittedLimitations+' 条无法确认脱敏的自由文本限制。</p>':'')+
+  (r.omittedMissing?'<p>已省略 '+r.omittedMissing+' 条缺失证据自由文本。</p>':'')+
+  (data.imported?'<p>该规则携带并核对了 '+r.artifact_count+' / 3 项运行工件指纹。</p>':'')+'</div></details></article>';
+}).join('');
+$('bundle-limitations').innerHTML=bundle.limitations.map(x=>'<li>'+esc(x)+'</li>').join('')+
+    (bundle.omittedLimitations?'<li>已省略 '+bundle.omittedLimitations+' 条无法确认脱敏的自由文本限制。</li>':'');
+$('bundle-limitations').closest('details').hidden=bundle.limitations.length===0&&!bundle.omittedLimitations;
+}
+renderEvaluation();
+
+const experiment=historyData.experiment;
+const runs=experiment.runs;
+const modeNames={good:'基准',auth:'认证',bola:'对象权限',rbac:'角色权限'};
+const scenarios=r=>r.fault||r.mode;
+const scenarioName=x=>modeNames[x]?modeNames[x]+' ('+x+')':x;
+const strategies=[...new Set(runs.map(r=>r.strategy))];
+stateOptions('strategy-filter',strategies);
+stateOptions('state-filter',runs.map(r=>r.state));
+stateOptions('mode-filter',runs.map(scenarios),scenarioName);
+$('experiment-intro').textContent=runs.length+' 次归档运行 · 每个策略与场景组合 '+experiment.repeats+' 次 · 合成夹具';
+$('experiment-note').innerHTML=badge(experiment.archive.historical_execution_sha,'warn')+' '+badge('NOT_MEASURED','warn')+
+ ' <span>历史执行版本未完全绑定；人工准备与复核成本未测。每组样本有限，本地耗时来自离线测试环境。</span><br>'+
+ '归档决策 '+code(experiment.decision)+' · 网络状态 '+code(experiment.network_status);
+function renderExperiments(){
+ const filter=(id,value)=>!$(id).value||$(id).value===value;
+ const rows=runs.filter(r=>filter('strategy-filter',r.strategy)&&filter('state-filter',r.state)&&filter('mode-filter',scenarios(r)));
+ $('run-count').textContent=rows.length+' / '+runs.length+' 次';
+ const groups=strategies.filter(s=>filter('strategy-filter',s));
+ const groupSize=Math.max(...strategies.map(s=>runs.filter(r=>r.strategy===s).length),1);
+ $('bars').innerHTML=groups.map(s=>{
+   const complete=rows.filter(r=>r.strategy===s&&r.state==='COMPLETED').length;
+   const stopped=rows.filter(r=>r.strategy===s&&r.state==='STOPPED').length;
+   const label=complete+' 次完成 / '+stopped+' 次停止';
+   return '<div class="bar-row"><strong>'+esc(s)+'</strong><div class="track" role="img" aria-label="'+esc(s+' '+label)+'"><div class="complete" style="width:'+100*complete/groupSize+'%"></div><div class="stop" style="width:'+100*stopped/groupSize+'%"></div></div><span class="bar-label">'+esc(label)+'</span></div>';
+ }).join('');
+ $('run-body').innerHTML=rows.map(r=>{
+   const id='r-'+r.run_id;
+   return '<tr><td>'+code(r.strategy)+' / '+esc(r.trial)+'</td><td>'+esc(scenarioName(scenarios(r)))+'</td><td>'+badge(r.state,tone(r.state))+'</td><td>'+esc(r.coverage.numerator)+' / '+esc(r.coverage.denominator)+'</td><td>'+esc(r.counts.model_request_count)+'</td><td>'+esc(r.counts.request_count)+'</td><td>'+code(sec(r.cost.local_elapsed_seconds))+'</td><td><button class="linkbutton" aria-expanded="false" aria-controls="'+id+'">查看记录</button></td></tr>'+
+    '<tr><td class="details-cell" id="'+id+'" colspan="8" hidden>'+kv([['Run ID',code(r.run_id)],['归档报告',path(experiment.archive_path+'runs/'+r.run_id+'/report.json')],['状态原因',code(r.reason)],['覆盖定义','原汇总覆盖指标的分子 / 分母'],['计划耗时',code(sec(r.cost.planning_seconds))],['人工成本',r.cost.preparation_and_review_seconds===null?code('NOT_MEASURED'):code(sec(r.cost.preparation_and_review_seconds))],['历史证据完整性状态',code(r.integrity)],['版本归属',code(experiment.archive.historical_execution_sha)]])+'</td></tr>';
+ }).join('')||'<tr><td colspan="8" class="empty">当前筛选没有历史运行。</td></tr>';
+}
+for(const id of ['strategy-filter','state-filter','mode-filter'])$(id).addEventListener('change',renderExperiments);
+$('run-body').addEventListener('click',toggleDetails);
+renderExperiments();
+
+function renderProof(){
+const bundle=data.bundle;
+const fingerprintRows=Object.entries(data.fingerprints).map(([p,v])=>'<div class="source-row">'+path(p)+'<span class="small muted">'+v.bytes+' B · SHA-256 '+code(v.sha256)+'</span></div>').join('');
+if(data.imported){
+ const archive=data.archive_reference?path(data.archive_reference):'<span class="muted">未匹配内置归档路径。</span>';
+ const evalSource=bundle?code(bundle.path)+' · SHA-256 '+code(bundle.fingerprint.sha256):'未取得';
+ $('proof').innerHTML='<details class="proof" open><summary>当前批次来源与版本</summary>'+
+   kv([['Run ID',code(data.report.run_id)],['记录来源',esc(data.run_source)],['记录日期',code('未知')],
+      ['实际执行版本',code(data.execution_base??'未知')],['归档定位',archive],['独立评价来源',evalSource]])+'</details>'+
+   '<details class="proof"><summary>文件核对</summary>'+kv(Object.entries(data.integrity).map(([k,v])=>[k,
+      badge(v===null?'未核对':v?'一致':'存在追加记录',v===true?'good':'warn')]))+
+      '<p class="small muted">已校验清单范围内的事件字节。报告规范 JSON 哈希未在浏览器中复算。</p></details>'+
+   '<details class="proof"><summary>本地工件指纹</summary>'+fingerprintRows+'</details>'+
+   '<details class="proof"><summary>展示与导出口径</summary><p>事件、决定及规则状态来自所选证据。统计与标签由页面派生。导出仅保留字段白名单内的摘要。</p></details>';
+ return;
+}
+$('proof').innerHTML=
+ '<details class="proof" open><summary>版本及来源</summary>'+kv([
+   ['正式交付冻结提交',code(data.baseline)],['第三章历史执行基线',code(data.execution_base)+'<br><span class="small muted">历史运行包含当时的未提交调整，原证据记录了逐文件上下文及差异。</span>'],
+   ['第三章运行三件套',path(data.run_dir+'{report.json, manifest.json, events.jsonl}')],['独立评价归档',path(bundle.path)],
+   ['第四章归档基线',code(experiment.archive.archive_base_head)+'<br>历史执行版本 '+code(experiment.archive.historical_execution_sha)],['第四章逐次归档',path(experiment.archive_path+'archive_manifest.json')+esc(experiment.archive.original_file_count)+' 个文件，归档于 '+code(experiment.archive.archived_at)],
+ ])+'</details>'+
+ '<details class="proof"><summary>审计完整性核对</summary>'+kv(Object.entries(data.integrity).map(([k,v])=>[k,badge(v?'一致':'不一致',v?'good':'bad')]))+
+ '<p class="small muted">依照清单口径核对证据内部一致性。评价包的授权核实与来源认证仍为 '+code(false)+'。</p></details>'+
+ '<details class="proof"><summary>原始文件与摘要指纹</summary>'+fingerprintRows+'</details>'+
+ '<details class="proof"><summary>数据口径</summary><div class="small">'+ul([
+   '原始记录保留运行状态、授权决定、事件标识、评价规则结果及历史实验计数。页面内嵌经字段筛选的摘录。',
+   '派生数据包括 UTC+8 时间显示、证据引用关联、文件 SHA-256、策略状态计数及毫秒换算。',
+   '流程图为职责说明。播放间隔、文字标签和颜色属于页面展示。',
+ ])+data.sources.map(x=>'<div class="source-row">'+path(x.path)+esc(x.use)+'</div>').join('')+'</div></details>';
+
+}
+renderProof();
+
+function selectNav(id){
+ document.querySelectorAll('.nav a').forEach(a=>{
+   const current=a.hash==='#'+id;
+   a.classList.toggle('active',current);
+   if(current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+ });
+}
+function showHash(){
+ const hash=location.hash.slice(1);
+ if(/^event-\d+$/.test(hash)){visitEvent(Number(hash.slice(6)));selectNav('timeline');}
+ else if($(hash)?.tagName==='SECTION'){selectNav(hash);}
+ else selectNav('overview');
+}
+addEventListener('hashchange',showHash);
+addEventListener('popstate',showHash);
+const sections=[...document.querySelectorAll('main section')];
+let navigationFrame=0;
+addEventListener('scroll',()=>{
+ if(navigationFrame)return;
+ navigationFrame=requestAnimationFrame(()=>{
+   const atBottom=Math.ceil(scrollY+innerHeight)>=document.documentElement.scrollHeight;
+   const visible=atBottom?sections.at(-1):sections.findLast(x=>x.getBoundingClientRect().top<=95);
+   selectNav(visible?.id??'overview');
+   navigationFrame=0;
+ });
+},{passive:true});
+showHash();
+const batches=new Map([['sample',historyData]]);
+let selected='sample';
+
+const fileInput=id=>$(id).files[0];
+const current=()=>batches.get(selected);
+function announce(message,error=false){
+    $('intake-message').textContent=message;
+    $('intake-message').className=error?'intake-error':'muted small';
+}
+function updateBatchControl(){
+    const select=$('batch');
+    select.replaceChildren(...Array.from(batches,([key,record])=>{
+        const option=document.createElement('option');
+        option.value=key;
+        option.textContent=(record.imported?'本地导入':'历史示例')+' · '+record.report.run_id;
+        return option;
+    }));
+    select.value=selected;
+    $('remove-batch').disabled=$('attach-evaluation').disabled=selected==='sample';
+    $('batch-origin').textContent=current().imported?'本地导入 · 当前页面会话':'内置历史示例';
+}
+function selectBatch(key){
+    if(!batches.has(key))return;
+    selected=key;
+    data=current();
+    updateBatchControl();
+    renderRun();
+    for(const id of ['check-filter','event-filter']){
+        const select=$(id);
+        select.replaceChildren(select.options[0]);
+        select.value='';
+    }
+    stateOptions('check-filter',data.checks.map(x=>x.authorization));
+    stateOptions('event-filter',data.events.map(x=>x.kind),x=>eventLabels[x]??x);
+    $('event-order').value='asc';
+    renderChecks();
+    renderTimeline();
+    renderEvaluation();
+    renderProof();
+    if(/^#event-\d+$/.test(location.hash))history.replaceState(null,'','#timeline');
+    document.dispatchEvent(new Event('p3:batch'));
+}
+async function withIntake(task){
+    const buttons=['import-run','attach-evaluation','remove-batch'].map($);
+    buttons.forEach(button=>button.disabled=true);
+    $('batch').disabled=true;
+    announce('正在读取并核对本地证据…');
+    try{await task();}catch(error){announce(error.message,true);}
+    finally{$('import-run').disabled=false;$('batch').disabled=false;updateBatchControl();}
+}
+$('batch').addEventListener('change',()=>{selectBatch($('batch').value);announce('已切换当前运行。');});
+$('import-run').addEventListener('click',()=>withIntake(async()=>{
+    const files=['report-file','manifest-file','events-file'].map(fileInput);
+    const evaluation=fileInput('evaluation-file');
+    const record=await DemoIntake.readRun(files,historyData,archiveHashes);
+    const key=record.report.run_id;
+    if(batches.has(key))throw new Error('该 Run ID 已在临时列表中。如需换用其他证据，请先删除该页面记录。');
+    if(evaluation)record.bundle=await DemoIntake.readEvaluation(evaluation,record,historyData);
+    record.taskSource=files;
+    record.taskEvaluation=evaluation;
+    batches.set(key,record);
+    selectBatch(key);
+    announce('已导入 '+record.checks.length+' 项检查、'+record.events.length+' 条事件。'+(record.bundle?'已关联独立评价。':'独立评价未取得。'));
+    for(const id of ['report-file','manifest-file','events-file','evaluation-file'])$(id).value='';
+}));
+$('attach-evaluation').addEventListener('click',()=>withIntake(async()=>{
+    const record=current();
+    const evaluation=await DemoIntake.readEvaluation(fileInput('evaluation-file'),record,historyData);
+    record.bundle=evaluation;
+    record.taskEvaluation=fileInput("evaluation-file");
+    document.dispatchEvent(new Event('p3:evaluation'));
+    renderEvaluation();
+    renderProof();
+    $('evaluation-file').value='';
+    announce('已关联独立评价，运行证据保持原样。');
+}));
+$('remove-batch').addEventListener('click',()=>{
+    if(selected==='sample')return;
+    batches.delete(selected);
+    selectBatch('sample');
+    announce('已移除临时页面记录。本地原始文件未删除。');
+});
+function exportData(record){
+    const packet=P3AnalysisAdapter.prepare(record);
+    return {
+        schema_version:'p3-demo-export-v1',
+        evaluation_task:window.p3TaskContext?.(record)??null,
+        ...Object.fromEntries(Object.entries(packet).filter(([key])=>key!=='schema_version')),
+        report_limits:[...packet.applicability,...packet.missing_evidence],
+        audit_checks:record.integrity,
+        evaluation_artifact:record.bundle?.fingerprint??(record.bundle?record.fingerprints[record.bundle.path]??null:null),
+        rule_limitations:(record.bundle?.rules??[]).map(rule=>({rule_id:rule.rule_id,limitations:rule.limitations,
+            omitted_free_text_entries:rule.omittedLimitations??0})),
+    };
+}
+function toReportHTML(packet){
+    const facts=packet.recorded_facts, evaluation=packet.recorded_rule_evaluation;
+    const source=packet.source;
+    const rows=source.artifacts.map(file=>'<li>'+code(file.artifact)+' · '+esc(file.bytes)+' B · SHA-256 '+code(file.sha256)+'</li>').join('');
+    const verdict=evaluation?('overall_verdict' in evaluation ? evaluation.overall_verdict??'未形成总体安全结论':'单条规则评价，未提供总体结论。'):'未取得匹配的独立评价';
+    const rules=(evaluation?.rules??[]).map(rule=>{
+        const limits=packet.rule_limitations.find(r=>r.rule_id===rule.rule_id);
+        return '<section><h3>'+esc(rule.rule_id)+' · '+esc(rule.status)+'</h3><p>证据引用</p>'+
+            (rule.evidence_references.length?ul(rule.evidence_references.map(ref=>ref.artifact+' 第 '+ref.line+' 行 · '+ref.evidence_id)):'<p>评价未列事件引用。</p>')+
+            (rule.missing_evidence_codes.length?ul(rule.missing_evidence_codes):'')+
+            (rule.omitted_missing_evidence_entries?'<p>已省略部分缺失证据的自由文本。</p>':'')+
+            ul(limits.limitations)+(limits.omitted_free_text_entries?'<p>已省略评价限制中的自由文本。</p>':'')+'</section>';
+    }).join('');
+    const decisions=facts.decisions.map(x=>'<li>'+esc(x.decision)+' · '+esc(x.attempt_id??'未取得尝试标识')+' · '+esc(x.event_sequence===null?'未取得授权事件':'events.jsonl 第 '+x.event_sequence+' 行')+'</li>').join('');
+    return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+        '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;">'+
+        '<title>P3 运行证据摘要</title><style>body{max-width:900px;margin:32px auto;padding:0 16px;background:#f3f5f3;color:#172721;font:16px/1.55 system-ui}section{padding:8px 16px;background:white;margin:14px 0;border-radius:8px}code{overflow-wrap:anywhere}</style>'+
+        '<h1>P3 运行证据摘要</h1>'+(packet.evaluation_task?'<section><h2>评价任务</h2>'+kv([['评价对象',esc(packet.evaluation_task.task.object_name)],['版本',esc(packet.evaluation_task.task.object_version)],['任务 ID',code(packet.evaluation_task.task.id)],['评价范围',esc(packet.evaluation_task.task.scope+' '+packet.evaluation_task.task.scope_note)]])+ul(packet.evaluation_task.materials.map(m=>m.name+' · '+m.source))+'</section>':'')+'<p>'+code(facts.run_id)+' · '+code(source.data_mode)+'</p><section><h2>运行与来源</h2><p>'+
+        esc(source.record_type==='LOCAL_IMPORT'?'本地导入':'内置历史示例')+' · '+esc(facts.state)+' · '+esc(facts.strategy_id??'策略版本未取得')+'</p>'+
+        '<p>'+esc(counts(facts.counts))+' · 事件 '+esc(facts.event_count)+' 条</p><p>运行日期 '+esc(source.recorded_at??'未取得')+
+        ' · 执行版本 '+code(source.execution_version??'未取得')+'</p><ul>'+rows+'</ul></section><section><h2>授权决定</h2><ul>'+
+        decisions+'</ul></section><h2>独立评价</h2><p>'+esc(verdict)+'</p>'+
+        (packet.evaluation_artifact?'<p>评价文件 SHA-256 '+code(packet.evaluation_artifact.sha256)+'</p>':'')+rules+
+        '<section><h2>适用范围与缺失证据</h2>'+ul(packet.report_limits)+'</section></html>';
+}
+function download(format){
+    const packet=exportData(current());
+    const blob=format==='json'?new Blob([JSON.stringify(packet,null,2)+'\n'],{type:'application/json'}):
+        new Blob([toReportHTML(packet)],{type:'text/html;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download='p3-summary-'+current().report.run_id+'.'+format;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('export-json').addEventListener('click',()=>download('json'));
+$('export-html').addEventListener('click',()=>download('html'));
+updateBatchControl();
+
+(() => {
+    const local = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+    const settingsIds = ['model-mode','model-provider','model-url','model-name','model-timeout','model-budget','model-save','model-test'];
+    const labels = {overview:'运行结果解读',missing:'证据不足解释',rationale:'评价依据解释',report:'中文分析报告',question:'问答',test:'连接测试'};
+    const results = new WeakMap();
+    let session = null;
+    let service = null;
+    let busy = false;
+
+    function modelState(text, error=false){
+        $('model-state').textContent=text;
+        $('model-state').className=error?'intake-error':'small muted';
+    }
+    function analysisState(text, error=false){
+        $('ai-state').textContent=text;
+        $('ai-state').className=error?'intake-error':'small muted';
+    }
+    function credentialMessage(message,error=false){
+        $('credential-state').textContent=message;
+        $('credential-state').className=error?'intake-error':'small muted';
+    }
+    function matchingCredentialSettings(){
+        return service&&$('model-provider').value===service.settings.provider&&
+            $('model-url').value.trim()===service.settings.base_url;
+    }
+    function paintAvailability(){
+        const enabled=Boolean(service);
+        for(const id of settingsIds)$(id).disabled=!enabled||busy;
+        $('ai-run-button').disabled=!enabled||busy;
+        $('model-refresh').disabled=busy;
+        const bound=matchingCredentialSettings();
+        $('model-key').disabled=!bound||!service?.settings.base_url||busy;
+        $('credential-save').disabled=$('model-key').disabled||!$('model-key').value;
+        $('credential-clear').disabled=!bound||!service?.stored_credential||busy;
+        $('credential-save').textContent=service?.stored_credential?'更新凭据':'保存凭据';
+        const mode=$('ai-mode');
+        const real=enabled&&service.settings.mode==='real';
+        const validationError=['INVALID_RESPONSE','INCOMPLETE_OUTPUT','INVALID_OUTPUT','UNVERIFIED_OUTPUT','RESPONSE_TOO_LARGE'].includes(service?.connection?.status);
+        const state=!enabled?'后端未连接':!real?'MOCK · 离线':!service.real_ready?'REAL · 未配置':
+            service.connection?.ok===false?(validationError?'REAL · 响应校验失败':'REAL · 连接失败'):
+            service.connection?.ok===true?'REAL · 已验证连接':'REAL · 待测试';
+        mode.textContent=state;
+        const color=!enabled||real&&!service.real_ready?'warn':real&&service.connection?.ok===false?'bad':real&&!service.connection?'warn':'good';
+        mode.className='tag '+color;
+        $('model-link-state').textContent=state;
+        $('model-link-state').className='tag '+color;
+        const badgeLabels={protected:'API Key 已受 Windows 保护',environment:'API Key 由进程环境提供',
+            unreadable:'API Key 无法读取',address_mismatch:'API Key 与当前地址不匹配',missing:'API Key 未配置'};
+        $('model-key-state').textContent=badgeLabels[service?.credential_state]??'API Key 状态未知';
+    }
+    function usageText(usage){
+        if(!usage)return '未取得';
+        return ['prompt_tokens','completion_tokens','total_tokens'].map(key=>usage[key]??'—').join(' / ');
+    }
+    function paintHistory(){
+        const rows=service?.history??[];
+        $('ai-history-body').innerHTML=rows.length?rows.map(r=>'<tr><td>'+code(r.run_id??'普通测试消息')+
+            '</td><td>'+esc(labels[r.task]??r.task)+'</td><td>'+badge(r.mode==='mock'?'MOCK':'REAL',r.mode==='mock'?'good':'warn')+
+            ' '+code(r.model_name??'未调用')+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.elapsed_ms)+' ms</td><td>'+esc(usageText(r.usage))+'</td></tr>').join(''):
+            '<tr><td colspan="6">暂无请求记录</td></tr>';
+    }
+    function metadata(record){
+        if(!record)return '';
+        const outcome=record.status==='OK'?'成功':record.status==='OUT_OF_SCOPE'?'超出证据范围':'失败 · '+record.status;
+        return '<div class="ai-meta">'+kv([
+            ['模型',code(record.model_name??'未调用')],
+            ['Run ID',code(record.run_id??'—')],
+            ['请求状态',esc(outcome)],
+            ['响应时间',esc(record.elapsed_ms)+' ms'],
+            ['Token（输入 / 输出 / 总计）',esc(usageText(record.usage))]
+        ])+'</div>';
+    }
+    function reportContent(result, interactive){
+        const group=(name,items)=>items.length?'<h4>'+esc(name)+'</h4>'+ul(items):'';
+        const referenceList=result.evidence_refs.map(ref=>{
+            const title='events.jsonl 第 '+ref.line+' 行';
+            return '<li>'+(interactive?link(ref.line,title):esc(title))+' · '+code(ref.evidence_id)+'</li>';
+        }).join('');
+        return '<h3>分析摘要</h3><p>'+esc(result.summary)+'</p>'+group('解释性观察',result.findings)+
+            group('证据限制',result.limitations)+group('待确认事项',result.uncertainties)+
+            (referenceList?'<h4>已核验的引用</h4><ul class="refs">'+referenceList+'</ul>':'');
+    }
+    function saveAnalysisReport(response){
+        const record=response.request;
+        const documentHtml='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+            '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;">'+
+            '<title>P3 中文辅助分析报告</title><style>body{max-width:900px;margin:32px auto;padding:0 16px;background:#f3f5f3;color:#172721;font:16px/1.55 system-ui}code{overflow-wrap:anywhere}dd{margin-inline-start:0;margin-bottom:6px}</style>'+
+            '<h1>P3 中文辅助分析报告</h1><p>'+esc(record.mode==='mock'?'MOCK · 模拟分析':'REAL · 模型辅助解释')+
+            ' · NO_NETWORK_SIMULATION</p><p>AI辅助分析，不替代原始规则评价或人工验收。</p>'+
+            metadata(record)+reportContent(response.analysis,false)+'</html>';
+        const url=URL.createObjectURL(new Blob([documentHtml],{type:'text/html;charset=utf-8'}));
+        const anchor=document.createElement('a');
+        anchor.href=url;
+        anchor.download='p3-ai-analysis-'+record.run_id+'.html';
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    function renderResult(){
+        const currentRun=current();
+        $('ai-run').textContent=currentRun.report.run_id;
+        const response=results.get(currentRun);
+        const box=$('ai-result');
+        box.hidden=!response;
+        box.replaceChildren();
+        if(!response){if(service)analysisState('请选择分析类型。');return;}
+        const record=response.request;
+        if(response.error){
+            analysisState(response.error,true);
+            box.hidden=!record;
+            box.innerHTML=record?metadata(record):'';
+            return;
+        }
+        analysisState(record.status==='OUT_OF_SCOPE'?'问题超出范围。本机已处理，未请求模型。':'分析完成。');
+        const isReport=record.task==='report';
+        box.innerHTML=badge(record.status==='OUT_OF_SCOPE'?'本机范围判断':record.mode==='mock'?'MOCK · 模拟分析':'REAL · 模型辅助解释',
+            record.mode==='mock'?'good':'warn')+' <span class="small">'+esc(labels[record.task])+'</span>'+
+            (isReport?'<button class="ai-report-download" id="save-ai-report">下载中文分析报告</button>':'')+
+            metadata(record)+reportContent(response.analysis,true);
+        if(isReport)$('save-ai-report').addEventListener('click',()=>saveAnalysisReport(response));
+    }
+    async function api(path, body){
+        const options=body===undefined?{cache:'no-store'}:{method:'POST',cache:'no-store',headers:{
+            'Content-Type':'application/json','X-P3-Session':session},body:JSON.stringify(body)};
+        const response=await fetch('/api/'+path,options);
+        const data=await response.json();
+        if(!response.ok){
+            const error=new Error(data.error??'本地服务返回错误。');
+            error.response=data;
+            throw error;
+        }
+        return data;
+    }
+    function showSettings(){
+        const s=service.settings;
+        $('model-mode').value=s.mode;
+        $('model-provider').value=s.provider;
+        $('model-url').value=s.base_url;
+        $('model-name').value=s.model_name;
+        $('model-timeout').value=s.timeout_seconds;
+        $('model-budget').value=s.max_output_tokens;
+        modelState(service.settings_notice??(s.mode==='mock'?'Mock 模式，分析只在本机运行。':
+            !service.real_ready?'真实模式未配置完成。请核对模型、服务地址和本地凭据。':
+            service.connection?.ok===false?'上次真实请求失败。'+service.connection.message:
+            '真实模式已配置。每次请求前都会预览并确认。'), Boolean(service.settings_notice||service.connection?.ok===false));
+    }
+    async function refresh(reloadSettings=true){
+        if(!local){
+            modelState('当前为离线文件。请从本地服务地址打开页面。');
+            return;
+        }
+        try{
+            service=await api('status');
+            session=service.session;
+            if(reloadSettings){showSettings();credentialsEdited();}
+        }catch{
+            session=null;
+            service=null;
+            $('model-key-state').textContent='API Key 状态未知';
+            modelState('无法连接本地服务。');
+            analysisState('后端未连接。历史数据与导出仍可使用。');
+        }
+        paintAvailability();
+        paintHistory();
+    }
+    function connectionApproval(preview){
+        const modal=$('model-confirm');
+        $('confirm-target').textContent=preview.destination+' · '+preview.model_name+' · 运行 '+(preview.run_id??'无')+
+            ' · 输出上限 '+preview.max_output_tokens+' Token · 超时 '+preview.timeout_seconds+' 秒';
+        let content=preview.preview;
+        try{content=JSON.stringify(JSON.parse(content),null,2);}catch{}
+        $('confirm-preview').textContent=content;
+        modal.returnValue='';
+        const decision=new Promise(resolve=>modal.addEventListener('close',()=>resolve(modal.returnValue==='approve'),{once:true}));
+        modal.showModal();
+        return decision.finally(()=>{$('confirm-preview').textContent='';});
+    }
+    function payload(record,task){
+        if(task==='test')return {task};
+        const packet=P3AnalysisAdapter.prepare(record);
+        const cited=new Set(packet.recorded_rule_evaluation?.rules.flatMap(rule=>rule.evidence_references.map(ref=>ref.line))??[]);
+        const evidence_index=record.events.filter(event=>cited.has(event.sequence)).map(event=>({
+            artifact:'events.jsonl',line:event.sequence,evidence_id:event.evidence_id,kind:event.kind}));
+        const linked=window.p3TaskContext?.(record);
+        return {task,packet,evidence_index,...(linked?{review_id:linked.task.id}:{}),...(task==='question'?{question:$('ai-question').value.trim()}:{})};
+    }
+    async function run(task){
+        if(!service||busy)return;
+        const record=current();
+        const initialBundle=record.bundle;
+        const reviewId=window.p3TaskContext?.(record)?.task.id;
+        const notify=task==='test'?modelState:analysisState;
+        busy=true;
+        paintAvailability();
+        notify(task==='test'?'正在检查保存的连接…':'正在核对当前运行的脱敏数据…');
+        if(task!=='test'){
+            $('ai-result').hidden=true;
+            results.delete(record);
+        }
+        try{
+            const draft=await api('prepare',payload(record,task));
+            const userApproved=!draft.requires_confirmation||await connectionApproval(draft);
+            if(!userApproved){notify('已取消请求。');return;}
+            if(task!=='test'&&(current()!==record||record.bundle!==initialBundle||window.p3TaskContext?.(record)?.task.id!==reviewId)){
+                analysisState('当前批次或评价已切换，请重新发起分析。');
+                return;
+            }
+            const answer=await api('run',{grant:draft.grant,confirmed:draft.requires_confirmation});
+            if(task==='test'){
+                modelState(answer.analysis.summary+(answer.request.mode==='mock'?'（MOCK）':''));
+            }else if(record.bundle===initialBundle){
+                results.set(record,answer);
+                if(current()===record)renderResult();
+            }
+        }catch(error){
+            if(task==='test')modelState(error.message,true);
+            else if(record.bundle===initialBundle){
+                results.set(record,{error:error.message,request:error.response?.request});
+                if(current()===record)renderResult();
+            }
+        }finally{
+            busy=false;
+            if(task!=='test'&&reviewId)document.dispatchEvent(new CustomEvent('p3:task-finished',{detail:reviewId}));
+            await refresh(false);
+            paintAvailability();
+        }
+    }
+    $('model-provider').addEventListener('change',()=>{
+        $('model-url').value=$('model-provider').value==='deepseek'?'https://api.deepseek.com':'';
+        $('model-name').value='';
+        credentialsEdited();
+    });
+    function credentialsEdited(){
+        $('model-key').value='';
+        credentialMessage('先保存供应商和 HTTPS 地址，再输入凭据。');
+        paintAvailability();
+    }
+    async function changeCredential(operation){
+        const button=$(operation==='save'?'credential-save':'credential-clear');
+        if(button.disabled||!matchingCredentialSettings())return;
+        const {provider,base_url}=service.settings;
+        if(operation==='clear'&&!confirm('清除当前供应商的本机凭据？'))return;
+        busy=true;
+        const payload={operation,provider,base_url};
+        if(operation==='save')payload.api_key=$('model-key').value;
+        $('model-key').value='';
+        paintAvailability();
+        credentialMessage('正在处理本机凭据…');
+        try{
+            const response=await api('credential',payload);
+            service={...service,...response};
+            credentialMessage(operation==='save'?'凭据已保存在 Windows 本机。':
+                response.credential_state==='environment'?'本机凭据已清除。进程环境仍提供凭据。':'本机凭据已清除。');
+        }catch(error){
+            credentialMessage(error.response?.error??'本机凭据操作失败，请检查后端连接。',true);
+        }finally{
+            delete payload.api_key;
+            busy=false;
+            paintAvailability();
+        }
+    }
+    $('model-url').addEventListener('input',credentialsEdited);
+    $('model-key').addEventListener('input',paintAvailability);
+    $('credential-save').addEventListener('click',()=>changeCredential('save'));
+    $('credential-clear').addEventListener('click',()=>changeCredential('clear'));
+    addEventListener('pagehide',()=>{$('model-key').value='';});
+    $('model-save').addEventListener('click',async()=>{
+        if(!service||busy)return;
+        busy=true;
+        paintAvailability();
+        try{
+            const changed=await api('settings',{
+                mode:$('model-mode').value,provider:$('model-provider').value,base_url:$('model-url').value.trim(),
+                model_name:$('model-name').value.trim(),timeout_seconds:$('model-timeout').valueAsNumber,
+                max_output_tokens:$('model-budget').valueAsNumber
+            });
+            service={...service,...changed};
+            showSettings();
+            credentialsEdited();
+            if(!service.settings_notice)modelState('已保存到本机。'+$('model-state').textContent);
+        }catch(error){modelState(error.message,true);}
+        finally{busy=false;paintAvailability();}
+    });
+    $('model-refresh').addEventListener('click',()=>refresh());
+    $('model-test').addEventListener('click',()=>run('test'));
+    $('ai-run-button').addEventListener('click',()=>run($('ai-task').value));
+    $('ai-task').addEventListener('change',()=>{$('ai-question-row').hidden=$('ai-task').value!=='question';});
+    document.addEventListener('p3:batch',()=>renderResult());
+    document.addEventListener('p3:evaluation',()=>{results.delete(current());renderResult();});
+    renderResult();
+    paintAvailability();
+    paintHistory();
+    refresh();
+})();
+
+(() => {
+const local=location.protocol==='http:'&&location.hostname==='127.0.0.1';
+const types={software:'软件系统',website:'Web 网站',api:'API 系统',teaching:'本地教学模拟系统'};
+const scopes={functional:'功能与需求',interface:'接口契约',evidence:'已有证据复核'};
+const kinds={requirements:'功能与需求说明',openapi:'OpenAPI 接口描述',acceptance:'软件验收规范',test_report:'已有检测报告',authorization:'授权范围材料',evaluation:'独立评价结果',run_report:'report.json',run_manifest:'manifest.json',run_events:'events.jsonl'};
+const fields={name:'系统名称',type:'系统类型',version:'版本',description:'功能描述',reference:'系统参考地址（仅标识）',scope:'评价范围说明',acceptance:'验收标准',evidence:'已有证据状态',authorization:'授权材料状态'};
+const entries=Object.entries;
+const options=(o,empty='')=>(empty?'<option value="">'+esc(empty)+'</option>':'')+entries(o).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('');
+let catalog={objects:[],tasks:[]}, editing=null, detail=null, bound=null, session='', openSequence=0;
+const say=(s,area)=>{for(const key of ['registry-status',area].filter(Boolean))$(key).textContent=s;};
+function taskNotice(s){say(s,'task-feedback');}
+function error(e){taskNotice(e.message);}
+async function api(path, body){
+ const response=await fetch('/api/'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'X-P3-Session':session,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ const result=await response.json();
+ if(!response.ok)throw Error(result.error??'本地服务请求失败。');
+ return result;
+}
+const selection=()=>catalog.objects.find(o=>o.id===$('task-object').value);
+function runOptions(){
+ const select=$('task-run'), old=select.value;
+ select.innerHTML='<option value="">不关联离线运行</option>'+[...batches].filter(([key,r])=>key==='sample'||(r.taskSource&&Object.hasOwn(archiveHashes,r.report.run_id))).map(([key,r])=>'<option value="'+esc(key)+'">'+esc(r.report.run_id)+' · 教学归档</option>').join('');
+ select.value=[...select.options].some(o=>o.value===old)?old:'';
+ completeness();
+}
+function completeness(){
+ const selectionObject=selection();
+ const needed=['requirements','acceptance'];
+ if($('task-scope').value==='interface'||selectionObject?.type==='api')needed.push('openapi');
+ if(!$('task-run').value)needed.push('test_report');
+ const missing=needed.filter(k=>!$('material-'+k).files.length);
+ const rejected=$('task-run').value&&selectionObject?.type!=='teaching';
+ $('task-completeness').textContent=(rejected?'教学归档仅能关联教学模拟对象。 ':'')+
+   (missing.length?'待提供 '+missing.map(k=>kinds[k]).join('、'):'必需材料已选，保存时核对运行归属与指纹。')+
+   ($('material-authorization').files.length?' · 授权材料已选，真实性待核验。':' · 授权材料未提供。');
+}
+function paintObjects(){
+ const q=$('obj-query').value.trim().toLowerCase(), filter=$('obj-filter').value;
+ $('obj-list').replaceChildren(...catalog.objects.filter(o=>(!filter||o.type===filter)&&[o.name,o.version].some(x=>x.toLowerCase().includes(q))).map(o=>{
+   const b=document.createElement('button');b.textContent=o.name+' · '+types[o.type]+(o.archived?' · 已归档':'');
+   b.addEventListener('click',()=>objectDetail(o));return b;
+ }));
+}
+function objectDetail(o){
+ $('obj-detail').innerHTML='<h3>'+esc(o.name)+'</h3>'+kv([
+  ['对象 ID',code(o.id)],...entries(fields).filter(([k])=>k!=='name').map(([k,v])=>[v,esc(k==='type'?types[o.type]:o[k]||'未提供')]),
+  ['创建时间',esc(o.created_at)],['更新时间',esc(o.updated_at)]])+
+  (o.archived?'':'<button id="obj-edit">编辑</button> <button id="obj-archive">归档对象</button>');
+ if(!o.archived){
+  $('obj-edit').onclick=()=>objectForm(o);
+  $('obj-archive').onclick=async()=>{if(confirm('归档此对象？'))try{await api('registry/archive',{table:'objects',id:o.id});await reload();objectDetail(catalog.objects.find(x=>x.id===o.id));}catch(e){error(e);}};
+ }
+}
+function objectForm(o){
+ editing=o?.id??null;$('obj-form').hidden=false;
+ $('obj-form-title').textContent=o?'编辑对象':'新建对象';
+ for(const [k] of entries(fields))$('obj-'+k).value=o?.[k]??(k==='type'?'software':'');
+ $('obj-name').focus();
+}
+function paintTasks(){
+ $('task-list').replaceChildren(...catalog.tasks.map(t=>{
+  const button=document.createElement('button');button.textContent=t.name+' · '+t.object_name+' · '+t.state;
+  button.onclick=()=>openTask(t.id).catch(error);return button;
+ }));
+}
+async function reload(){
+ catalog=await api('registry');
+ paintObjects();paintTasks();
+ const old=$('task-object').value;
+ $('task-object').innerHTML=options(Object.fromEntries(catalog.objects.filter(o=>!o.archived).map(o=>[o.id,o.name+' · '+o.version])), '选择对象');
+ $('task-object').value=catalog.objects.some(o=>o.id===old&&!o.archived)?old:'';
+ runOptions();
+}
+function encode(file,kind){
+ return new Promise((resolve,reject)=>{
+  if(!file||file.size>8*1024*1024||!file.size){reject(Error('文件必须大于零且不超过 8 MiB。'));return;}
+  const r=new FileReader();r.onerror=()=>reject(Error('无法读取材料。'));
+  r.onload=()=>resolve({kind,name:file.name,data:r.result.split(',')[1]});r.readAsDataURL(file);
+ });
+}
+const materialKeys=['requirements','openapi','acceptance','test_report','authorization','evaluation'];
+const materialInputs=()=>materialKeys.map(k=>'<label>'+esc(kinds[k])+'<input type="file" id="material-'+k+'"></label>').join('');
+function buildFields(){
+ $('obj-fields').innerHTML=entries(fields).map(([key,label])=>'<label>'+esc(label)+(key==='type'?'<select id="obj-type">'+options(types)+'</select>':
+ ['description','scope','acceptance','evidence','authorization'].includes(key)?'<textarea id="obj-'+key+'" maxlength="'+(['evidence','authorization'].includes(key)?1000:2000)+'"></textarea>':
+ '<input id="obj-'+key+'" maxlength="'+({name:100,version:80,reference:400}[key])+'" '+(key==='reference'?'':'required')+'>')+'</label>').join('');
+ $('obj-filter').innerHTML=options(types,'全部类型');
+ $('task-scope').innerHTML=options(scopes);
+ $('task-materials').innerHTML=materialInputs();
+ $('task-form').insertAdjacentHTML('beforeend','<p id="task-feedback" role="status" class="small muted"></p>');
+}
+async function saveTask(draft){
+ const form=$('task-form');
+ if(!form.reportValidity())return;
+ for(const b of form.querySelectorAll('button'))b.disabled=true;
+ try{
+  const files=await Promise.all(materialKeys.flatMap(k=>$('material-'+k).files[0]?[encode($('material-'+k).files[0],k)]:[]));
+  const key=$('task-run').value, record=batches.get(key);
+  if(key&&key!=='sample'){
+   if(!record?.taskSource)throw Error('请重新导入原始运行三件套。');
+   files.push(...await Promise.all(record.taskSource.map((file,i)=>encode(file,['run_report','run_manifest','run_events'][i]))));
+   if(record.taskEvaluation&&!files.some(f=>f.kind==='evaluation'))files.push(await encode(record.taskEvaluation,'evaluation'));
+  }
+  const t=await api('registry/task',{name:$('task-name').value,object_id:$('task-object').value,scope:$('task-scope').value,
+      scope_note:$('task-scope-note').value,run_id:record?.report.run_id??'',draft,files});
+  form.reset();await reload();await openTask(t.id);
+  taskNotice('已保存任务 '+t.id+' · '+t.state);location.hash='task-history';
+ }catch(e){error(e);}finally{for(const b of form.querySelectorAll('button'))b.disabled=false;}
+}
+function localFile(item){
+ const raw=atob(item.data);
+ return new File([Uint8Array.from(raw,c=>c.charCodeAt(0))],item.name);
+}
+async function loadTaskRun(view,sequence){
+ const t=view.task;
+ if(!t.run_id)throw Error('此任务暂无可关联的离线运行。');
+ if(t.run_id===historyData.report.run_id){
+  batches.set('sample',historyData);bound={task:t,materials:view.materials,record:historyData};selectBatch('sample');return;
+ }
+ const loaded=await api('registry/task/'+t.id+'?include_run=true'), f=loaded.run_files;
+ const files=[f.run_report,f.run_manifest,f.run_events].map(localFile);
+ const record=await DemoIntake.readRun(files,historyData,archiveHashes);
+ record.taskSource=files;
+ if(f.evaluation){
+  record.taskEvaluation=localFile(f.evaluation);
+  record.bundle=await DemoIntake.readEvaluation(record.taskEvaluation,record,historyData);
+ }
+ if(sequence!==openSequence)return;
+ const key='task-'+t.id;
+ const previous=batches.get(key);
+ if(previous&&bound?.task.id!==t.id)batches.delete(key);
+ batches.set(key,record);bound={task:t,materials:view.materials,record};selectBatch(key);
+}
+function exportTask(view,format){
+ const {task,materials,analyses,history}=view;
+ const context={task,materials,analyses,history};
+ const data=window.p3TaskContext(current())?.task.id===task.id?{...exportData(current()),...context}:context;
+ const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;"><title>P3 评价任务</title><h1>'+esc(task.name)+'</h1>'+kv([
+  ['评价对象',esc(task.object_name)],['版本',esc(task.object_version)],['任务 ID',code(task.id)],['状态',esc(task.state)],['范围',esc(scopes[task.scope]+' '+task.scope_note)],
+  ['离线运行',esc(task.run_id||'未提供')]])+ '<p>任务完成只表示证据分析结束。教学归档的结果不属于其他系统。</p><h2>材料来源</h2>'+ul(materials.map(m=>kinds[m.kind]+' · '+m.name+' · '+m.source))+
+  '<h2>规则评价</h2>'+ul((data.recorded_rule_evaluation?.rules??[]).map(r=>r.rule_id+' · '+r.status))+
+  '<h2>AI 辅助分析</h2>'+ul(analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'未取得分析结果')));
+ const file=new Blob([format==='json'?JSON.stringify(data,null,2):html],{type:format==='json'?'application/json':'text/html;charset=utf-8'});
+ const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='p3-task-'+task.id+'.'+format;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function openTask(id){
+ const sequence=++openSequence;
+ const view=await api('registry/task/'+id);
+ if(sequence!==openSequence)return;
+ detail=view;
+ const t=view.task;
+ let sourceMessage='';
+ if(t.run_id){
+  try{if(bound?.task.id!==id||current()!==bound.record)await loadTaskRun(view,sequence);else bound={...bound,task:t,materials:view.materials};}
+  catch(e){if(sequence!==openSequence)return;sourceMessage=e.message;bound=null;}
+ }else bound=null;
+ if(sequence!==openSequence)return;
+ const linked=window.p3TaskContext(current())?.task.id===id;
+ const rules=linked?current().bundle?.rules??[]:[];
+ $('task-detail').innerHTML='<h3>'+esc(t.name)+' · '+esc(t.state)+'</h3>'+kv([
+  ['评价对象',esc(t.object_name)+' · '+esc(t.object_version)],['任务 ID',code(id)],['评价范围',esc(scopes[t.scope]+' '+t.scope_note)],
+  ['关联运行',code(t.run_id||'未提供')],['必需材料',esc(t.missing.length?'未提供 '+t.missing.map(k=>kinds[k]).join('、'):'本轮必需材料齐备')],
+  ['授权材料',esc(view.materials.some(m=>m.kind==='authorization')?'已提供，真实性待核验':'未提供')]])+
+  (sourceMessage?'<p class="intake-error">'+esc(sourceMessage)+'</p>':'')+
+  '<h4>材料与来源</h4>'+ (view.materials.length?'<ul>'+view.materials.map(m=>'<li>'+esc(kinds[m.kind]+' · '+m.name+' · '+m.source)+
+      (m.source==='本地选取副本'?' <a download href="/api/registry/task/'+t.id+'/material/'+m.id+'">下载副本</a>':'')+'</li>').join('')+'</ul>':'<p>未提供材料。</p>')+
+  '<h4>独立规则评价</h4>'+(rules.length?ul(rules.map(r=>r.rule_id+' · '+r.status)):'<p>未取得匹配的规则评价。</p>')+
+  '<h4>AI 辅助分析</h4>'+(view.analyses.length?ul(view.analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'分析未取得结果'))):'<p>未完成分析。</p>')+
+  '<h4>状态历史</h4>'+ul(view.history.map(h=>h.state+' · '+h.time))+
+  '<p class="small muted">任务完成只表示证据分析结束。</p>'+
+  (linked?'<div class="toolbar"><a href="#overview">运行总览</a><a href="#timeline">历史回放</a><a href="#evaluation">独立评价</a><a href="#evidence">证据查看</a>'+
+  (['READY_FOR_REVIEW','FAILED','COMPLETED'].includes(t.state)?'<a href="#analysis">AI 智能分析</a>':'')+'</div>':'')+
+  '<div class="toolbar"><button id="task-json">导出任务 JSON</button><button id="task-html">导出任务 HTML</button>'+
+  (['DRAFT','EVIDENCE_REQUIRED','READY_FOR_REVIEW'].includes(t.state)?'<select id="supplement-kind" aria-label="材料类别">'+options(Object.fromEntries(materialKeys.filter(k=>k!=='evaluation').map(k=>[k,kinds[k]])))+'</select><input aria-label="补充材料" type="file" id="supplement-file"><button id="task-submit">补充材料或重新检查</button>':'')+
+  (!['ARCHIVED','REVIEWING'].includes(t.state)?'<button id="task-archive">归档任务</button>':'')+'</div>';
+ $('task-json').onclick=()=>exportTask(view,'json');$('task-html').onclick=()=>exportTask(view,'html');
+ if($('task-archive'))$('task-archive').onclick=async()=>{if(confirm('归档此任务？'))try{await api('registry/archive',{table:'tasks',id});await reload();await openTask(id);}catch(e){error(e);}};
+ if($('task-submit'))$('task-submit').onclick=async()=>{try{
+   const file=$('supplement-file').files[0], files=file?[await encode(file,$('supplement-kind').value)]:[];
+   await api('registry/materials',{id,files});await reload();await openTask(id);
+ }catch(e){error(e);}};
+}
+window.p3TaskContext=record=>bound?.record===record?{task:bound.task,materials:bound.materials}:null;
+document.addEventListener('p3:evaluation',()=>{bound=null;});
+document.addEventListener('p3:task-finished',e=>{if(detail?.task.id===e.detail)Promise.all([reload(),openTask(e.detail)]).catch(error);});
+buildFields();
+for(const id of ['obj-new','task-new-object'])$(id).onclick=()=>objectForm(null);
+$('obj-cancel').onclick=()=>{$('obj-form').hidden=true;};
+$('obj-query').oninput=paintObjects;$('obj-filter').onchange=paintObjects;
+$('obj-form').onsubmit=async e=>{e.preventDefault();try{
+ const saved=await api('registry/object',{id:editing,...Object.fromEntries(entries(fields).map(([k])=>[k,$('obj-'+k).value]))});
+ $('obj-form').hidden=true;await reload();objectDetail(saved);say('对象已保存。','task-feedback');
+}catch(e){error(e);}};
+$('task-form').onsubmit=e=>{e.preventDefault();saveTask(false);};
+$('task-draft').onclick=()=>saveTask(true);
+$('task-form').onchange=completeness;
+document.addEventListener('p3:batch',runOptions);
+if(!local){
+ say('本地服务未连接。原有离线运行浏览仍可使用。','task-feedback');
+ for(const item of document.querySelectorAll('#objects input,#objects select,#objects button,#create-task input,#create-task select,#create-task button'))item.disabled=true;
+}else api('status').then(s=>{session=s.session;return reload();}).then(()=>say('可选择任务查看材料和状态。')).catch(error);
+})();
+</script>
+</body>
+</html>

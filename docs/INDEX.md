@@ -2,6 +2,8 @@
 
 这是唯一的仓库级文档导航入口；[项目总体说明](../README.md)介绍产品，[开发规则](../AGENTS.md)约束开发。下列专项索引只负责各自范围，不替代规范、ADR 正文、原始证据或人工批准。
 
+[Web 平台使用说明](../web/README.md)提供静态证据浏览、本机任务管理、Mock 分析和报告导出的入口。
+
 整改前提交为 `eba1e1b7fe584331573aa3348c3b3fa9e89cebd1`。当前工程规格为 V1.0-RC2，交付范围为离线模拟与只读评价。真实 HTTP 的 14 项验收仍为 `PENDING_AUTHORIZATION`，见[状态清单](../eval/P3_http_integration_status.json)。C-3D 独立未派发证明仍为 `UNAVAILABLE`。旧测试数量按记录的阶段和版本阅读。
 
 ## 按任务查找

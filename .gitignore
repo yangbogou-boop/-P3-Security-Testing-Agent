@@ -216,3 +216,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private state and generated Web artifacts
+/web/**/.env.*
+/web/**/*.dpapi
+/web/**/model-settings.json
+/web/**/*.sqlite*
+/web/**/*.db*
+/web/.local/
+/web/credentials/
+/web/private/
+/web/request-logs/
+/web/exports/
