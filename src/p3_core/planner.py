@@ -1,4 +1,4 @@
-"""Planner receives candidates, never a mutable authorization policy."""
+"""Bounded candidate scheduler only. No autonomous reasoning, LLM planning, or mutable authorization policy."""
 
 
 class FixedPlanner:

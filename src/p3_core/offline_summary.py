@@ -2,20 +2,20 @@
 import json
 from pathlib import Path
 from .evaluator import local_directory, read_snapshot, strict_json
+from .evidence_verification import _verify_internal
 from .http.audit import verify_run
 
 REVIEWED_MODE = 'reviewed-offline-simulation'
 REVIEWED_MARKERS = ('reviewed_counts', 'resource_fingerprint', 'evidence_complete',
                     'unpersisted_event_kinds', 'fixture_content_sha256', 'reviewed_scope',
-                    'evidence_version')
+                    'reviewed_controls', 'evidence_version')
+TRUSTED_DISPLAY_STATUSES = frozenset((
+    'COMPLETE', 'SAFETY_STOP', 'NO_VALID_TESTS', 'V2_EVIDENCE_CONSISTENT',
+))
 
 
 def _looks_reviewed(report, manifest, rows, events):
-    """Classify V2 evidence by structure, never by a single mutable field.
-
-    Removing ``mode`` (or ``mode`` plus ``reviewed_counts``) must not downgrade a
-    V2 record to V1: the event kinds and the V2-only row field are also decisive.
-    """
+    """Classify V2 evidence by structure, never by a single mutable field."""
     if report.get('mode') == REVIEWED_MODE:
         return True
     if any(name in report for name in REVIEWED_MARKERS):
@@ -25,38 +25,6 @@ def _looks_reviewed(report, manifest, rows, events):
     if any(str(event.get('kind', '')).startswith('reviewed_') for event in events):
         return True
     return any(isinstance(row, dict) and 'dispatch_seq' in row for row in rows)
-
-
-def _reviewed_summary(out, directory):
-    """V2 evidence is never summarised on generic integrity alone.
-
-    The independent verifier must agree before anything better than
-    ``INSUFFICIENT_EVIDENCE`` is shown, and even then the status only claims that
-    the stored evidence is internally consistent.
-    """
-    try:
-        from .http.reviewed_evidence import verify as verify_reviewed
-        checked = verify_reviewed(directory)
-    except Exception:
-        out['status'] = 'V2_UNVERIFIED'
-        out['reviewed_evidence'] = None
-        return out
-    out['reviewed_evidence'] = dict(
-        consistent=checked.get('consistent'), axes=checked.get('axes'),
-        gaps=checked.get('gaps'), violations=checked.get('violations'),
-        approval_verified=False, source_authenticated=False,
-        runtime_authorisation_verified=False)
-    out['approval_verified'] = False
-    out['source_authenticated'] = False
-    axes = checked.get('axes') or {}
-    if checked.get('consistent'):
-        out['status'] = 'V2_EVIDENCE_CONSISTENT'
-    elif (axes.get('file_integrity') != 'VERIFIED'
-          or axes.get('evidence_completeness') != 'COMPLETE'):
-        out['status'] = 'INSUFFICIENT_EVIDENCE'
-    else:
-        out['status'] = 'V2_EVIDENCE_INCONSISTENT'
-    return out
 
 
 def output_directory(value):
@@ -81,65 +49,115 @@ def output_directory(value):
 def summarize(directory):
     directory = local_directory(directory)
     out = dict(status='INSUFFICIENT_EVIDENCE', evidence_directory=str(directory),
-               provenance='unknown', integrity='unknown', report=None,
+               provenance='unknown', integrity='unknown',
+               consistency='INSUFFICIENT_EVIDENCE', verification_id=None,
+               findings=[], report=None,
                approval_verified=False, source_authenticated=False,
                human_signoff='pending')
     try:
-        blobs = read_snapshot(directory)
-        report = strict_json(blobs['report.json'])
-        manifest = strict_json(blobs['manifest.json'])
-        lines = blobs['events.jsonl'].splitlines()
-        if not 0 < len(lines) <= 512 or any(len(line) > 65536 for line in lines):
+        verified, verified_report = _verify_internal(directory=directory)
+        out['verification_id'] = verified['verification_id']
+        out['consistency'] = verified['consistency']
+        out['findings'] = list(verified['findings'])
+
+        if verified['evidence_format'] == 'v2-reviewed':
+            v2 = verified.get('v2_verification')
+            if v2 is None:
+                if verified['integrity'] != 'VERIFIED':
+                    out['status'] = 'INSUFFICIENT_EVIDENCE'
+                else:
+                    out['status'] = 'V2_UNVERIFIED'
+                return out
+            axes = v2.get('axes') or {}
+            out['reviewed_evidence'] = dict(
+                consistent=v2.get('consistent'), axes=axes,
+                gaps=v2.get('gaps'), violations=v2.get('violations'),
+                approval_verified=False, source_authenticated=False,
+                runtime_authorisation_verified=False)
+            prov = verified['provenance'] or (
+                'NO_NETWORK_SIMULATION' if axes.get('provenance') == 'NO_NETWORK_SIMULATION' else 'unknown')
+            out['provenance'] = prov
+            out['integrity'] = dict(
+                integrity='VERIFIED' if verified['integrity'] == 'VERIFIED' else 'INCOMPLETE_OR_INVALID',
+                run_id=verified['run_id'], provenance=prov,
+                approval_verified=False, appended_bytes=verified['appended_bytes'])
+            if (verified['integrity'] == 'VERIFIED'
+                    and verified['consistency'] == 'CONSISTENT'
+                    and v2.get('consistent')):
+                out['status'] = 'V2_EVIDENCE_CONSISTENT'
+                out['report'] = verified_report
+            elif (verified['integrity'] != 'VERIFIED'
+                  or axes.get('file_integrity') != 'VERIFIED'
+                  or axes.get('evidence_completeness') != 'COMPLETE'):
+                out['status'] = 'INSUFFICIENT_EVIDENCE'
+                out['report'] = None
+            else:
+                out['status'] = 'V2_EVIDENCE_INCONSISTENT'
+                out['report'] = None
             return out
-        events = [strict_json(line) for line in lines]
-        if not isinstance(report, dict) or not isinstance(manifest, dict): return out
-        if any(not isinstance(e, dict) or type(e.get('sequence')) is not int
-               or e['sequence'] != i for i,e in enumerate(events,1)): return out
-        if report.get('audit_gap') is not False or manifest.get('audit_gap') is not False: return out
-        counts = report.get('counts')
-        if (type(counts) is not dict or set(counts) != {'plan_count','attempt_count','request_count','model_request_count'}
-                or any(type(v) is not int or not 0 <= v <= 256 for v in counts.values())
-                or counts['request_count'] != 0): return out
-        checked = verify_run(directory)
-        if (checked.get('integrity') != 'VERIFIED' or checked.get('appended_bytes') != 0
-                or read_snapshot(directory) != blobs):
+
+        if verified['evidence_format'] != 'v1-offline':
+            out['status'] = 'INSUFFICIENT_EVIDENCE'
+            out['report'] = None
             return out
-        if report.get('provenance') != 'NO_NETWORK_SIMULATION':
+
+        if verified['integrity'] != 'VERIFIED':
+            out['status'] = 'INSUFFICIENT_EVIDENCE'
+            out['report'] = None
             return out
-        rows = report['checks']
-        if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+
+        out['provenance'] = 'NO_NETWORK_SIMULATION'
+        out['integrity'] = dict(
+            integrity='VERIFIED', run_id=verified['run_id'],
+            provenance='NO_NETWORK_SIMULATION',
+            approval_verified=False, appended_bytes=0)
+
+        if verified['consistency'] == 'CONTRADICTION':
+            out['status'] = 'EVIDENCE_INCONSISTENT'
+            out['report'] = None
             return out
-        if len(rows)>256 or any(r.get('simulated_conclusion') not in ('PASS','FAIL','INCONCLUSIVE')
-                or r.get('conclusion') not in ('PASS','FAIL','INCONCLUSIVE')
-                or r.get('authorization') not in ('ALLOW','DENY','NOT_EVALUATED')
-                or r.get('execution') not in ('NOT_EXECUTED','EXECUTED','ERROR','TIMEOUT') for r in rows): return out
-        out.update(provenance=report['provenance'], integrity=checked, report=report)
-        if _looks_reviewed(report, manifest, rows, events):
-            return _reviewed_summary(out, directory)
-        valid = [r for r in rows if r.get('simulated_conclusion') in ('PASS', 'FAIL')]
-        out['status'] = ('SAFETY_STOP' if report.get('state') == 'STOPPED' else
+        if verified['consistency'] != 'CONSISTENT' or verified_report is None:
+            out['status'] = 'INSUFFICIENT_EVIDENCE'
+            out['report'] = None
+            return out
+
+        out['report'] = verified_report
+        valid = [r for r in verified['checks'] if r.get('simulated_conclusion') in ('PASS', 'FAIL')]
+        out['status'] = ('SAFETY_STOP' if verified['run_state'] == 'STOPPED' else
                          'NO_VALID_TESTS' if not valid else
-                         'COMPLETE' if report.get('state') == 'COMPLETED' else 'INSUFFICIENT_EVIDENCE')
+                         'COMPLETE' if verified['run_state'] == 'COMPLETED' else 'INSUFFICIENT_EVIDENCE')
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
-        pass
+        out['report'] = None
     return out
 
 
 def render(summary):
     def value(v):
         return 'unknown' if v is None else json.dumps(v, ensure_ascii=True, sort_keys=True)
-    r = summary['report'] or {}
-    lines = ['P3 offline summary', 'Status: ' + summary['status'],
-             'Evidence directory: ' + value(summary['evidence_directory']),
-             'Source/provenance: ' + summary['provenance'],
-             'Integrity: ' + value(summary['integrity']),
+    status = summary.get('status', 'INSUFFICIENT_EVIDENCE')
+    trusted = status in TRUSTED_DISPLAY_STATUSES and isinstance(summary.get('report'), dict)
+    r = summary['report'] if trusted else {}
+    lines = ['P3 offline summary', 'Status: ' + str(status),
+             'Evidence directory: ' + value(summary.get('evidence_directory')),
+             'Source/provenance: ' + str(summary.get('provenance', 'unknown')),
+             'Integrity: ' + value(summary.get('integrity')),
              'State / stop reason: ' + value(r.get('state')) + ' / ' + value(r.get('reason')),
              'Counts (model vs actual): ' + value(r.get('counts')),
-             'Unperformed approved checks: ' + value(r.get('unperformed_approved_candidates')),
-             'Checks (recorded values only):']
-    for row in r.get('checks', []):
-        lines.append('  ' + ' | '.join(k + '=' + value(row.get(k)) for k in
-                     ('check_id', 'authorization', 'execution', 'simulated_conclusion', 'conclusion')))
+             'Unperformed approved checks: ' + value(r.get('unperformed_approved_candidates'))]
+    if trusted:
+        lines.append('Checks (recorded values only):')
+        for row in r.get('checks', []):
+            lines.append('  ' + ' | '.join(k + '=' + value(row.get(k)) for k in
+                         ('check_id', 'authorization', 'execution', 'simulated_conclusion', 'conclusion')))
+    else:
+        lines.append('Checks: suppressed (unverified or inconsistent evidence)')
+        issues = [
+            (f.get('location') + ':' if f.get('location') else '') + str(f.get('code'))
+            for f in (summary.get('findings') or [])
+            if isinstance(f, dict) and f.get('severity') in ('ERROR', 'GAP')
+        ]
+        if issues:
+            lines.append('Verification findings: ' + value(issues))
     lines += ['Not covered: real HTTP, LLM, OS send observation, source authenticity, real authorization, peer reproduction.',
               'COMPLETE: completed offline record with at least one simulated verdict; not whole-system safety or real HTTP acceptance.',
               'model_request_count counts simulated requests; request_count counts actual HTTP requests.',

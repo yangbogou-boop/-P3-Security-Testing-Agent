@@ -16,13 +16,7 @@ RUN_FILES = {"report.json": "run_report", "manifest.json": "run_manifest", "even
 SCOPES = {"functional", "interface", "evidence"}
 
 
-class RegistryError(ValueError):
-    pass
-
-
-def need(ok, message):
-    if not ok:
-        raise RegistryError(message)
+from task_snapshot import RegistryError, need, rebuild, revision, materials, fingerprint
 
 
 def clean(raw, key, limit, required=False):
@@ -39,6 +33,8 @@ class Registry:
     def __init__(self, state_dir, provenance):
         self.path = Path(state_dir) / "evaluation-tasks.sqlite3"
         source = json.loads(provenance.read_bytes())
+        self.sources = source["source_files"]
+        self.run_files = RUN_FILES
         self.sample = source["sections"]["运行总览"]["record"] if "运行总览" in source["sections"] else None
         if not self.sample:
             self.sample = next(part.split("/")[-2] for part in source["source_files"] if part.endswith("/report.json"))
@@ -182,39 +178,78 @@ class Registry:
             cx.execute("INSERT INTO history(task_id,state,time) VALUES (?,?,?)",(task["id"],"DRAFT",task["created_at"]))
             for m,data in uploads:
                 cx.execute("INSERT INTO materials VALUES (?,?,?,?)",(m["id"],task["id"],json.dumps(m),data))
+            task["material_revision"] = revision(materials(cx, task["id"]))
+            cx.execute("UPDATE tasks SET data=? WHERE id=?", (json.dumps(task),task["id"]))
             if not raw.get("draft"):
                 self._move(cx,task,"EVIDENCE_REQUIRED" if missing else "READY_FOR_REVIEW")
             return task
 
-    def detail(self,id,include_run=False):
+    def detail(self,id,include_run=False,verify=False):
         with self.db() as cx:
+            cx.execute("BEGIN")
             task=self._one(cx,"tasks",id)
             materials = [json.loads(r[0]) for r in cx.execute("SELECT data FROM materials WHERE task_id=?",(id,))]
             view=dict(task=task,materials=materials,history=[dict(r) for r in cx.execute("SELECT state,time FROM history WHERE task_id=? ORDER BY seq",(id,))],
                       analyses=[dict(json.loads(r["data"]),model_slot=r["model_slot"],model_config_id=r["model_config_id"])
                                 for r in cx.execute("SELECT * FROM analyses WHERE task_id=? ORDER BY rowid DESC",(id,))])
-            if include_run and task["run_id"] and task["run_id"]!=self.sample:
+            snap = None
+            limits = []
+            if verify or view["analyses"]:
+                try:
+                    snap = rebuild(self,cx,task)
+                except RegistryError as exc:
+                    limits.append(str(exc))
+            else:
+                limits.append("尚未执行详情核验。")
+            for item in view["analyses"]:
+                bound = item.pop("snapshot", None)
+                seal = item.pop("binding_sha256", None)
+                valid = bool(snap and bound == snap and seal == fingerprint([bound,item["result"],item["request"]]))
+                item["verified_binding"] = valid
+                if not valid:
+                    item["result"] = None
+                    limits.append("历史分析缺少有效绑定或原件已变化，已隐藏结论。")
+            if snap:
+                limits.extend(snap["verification"]["limitations"])
+                if not snap["evaluation_source"]:
+                    limits.append("未登记独立评价，不能形成规则判定。")
+            view.update(snapshot=snap, recorded_facts=(snap or {}).get("recorded_facts"),
+                        recorded_rule_evaluation=(snap or {}).get("recorded_rule_evaluation"),
+                        overall_verdict=None, report_limits=list(dict.fromkeys(limits)))
+            if include_run and snap and task["run_id"] and task["run_id"]!=self.sample:
                 view["run_files"]={m["kind"]:dict(name=m["name"],data=base64.b64encode(r[1]).decode("ascii"))
                                    for r in cx.execute("SELECT data,body FROM materials WHERE task_id=?",(id,))
                                    if (m:=json.loads(r[0]))["kind"] in [*RUN_FILES.values(),"evaluation"]}
             return view
 
-    def review(self,id,run_id,start=False):
+    def review(self,id,run_id,expected=None):
         with self.db() as cx:
             cx.execute("BEGIN IMMEDIATE")
             task=self._one(cx,"tasks",id)
             need(task["run_id"] and task["run_id"]==run_id, "任务与当前运行身份不匹配。")
             need(task["state"] in {"READY_FOR_REVIEW","FAILED","COMPLETED"}, "任务尚未满足分析条件。")
-            if start: self._move(cx,task,"REVIEWING")
+            snap = rebuild(self,cx,task)
+            if expected is not None:
+                need(snap == expected, "预览已失效，请重新核验材料。")
+                self._move(cx,task,"REVIEWING")
+            return snap
 
-    def finish(self,id,analysis,record,config_id):
+    def finish(self,id,analysis,record,config_id,snapshot):
         with self.db() as cx:
             cx.execute("BEGIN IMMEDIATE")
             task=self._one(cx,"tasks",id)
             need(task["state"]=="REVIEWING","任务当前不在分析状态。")
+            try:
+                need(rebuild(self,cx,task) == snapshot, "执行期间材料已变化。")
+            except RegistryError:
+                self._move(cx,task,"FAILED")
+                return False
             cx.execute("INSERT INTO analyses VALUES (?,?,?,?,?)",
-                       (uuid4().hex,id,"A",config_id,json.dumps(dict(result=analysis,request=record,time=now()))))
+                       (uuid4().hex,id,"A",config_id,json.dumps(dict(result=analysis,request=record,time=now(),snapshot=snapshot,
+                            binding_sha256=fingerprint([snapshot,analysis,record])))))
             self._move(cx,task,"COMPLETED" if analysis is not None else "FAILED")
+
+            return True
 
     def recover(self):
         if not self.path.exists(): return
@@ -237,6 +272,8 @@ class Registry:
             need(count+len(uploads)<=20 and size+sum(len(b) for _,b in uploads)<=24*1024*1024,"任务材料数量或容量超限。")
             for m,data in uploads:
                 cx.execute("INSERT INTO materials VALUES (?,?,?,?)",(m["id"],id,json.dumps(m),data))
+            if "material_revision" in task:
+                task["material_revision"] = revision(materials(cx,id))
             added={m["kind"] for m,_ in uploads}
             task["missing"]=[kind for kind in task["missing"] if kind not in added]
             self._move(cx,task,"EVIDENCE_REQUIRED" if task["missing"] else "READY_FOR_REVIEW")

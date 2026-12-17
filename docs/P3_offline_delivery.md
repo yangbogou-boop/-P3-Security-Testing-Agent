@@ -1,6 +1,11 @@
 # P3 离线交付与真实接入准备
 
-## 可复现入口
+## 可复现入口与定位边界（方案 D 收敛）
+
+- **唯一正式离线执行主线（V1）**：`python -m p3_core.delivery offline`（默认 `fixed-v1`，基于简单性与可解释性选定，不宣称为实验证明的最优策略；纯标准库，不依赖 LLM，无真实网络）。
+- **独立只读评价入口**：`python -m p3_core.evaluator`（与产品执行职责分离）。
+- **实验研究入口**：`delivery simulate`（支持 `fixed`/`dynamic` 与内存故障）、`delivery compare`（Fixed 与 Dynamic 研究对照）、`python -m p3_core.trusted_host`（C-3D 离线宿主双端模拟）；V2 框架暂缓正式替代，仅保留兼容读取与库级隔离验证。
+- **历史兼容／已退出入口**：`python -m p3_core --config examples/offline.json --output ...` 为早期无 HTTP 控制验证兼容入口；`src/main.py` 及 `src/controller/gateway.py`、`src/planner/agent_planner.py` 已退出正式交付，历史原件只读保留。
 
 Python 3.9+，仅标准库，在仓库根目录 PowerShell：
 
@@ -8,7 +13,7 @@ Python 3.9+，仅标准库，在仓库根目录 PowerShell：
 $env:PYTHONPATH = 'src'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 python -m unittest discover -s tests -v
-python -m p3_core.delivery simulate --mode good --strategy fixed --output "$env:TEMP/p3-review-runs"
+python -m p3_core.delivery offline --mode good --output "$env:TEMP/p3-review-runs"
 python -m p3_core.delivery simulate --mode bola --strategy dynamic --output "$env:TEMP/p3-review-runs"
 python -m p3_core.delivery compare --repeats 3 --output "$env:TEMP/p3-comparison-runs"
 python -m p3_core.delivery network-plan
@@ -16,9 +21,9 @@ python -m p3_core.delivery verify <run目录>
 python -m p3_core.delivery validate <http-local配置文件>
 ```
 
-Linux 可设置 `PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1` 后执行相同 Python 命令。旧 `python -m p3_core --config examples/offline.json --output ...` 保持原语义，不将 offline 配置当成 http-local 许可。
+Linux 可设置 `PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1` 后执行相同 Python 命令。旧 `python -m p3_core --config examples/offline.json --output ...` 保持历史兼容语义，不作为正式主线，也不将 offline 配置当成 http-local 许可。
 
-新入口退出码：0 表示命令完成；1 表示单次模拟安全停止或证据校验不完整；2 表示输入／输出错误。比较命令包含预期故障样本，因此完成比较返回 0，并逐行保留 STOPPED。任何退出码均不表示正式安全验收。输出为 JSON；每次 Evidence 使用唯一目录、独占创建，不能覆盖旧 run。
+新入口退出码：0 表示命令完成（`offline` 为完成态且至少含一项有效模拟结论 `COMPLETE`，或兼容读取的 V2 记录通过全轴一致性核验 `V2_EVIDENCE_CONSISTENT`；`verify` 与 `simulate` 为封存完整性 `VERIFIED` 且事实重建一致性 `CONSISTENT`）；1 表示单次模拟安全停止、无有效测试、证据缺失／未封存追加尾部或内部事实矛盾（`EVIDENCE_INCONSISTENT`、`V2_EVIDENCE_INCONSISTENT`、`INSUFFICIENT_EVIDENCE`，包括 `simulate` 嵌套完整性校验失败）；2 表示输入／输出错误。比较命令包含预期故障样本，因此完成比较返回 0，并逐行保留 STOPPED。任何退出码均不表示正式安全验收。输出为 JSON；每次 Evidence 使用唯一目录、独占创建，不能覆盖旧 run。
 
 模式 good/auth/bola/rbac；策略 fixed/dynamic。故障选项 malformed、truncated、redirect、timeout、transport、audit、empty、server_error、duplicate_length 均为内存注入。所有普通 CLI 均没有启动网络的选项。`validate` 只验证配置 schema，不验证人工批准材料，更不授予派发权。
 
@@ -26,7 +31,7 @@ Linux 可设置 `PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1` 后执行相同 Pytho
 
 `report.json` 把 authorization、execution、conclusion 分开。模拟运行 execution=NOT_EXECUTED、conclusion=INCONCLUSIVE；业务判定只放在 simulated_conclusion。模型首次正字节发送计 model_request_count，request_count=0。
 
-events.jsonl 仅保存受控事件、检查关联、已验证封闭 schema 的合成响应字段；错误响应不保存原始正文、任意头或异常文本。Manifest 关联事件前缀哈希和报告规范化哈希。`verify` 验证关联与完整性，不提供防恶意篡改签名，不证明批准真实性。历史格式没有新报告哈希时返回不完整，不修改它们。
+events.jsonl 仅保存受控事件、检查关联、已验证封闭 schema 的合成响应字段；错误响应不保存原始正文、任意头或异常文本。Manifest 关联事件前缀哈希和报告规范化哈希。公共只读核验入口 `p3_core.evidence_verification.verify_run_evidence`（供 `delivery verify`、`offline_summary` 与上层展示层统一消费）分别校验文件封存完整性（`integrity`）并从 `events.jsonl` 逐动作重建业务事实一致性（`consistency`），拒绝离线真实执行矛盾、结论翻转、计划行数不一致与跨动作引用，不自动签发业务总评（`overall_verdict=null`），不提供防恶意篡改签名，也不证明批准真实性。历史格式没有新报告哈希时返回不完整，不修改它们。
 
 1 MiB 运行容量及响应 64 KiB 为本轮可配置实验值，不是教师冻结值。容量不足按 AUDIT_ERROR 停止；Manifest 缺失或 audit_gap=true 的运行不能用于确认结论。恢复只分析前缀；有 prepared、无发送后审计时标记 unknown，不推断未发送，不重放。终态后追加记录不在已完成 Manifest 前缀内，校验结果单列 appended_bytes。
 
@@ -61,13 +66,14 @@ python -m p3_core.delivery offline --run <run-directory>
 
 `offline` uses the existing fixed-strategy memory simulation. Modes: good/auth/bola/rbac.
 Optional --fault uses existing simulate faults. --run reads evidence without replay.
-Existing commands and JSON behavior remain available. Exit 0 means completed with
-at least one valid simulated verdict; 1 means stopped, no valid tests, or insufficient
-evidence; 2 means input/output error. No exit code establishes API safety.
+Existing commands and JSON behavior remain available. Exit 0 means completed V1 record with
+at least one valid simulated verdict (`COMPLETE`) or verified consistent V2 record (`V2_EVIDENCE_CONSISTENT`);
+1 means stopped, no valid tests, insufficient evidence, or internal fact contradiction
+(`EVIDENCE_INCONSISTENT` / `V2_EVIDENCE_INCONSISTENT`); 2 means input/output error. No exit code establishes API safety.
 
-The summary reads the saved report, verifies manifest/event association, rejects
-appended tails, and compares snapshots before and after verification. Invalid evidence
-suppresses check conclusions and retains unknown. Historical evidence is never repaired.
+The summary invokes `verify_run_evidence` to verify manifest/report/event hashes, reconstruct
+per-action facts from `events.jsonl`, reject appended tails, and compare directory snapshots before and after verification. Invalid or inconsistent evidence
+suppresses check conclusions (`Checks: suppressed (unverified or inconsistent evidence)`), lists finding codes, and retains unknown. Historical evidence is never repaired.
 Each check preserves authorization, execution, simulated_conclusion and conclusion.
 Null is displayed as unknown; original JSON remains in the evidence directory.
 VERIFIED means internal hash/association consistency, not authentic source, real

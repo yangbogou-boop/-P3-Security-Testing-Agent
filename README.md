@@ -12,7 +12,7 @@ P3 面向软件验收阶段的**黑盒 HTTP JSON API 安全检查**：提供受�
 
 以上总览和下方 Mock 示例来自迁移前独立展示版本的实拍，界面导航随版本有所变化。[Mock 分析截图](web/assets/mock-analysis.png)
 
-打开 [静态页面](web/index.html) 可离线查看、导入多批证据、回放历史运行并导出摘要。启动本机服务后，可管理评价对象与任务、通过 SQLite 保存材料及结果，并使用 Mock 或已获授权的单模型接口辅助解读。独立评价与模型分析分别展示。任务分析限于已关联的 P3 离线运行。
+打开 [静态页面](web/index.html) 可离线查看、导入多批证据、回放历史运行并导出摘要。启动本机服务后，可管理评价对象与任务、通过 SQLite 保存材料及结果，并可选使用 Mock 或已获授权的单模型接口辅助解读。Web 平台作为证据管理与展示组件，**不属于核心离线执行链路**；核心离线流程不依赖任何 LLM 服务。独立评价与模型分析分别展示。任务分析限于已关联的 P3 离线运行。
 
 从仓库根目录在 PowerShell 执行以下命令。第一行用于首次安装 Web 依赖。
 
@@ -21,7 +21,7 @@ python .\web\start_demo.py --setup
 .\web\.venv\Scripts\python.exe .\web\start_demo.py --open
 ~~~
 
-服务默认监听 127.0.0.1:8765。模型默认使用 Mock，输出仅用于功能验证。真实模型需配置批准的 HTTPS 地址与模型名称，凭据由 Windows 当前用户 DPAPI 保护，每次发送须确认。Web 平台只浏览和分析已有证据，目标参考地址用于登记。DEMO-6B 双模型并排比较尚待开发。[Web 使用说明](web/README.md)
+服务默认监听 127.0.0.1:8765。模型为**可选辅助解释接口**，默认使用 Mock；**Mock 输出仅用于接口与功能验证，不代表真实模型效果或业务收益**。真实模型需配置批准的 HTTPS 地址与模型名称，凭据由 Windows 当前用户 DPAPI 保护，每次发送须确认。Web 平台只浏览和分析已有证据，目标参考地址用于登记。DEMO-6B 双模型并排比较尚待开发。[Web 使用说明](web/README.md)
 
 ## 项目概述
 
@@ -37,7 +37,7 @@ python .\web\start_demo.py --setup
 核心工程思路：
 
 1. 用**接口契约与预期权限矩阵**声明“允许测什么”，不让模型或自然语言自行扩权；
-2. 由**确定性策略**从已登记候选中选择下一项检查（`fixed-v1`、`evidence-priority-v1`）；
+2. 由**有限调度与状态管理组件**从已登记候选中按确定性顺序选择下一项检查（默认 `fixed-v1` 出于简单性与可解释性，不宣称为实验证明的最优策略；`evidence-priority-v1` 保留为研究对照，暂不新增 Static-Priority）；不引入自主推理或模型规划；
 3. **Controller 独立授权**：候选校验、预算、计数、停止与撤权不依赖 Planner 的意图；
 4. 在**离线模拟**中执行，生成可校验的审计证据（事件、Manifest、报告）；
 5. 由**独立的只读评价 Agent** 复核拒绝链、预算计数与撤权顺序，不调用产品执行入口。
@@ -48,10 +48,13 @@ python .\web\start_demo.py --setup
 |---|---|---|
 | 授权边界与候选校验 | 已实现（离线证据） | 未登记候选返回 `DENY / NOT_APPROVED_CANDIDATE`，不派发；见 [machine.py](src/p3_core/http/machine.py) |
 | Planner / Controller 分离 | 已实现（同进程模块分离） | Planner 只提出候选；授权、预算与停止由 Controller 侧独立判定；**不宣称物理隔离** |
-| 固定与动态确定性策略 | 已实现；参见 ADR-005 | `FixedSelection` / `EvidenceSelection` 只负责选择；见 [strategies.py](src/p3_core/http/strategies.py) |
-| 离线模拟执行 | 已实现 | `MemoryTransport` + 合成夹具；`execution=NOT_EXECUTED`、`request_count=0` |
+| 固定与动态确定性策略 | 已实现；参见 ADR-005 | `FixedSelection` 为基于简单性与可解释性的工程默认（非实验最优声明）；`EvidenceSelection` 保留为研究对照；见 [strategies.py](src/p3_core/http/strategies.py) |
+| V1 离线模拟主线 | 唯一正式离线主线 | `python -m p3_core.delivery offline`：`MemoryTransport` + 合成夹具，无需 LLM；`execution=NOT_EXECUTED`、`request_count=0` |
+| V2 审核契约框架 | 暂缓正式替代（库级保留） | 保留兼容只读核验与库级隔离验证，未替代 V1 主线；见 [V2 说明](docs/P3_reviewed_runtime_v2.md) |
 | 审计事件与证据验证 | 已实现 | `events.jsonl` / `manifest.json` / `report.json`；`delivery verify` 校验内部一致性 |
 | 只读评价 Agent | 已实现 | DENY / BUDGET / REVOKE 三条规则；见 [evaluator.py](src/p3_core/evaluator.py) |
+| 参考自评分 | 教学参考 | `python -m p3_core.self_assessment` 仅作教学参考，不承担正式发布、独立业务评价或人工签署 |
+| 历史原型与兼容入口 | 已区分／退出交付 | `python -m p3_core` 保留为早期无 HTTP 兼容入口；`src/main.py` 及其网关/规划原型已退出正式入口，[evidence/traces/](evidence/traces/) 历史原件只读保留 |
 | 真实 HTTP 验收准备 | 设计、代码与状态清单已就绪；**未授权** | 14 项仍为 `PENDING_AUTHORIZATION`；见 [状态清单](eval/P3_http_integration_status.json) |
 
 > 单元测试与模拟验证不等于真实运行验收。P3 不声称已完成真实目标的安全测试，也不把 `PASS` 扩大为整体系统安全结论。
@@ -105,18 +108,21 @@ $env:PYTHONDONTWRITEBYTECODE = '1'
 # 离线回归（不建立真实网络连接）
 python -m unittest discover -s tests -v
 
-# 离线模拟：在 $env:TEMP 下新建输出根目录；每次运行生成唯一 run 子目录，不覆盖已有证据
+# 1) 正式推荐离线主线（V1 + Fixed 工程默认，无 LLM、无网络）
 $runRoot = Join-Path $env:TEMP "p3-review-runs"
+python -m p3_core.delivery offline --mode good --output $runRoot
+
+# 2) 研究模拟入口（可选 fixed/dynamic 与内存故障，返回 JSON 便于定位 run_id）
 $sim = python -m p3_core.delivery simulate --mode good --strategy fixed --output $runRoot | ConvertFrom-Json
 $runDir = Join-Path $runRoot $sim.report.run_id
 
-# 读取该 run 生成可读摘要（只读，不重放）
+# 3) 读取该 run 生成可读摘要（只读，不重放）
 python -m p3_core.delivery offline --run $runDir
 
-# 校验该 run 的证据内部一致性（只读，不证明来源可信或批准真实）
+# 4) 校验该 run 的证据内部一致性（只读，不证明来源可信或批准真实）
 python -m p3_core.delivery verify $runDir
 
-# 独立只读评价（只读三份文件；退出码 0 只表示评价完成，不等于 PASS）
+# 5) 独立只读评价（只读三份文件；退出码 0 只表示评价完成，不等于 PASS）
 python -m p3_core.evaluator --run $runDir --all
 ```
 

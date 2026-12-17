@@ -148,7 +148,7 @@ section{margin-bottom:34px;scroll-margin-top:17px}.secthead{display:flex;justify
     <p id="ai-state" class="small muted" role="status">双击打开时可继续查看、导入和导出。AI 分析需要本地服务。</p>
     <div id="ai-result" hidden></div>
   </div>
-  <details class="panel note ai-history"><summary>本次服务的模型请求记录</summary>
+  <details class="panel note ai-history"><summary>本次服务的模型请求记录</summary><p>最近列表仅显示本次服务最近 30 条请求，重启后清空。任务分析和请求摘要随任务保存在本机 SQLite，归档不会删除。两个视图可能包含同一请求，按 request_id 去重，缺失用量不能计为零。</p>
     <div class="scroll" role="region" aria-label="模型请求记录" tabindex="0"><table><thead><tr><th>运行对象</th><th>类型</th><th>模式 / 模型</th><th>请求状态</th><th>响应时间</th><th>Token</th></tr></thead><tbody id="ai-history-body"></tbody></table></div>
   </details>
 </section>
@@ -435,6 +435,7 @@ const DemoIntake = (() => {
             demand(event&&event.evidence_id===ref.evidence_id&&event.kind===ref.kind,'独立评价引用的事件与运行证据不一致。');
             return fields(ref,['artifact','line','evidence_id','kind']);
         });
+        demand(x.status!=='PASS'||refs.length>0,'规则通过判定缺少事件依据。');
         const missing=x.missing_evidence.filter(code=>code==='REVOKED_STOP_SCOPE_REQUIRED');
         const permitted=x.limitations.filter(value=>limits.has(value));
         const raw=x.observed_facts??{};
@@ -453,6 +454,7 @@ const DemoIntake = (() => {
         const result=await read(file,'独立评价 JSON');
         const raw=parse(result.text,'独立评价 JSON');
         demand(isObject(raw)&&raw.subject_run_id===record.report.run_id,'独立评价的 subject_run_id 缺失或与当前运行不一致。');
+        demand(raw.overall_verdict==null,'不能从本地导入材料认定总体结论。');
         const bundle=raw.schema_version==='p3-evaluation-bundle-v1';
         demand(bundle||raw.schema_version==='p3-evaluation-v1','独立评价 JSON 的 schema_version 不受支持。');
         demand(!bundle||(Array.isArray(raw.rule_results)&&raw.rule_results.length>0&&raw.rule_results.length<=3&&
@@ -466,8 +468,7 @@ const DemoIntake = (() => {
             omittedLimitations:bundle?raw.limitations.filter(value=>!limits.has(value)).length:0,
             bundle_status:['CONSISTENT_READS','EVIDENCE_INCOMPLETE'].includes(raw.bundle_status)?raw.bundle_status:null,
             human_signoff:raw.human_signoff==='pending'?'pending':null,
-            approval_verified:typeof raw.approval_verified==='boolean'?raw.approval_verified:null,
-            source_authenticated:typeof raw.source_authenticated==='boolean'?raw.source_authenticated:null};
+            approval_verified:false,source_authenticated:false};
         if(bundle)input.overall_verdict=raw.overall_verdict;
         return input;
     }
@@ -635,7 +636,7 @@ $('rules').innerHTML=bundle.rules.map(r=>{
     r.facts.target_prepared_events!==undefined&&'准备事件 '+r.facts.target_prepared_events,
     r.facts.target_model_io_events!==undefined&&'模拟 I/O '+r.facts.target_model_io_events,
     ...r.missing_evidence].filter(Boolean).join(' · ');
- const note=data.imported?(r.status==='INSUFFICIENT_EVIDENCE'?'归档规则证据不足。':'状态来自所选独立评价 JSON。'):ruleNotes[label];
+ const note=data.imported?(r.status==='INSUFFICIENT_EVIDENCE'?'归档规则证据不足。':'状态来自所选 JSON，单独导入不代表服务端核验。'):ruleNotes[label];
  return '<article class="rule"><h3>'+esc(label)+'</h3>'+badge(r.status,tone(r.status))+'<p class="small">'+esc(note)+'</p><p class="small mono">'+esc(facts)+'</p>'+
   '<div class="small muted">'+code(r.rule_id)+' · 评价器 '+esc(r.evaluator_version)+'</div>'+
   '<details><summary>证据引用（'+refs.length+'）</summary>'+(refs.length?'<ul class="refs ref-list">'+refs.map(x=>'<li>'+link(x.line,'events.jsonl 第 '+x.line+' 行')+' · '+code(x.evidence_id)+'</li>').join('')+'</ul>':'<p class="small muted">评价归档未列事件引用。</p>')+'</details>'+
@@ -1313,30 +1314,38 @@ async function loadTaskRun(view,sequence){
 }
 function exportTask(view,format){
  const {task,materials,analyses,history}=view;
- const context={task,materials,analyses,history};
- const data=window.p3TaskContext(current())?.task.id===task.id?{...exportData(current()),...context}:context;
+ const data={schema_version:'p3-demo-export-v1',...view};
+ const facts=data.recorded_facts;
+ const verification=data.snapshot?.verification;
+ const resultDetails=analyses.map(a=>a.result?[
+   ...a.result.findings,...a.result.limitations,...a.result.uncertainties
+ ].join('\n'):'未取得可核验分析').join('\n');
  const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;"><title>P3 评价任务</title><h1>'+esc(task.name)+'</h1>'+kv([
   ['评价对象',esc(task.object_name)],['版本',esc(task.object_version)],['任务 ID',code(task.id)],['状态',esc(task.state)],['范围',esc(scopes[task.scope]+' '+task.scope_note)],
   ['离线运行',esc(task.run_id||'未提供')]])+ '<p>任务完成只表示证据分析结束。教学归档的结果不属于其他系统。</p><h2>材料来源</h2>'+ul(materials.map(m=>kinds[m.kind]+' · '+m.name+' · '+m.source))+
   '<h2>规则评价</h2>'+ul((data.recorded_rule_evaluation?.rules??[]).map(r=>r.rule_id+' · '+r.status))+
-  '<h2>AI 辅助分析</h2>'+ul(analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'未取得分析结果')));
+  '<h2>AI 辅助分析</h2>'+ul(analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'未取得分析结果')))+
+  '<h2>运行事实</h2><pre id="facts">'+esc(JSON.stringify(facts,null,2))+'</pre>'+
+  '<h2>分析正文与限制</h2><pre id="analysis-body">'+esc(resultDetails)+'</pre>'+
+  '<h2>核验依据</h2><pre id="verification">'+esc(JSON.stringify(verification??null,null,2))+'</pre>'+
+  '<h2>证据限制</h2>'+ul(data.report_limits);
  const file=new Blob([format==='json'?JSON.stringify(data,null,2):html],{type:format==='json'?'application/json':'text/html;charset=utf-8'});
  const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='p3-task-'+task.id+'.'+format;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function openTask(id){
  const sequence=++openSequence;
- const view=await api('registry/task/'+id);
+ const view=await api('registry/task/'+id+'?verify=true');
  if(sequence!==openSequence)return;
  detail=view;
  const t=view.task;
  let sourceMessage='';
- if(t.run_id){
+ if(t.run_id&&view.snapshot){
   try{if(bound?.task.id!==id||current()!==bound.record)await loadTaskRun(view,sequence);else bound={...bound,task:t,materials:view.materials};}
   catch(e){if(sequence!==openSequence)return;sourceMessage=e.message;bound=null;}
  }else bound=null;
  if(sequence!==openSequence)return;
  const linked=window.p3TaskContext(current())?.task.id===id;
- const rules=linked?current().bundle?.rules??[]:[];
+ const rules=view.recorded_rule_evaluation?.rules??[];
  $('task-detail').innerHTML='<h3>'+esc(t.name)+' · '+esc(t.state)+'</h3>'+kv([
   ['评价对象',esc(t.object_name)+' · '+esc(t.object_version)],['任务 ID',code(id)],['评价范围',esc(scopes[t.scope]+' '+t.scope_note)],
   ['关联运行',code(t.run_id||'未提供')],['必需材料',esc(t.missing.length?'未提供 '+t.missing.map(k=>kinds[k]).join('、'):'本轮必需材料齐备')],
@@ -1346,6 +1355,7 @@ async function openTask(id){
       (m.source==='本地选取副本'?' <a download href="/api/registry/task/'+t.id+'/material/'+m.id+'">下载副本</a>':'')+'</li>').join('')+'</ul>':'<p>未提供材料。</p>')+
   '<h4>独立规则评价</h4>'+(rules.length?ul(rules.map(r=>r.rule_id+' · '+r.status)):'<p>未取得匹配的规则评价。</p>')+
   '<h4>AI 辅助分析</h4>'+(view.analyses.length?ul(view.analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'分析未取得结果'))):'<p>未完成分析。</p>')+
+  '<h4>证据限制</h4>'+ul(view.report_limits)+
   '<h4>状态历史</h4>'+ul(view.history.map(h=>h.state+' · '+h.time))+
   '<p class="small muted">任务完成只表示证据分析结束。</p>'+
   (linked?'<div class="toolbar"><a href="#overview">运行总览</a><a href="#timeline">历史回放</a><a href="#evaluation">独立评价</a><a href="#evidence">证据查看</a>'+
@@ -1353,7 +1363,16 @@ async function openTask(id){
   '<div class="toolbar"><button id="task-json">导出任务 JSON</button><button id="task-html">导出任务 HTML</button>'+
   (['DRAFT','EVIDENCE_REQUIRED','READY_FOR_REVIEW'].includes(t.state)?'<select id="supplement-kind" aria-label="材料类别">'+options(Object.fromEntries(materialKeys.filter(k=>k!=='evaluation').map(k=>[k,kinds[k]])))+'</select><input aria-label="补充材料" type="file" id="supplement-file"><button id="task-submit">补充材料或重新检查</button>':'')+
   (!['ARCHIVED','REVIEWING'].includes(t.state)?'<button id="task-archive">归档任务</button>':'')+'</div>';
- $('task-json').onclick=()=>exportTask(view,'json');$('task-html').onclick=()=>exportTask(view,'html');
+ for(const format of ['json','html']){
+  $('task-'+format).onclick=async()=>{
+   try{
+    const fresh=await api('registry/task/'+id+'?verify=true');
+    if(sequence!==openSequence)return;
+    exportTask(fresh,format);
+    if(JSON.stringify(fresh)!==JSON.stringify(view))await openTask(id);
+   }catch(e){error(e);}
+  };
+ }
  if($('task-archive'))$('task-archive').onclick=async()=>{if(confirm('归档此任务？'))try{await api('registry/archive',{table:'tasks',id});await reload();await openTask(id);}catch(e){error(e);}};
  if($('task-submit'))$('task-submit').onclick=async()=>{try{
    const file=$('supplement-file').files[0], files=file?[await encode(file,$('supplement-kind').value)]:[];

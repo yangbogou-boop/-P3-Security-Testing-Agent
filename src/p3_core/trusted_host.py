@@ -1,4 +1,11 @@
-"""Offline host only. No listener, live run, permission upgrade or replay."""
+"""Offline host & deferred V2 library entry. No listener, live run, permission upgrade or replay.
+
+Scope under Scheme D:
+- `OfflineHost` / CLI: C-3D offline dual-side memory host with supervisor and sidecar
+  coordination for isolated offline lifecycle verification (not the primary `delivery offline` mainline).
+- `build_reviewed_offline_run`: library-only isolated verification entry for deferred V2
+  reviewed offline runs (V2 has NOT formally replaced V1).
+"""
 import argparse
 import json
 from pathlib import Path
@@ -13,7 +20,7 @@ from .http.transport import MemoryTransport
 from .mock_api import FixtureManager
 from .mock_api.adapter import ServiceAdapter
 from .models import InvalidInput
-from .supervision import RunBinding, Supervisor
+from .supervision import RunBinding, Supervisor, _SAFE_RESET_REASONS
 
 
 class _ClientPort:
@@ -180,13 +187,21 @@ class OfflineHost:
         self.coordinator.finish()
         state = self.supervisor.poll()
         next_fixture = None
+        reset_rejection = None
         if state['state']=='STOPPED':
-            try: next_fixture = self.supervisor.prepare_next(MODES['good'])
-            except InvalidInput: pass
+            try:
+                next_fixture = self.supervisor.prepare_next(MODES['good'])
+            except InvalidInput as exc:
+                code = str(exc)
+                reset_rejection = code if code in _SAFE_RESET_REASONS else 'RESET_FAILED'
         state = self.supervisor.poll()
+        reset_status = ('COMMITTED' if next_fixture is not None
+                        else state.get('reset_status', 'NOT_REQUESTED'))
+        reset_reason = state.get('reset_rejection_reason') or reset_rejection
         result = dict(provenance='OFFLINE_SIMULATION',network_status='PENDING_AUTHORIZATION',
                       binding=self.binding.__dict__,client=client_report,sidecar=self.coordinator.report(),
                       lifecycle=state,next_fixture_id=next_fixture.fixture_instance_id if next_fixture else None,
+                      reset_status=reset_status,reset_rejection_reason=reset_reason,
                       nondispatch_proof='UNAVAILABLE',
                       send_observation=('UNKNOWN' if client_report['audit_gap'] else
                                         'MODEL_SEND_OBSERVED' if run.counts['model_request_count'] else
@@ -199,21 +214,28 @@ class OfflineHost:
                                             provenance='OFFLINE_SIMULATION'), result)
         except Exception:
             self.supervisor._evidence_failed()
+            with self.supervisor._lock:
+                if self.supervisor._reset_commit_count:
+                    self.supervisor._reset_status = 'INVALIDATED_AFTER_COMMIT'
+                    self.supervisor._reset_rejection_reason = 'HOST_LIFECYCLE_AUDIT_ERROR'
             result['lifecycle']=self.supervisor.poll()
             result['next_fixture_id']=None
+            result['reset_status']=result['lifecycle']['reset_status']
+            result['reset_rejection_reason']=result['lifecycle']['reset_rejection_reason']
         return result
 
 
 def build_reviewed_offline_run(review, fixture, *, registry, now,
                                registry_ref, authorization_id, authorization_version,
                                evidence=None):
-    """Trusted-host entry for a reviewed V2 offline run.
+    """Library-only isolated verification entry for a deferred V2 reviewed offline run.
 
-    Verifies the reviewed contract, the review material origin, the registry
-    scope, the fixture identity/version/content digest, the reviewed matrix and
-    the response rules before any run exists.  This entry deliberately has no
-    network, listener or CLI switch; it only assembles an authorised offline
-    context.
+    Under Scheme D, V2 has NOT formally replaced the V1 offline mainline
+    (`python -m p3_core.delivery offline`). This factory is retained for isolated
+    library verification and compatibility only: it verifies the reviewed contract,
+    material origin, registry scope, fixture identity/version/content digest,
+    reviewed matrix and response rules before assembling a `ReviewedOfflineRun`.
+    It deliberately exposes no network, listener, or formal CLI switch.
     """
     from .http.reviewed_contract import _bind_reviewed_contract
     from .http.reviewed_runtime import ReviewedOfflineRun
@@ -229,7 +251,9 @@ def build_reviewed_offline_run(review, fixture, *, registry, now,
 
 
 def main():
-    parser=argparse.ArgumentParser(description='Offline simulation only; no network permission')
+    parser=argparse.ArgumentParser(
+        description='[Research / Offline Host] C-3D offline dual-side simulation host only; not the primary delivery mainline; no network permission'
+    )
     parser.add_argument('--output', required=True)
     parser.add_argument('--mode', choices=sorted(MODES), default='good')
     parser.add_argument('--fault', choices=['deny','audit','missing_summary','before_send_revoke','partial_revoke'])

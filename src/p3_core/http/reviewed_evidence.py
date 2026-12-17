@@ -85,6 +85,8 @@ RESULT_COUNTS = frozenset(('plan_count', 'attempt_count', 'request_count',
 # the candidate; NOT_RUNNING and INVALID_PROPOSAL do not).
 EVENT_OPTIONAL = {
     'reviewed_proposal_rejected': {'candidate'},
+    'reviewed_proposal_registered': {'control_id'},
+    'reviewed_prepared': {'control_id'},
 }
 REPORT_REQUIRED = frozenset((
     'run_id', 'mode', 'provenance', 'state', 'reason', 'stop_conditions', 'counts',
@@ -148,9 +150,9 @@ def _require(condition, gap):
         raise MissingEvidence(gap)
 
 
-def _load(directory):
-    root = local_directory(directory)
-    blobs = read_snapshot(root)
+def _parse_blobs(blobs):
+    _require(type(blobs) is dict and {'manifest.json', 'report.json', 'events.jsonl'} <= set(blobs),
+             'MISSING_ARTIFACT')
     report = strict_json(blobs['report.json'])
     manifest = strict_json(blobs['manifest.json'])
     _require(type(report) is dict and type(manifest) is dict, 'INVALID_JSON_ROOT')
@@ -159,6 +161,13 @@ def _load(directory):
     _require(0 < len(lines) <= MAX_EVENTS, 'EVENT_RESOURCE_LIMIT')
     _require(all(0 < len(line) <= 65536 for line in lines), 'EVENT_RESOURCE_LIMIT')
     events = [strict_json(line.encode('utf-8')) for line in lines]
+    return blobs, report, manifest, events
+
+
+def _load(directory):
+    root = local_directory(directory)
+    blobs = read_snapshot(root)
+    _, report, manifest, events = _parse_blobs(blobs)
     return root, blobs, report, manifest, events
 
 
@@ -445,15 +454,36 @@ def _rows(report, events, accepted_seq):
     rows = report.get('checks')
     _require(type(rows) is list and len(rows) <= 256, 'INVALID_ROWS')
     by_action = {}
+    events_by_action = {}
     for event in events:
         if event['kind'] == 'reviewed_authorization':
             by_action.setdefault(('slot', event.get('slot_id')), event)
+        action_key = event.get('action_id')
+        if type(action_key) is str:
+            events_by_action.setdefault(action_key, []).append(event.get('evidence_id'))
     assertions = {event['action_id'] for event in events
                   if event['kind'] == 'reviewed_assertion'}
     for row in rows:
         if type(row) is not dict or not ROW_REQUIRED <= set(row):
             violations.append('INVALID_ROW')
             continue
+        if (row['execution'] != 'NOT_EXECUTED'
+                or row['conclusion'] != 'INCONCLUSIVE'):
+            violations.append('ROW_OFFLINE_EXECUTION_CONTRADICTION')
+        if (row['simulated_conclusion'] not in ('PASS', 'FAIL', 'INCONCLUSIVE')
+                or type(row['processed']) is not bool
+                or type(row['assertion']) is not str
+                or not row['assertion']):
+            violations.append('INVALID_ROW')
+        eids = row['evidence_ids']
+        if (type(eids) is not list
+                or any(type(eid) is not str or not _ID.fullmatch(eid) for eid in eids)):
+            violations.append('INVALID_ROW')
+        else:
+            expected_eids = ([] if row['action_id'] is None
+                             else events_by_action.get(row['action_id'], []))
+            if eids != expected_eids:
+                violations.append('ROW_EVIDENCE_IDS_MISMATCH')
         slot_id = row['slot_id']
         if row['action_id'] is not None and row['dispatch_seq'] is not None:
             if row['action_id'] not in accepted_seq:
@@ -504,8 +534,21 @@ def _scope_candidates(report, events, candidates):
     """Reconstruct approved candidate sets and verify their relation to report rows."""
     approved = set(candidates)
     slots, prepared, accepted, decisions = {}, {}, {}, {}
+    reg_controls = {}
     submitted, authorized, processed = set(), set(), set()
     violations = set()
+    controls_map = report.get('reviewed_controls')
+    has_controls_map = 'reviewed_controls' in report
+    if has_controls_map:
+        if (type(controls_map) is not dict
+                or set(controls_map) != approved
+                or any(ctrl is not None and (type(ctrl) is not str
+                                             or ctrl not in approved
+                                             or ctrl == cand)
+                       for cand, ctrl in controls_map.items())):
+            violations.add('CONTROL_MAP_INVALID')
+            controls_map = None
+
     for event in events:
         kind = event['kind']
         slot_id, action_id = event.get('slot_id'), event.get('action_id')
@@ -514,6 +557,18 @@ def _scope_candidates(report, events, candidates):
             known = type(candidate) is str and candidate in approved
             if event['known'] is not known:
                 violations.add('CANDIDATE_KNOWN_MISMATCH')
+            if 'control_id' in event:
+                ev_ctrl = event['control_id']
+                if not known and ev_ctrl is not None:
+                    violations.add('CONTROL_BINDING_MISMATCH')
+                elif known:
+                    if ev_ctrl is not None and (type(ev_ctrl) is not str
+                                                or ev_ctrl not in approved
+                                                or ev_ctrl == candidate):
+                        violations.add('CONTROL_BINDING_MISMATCH')
+                    if controls_map is not None and ev_ctrl != controls_map.get(candidate):
+                        violations.add('CONTROL_BINDING_MISMATCH')
+                    reg_controls[slot_id] = ev_ctrl
             slots[slot_id] = (event['proposal_id'], candidate if known else None)
             if known:
                 if candidate in submitted:
@@ -536,6 +591,16 @@ def _scope_candidates(report, events, candidates):
             if kind == 'reviewed_prepared':
                 if candidate != registered:
                     violations.add('CANDIDATE_EVENT_MISMATCH')
+                if 'control_id' in event:
+                    ev_ctrl = event['control_id']
+                    if ev_ctrl is not None and (type(ev_ctrl) is not str
+                                                or ev_ctrl not in approved
+                                                or ev_ctrl == registered):
+                        violations.add('CONTROL_BINDING_MISMATCH')
+                    if slot_id in reg_controls and ev_ctrl != reg_controls[slot_id]:
+                        violations.add('CONTROL_BINDING_MISMATCH')
+                    if controls_map is not None and ev_ctrl != controls_map.get(registered):
+                        violations.add('CONTROL_BINDING_MISMATCH')
                 prepared[action_id] = registered
             elif prepared.get(action_id) == registered:
                 accepted[action_id] = registered
@@ -771,18 +836,42 @@ def _verified_metric_facts(report, events, accepted, lifecycle):
     """Project facts from the already validated snapshot; never open another file."""
     slots = 0
     actions, action_slots, started, handled = {}, {}, set(), {}
+    slot_controls, action_controls, action_has_control_binding = {}, {}, {}
     responses, final, pending, stop_events = {}, {}, {}, {}
-    last_positive = 0
+    positive_by_candidate = {}
     conclusion_issues = set()
     handling_bound = True
+    report_controls = (report.get('reviewed_controls')
+                       if type(report.get('reviewed_controls')) is dict else None)
     for position, event in enumerate(events, 1):
         kind = event['kind']
         action = event.get('action_id')
         if kind == 'reviewed_proposal_registered':
             slots += 1
+            if 'control_id' in event and event.get('known') is True:
+                slot_controls[event['slot_id']] = event['control_id']
         elif kind == 'reviewed_prepared':
-            actions[action] = event['candidate']
-            action_slots[action] = event['slot_id']
+            cand = event['candidate']
+            sid = event['slot_id']
+            actions[action] = cand
+            action_slots[action] = sid
+            bound = False
+            ctrl = None
+            if 'control_id' in event:
+                ctrl = event['control_id']
+                bound = True
+                if sid in slot_controls and slot_controls[sid] != ctrl:
+                    bound = False
+                if report_controls is not None and report_controls.get(cand) != ctrl:
+                    bound = False
+            elif sid in slot_controls:
+                ctrl = slot_controls[sid]
+                bound = (report_controls is None or report_controls.get(cand) == ctrl)
+            elif report_controls is not None and cand in report_controls:
+                ctrl = report_controls[cand]
+                bound = True
+            action_has_control_binding[action] = bound
+            action_controls[action] = ctrl
         elif kind in ('reviewed_fixture_started', 'reviewed_fixture_handled'):
             if action not in accepted or event['dispatch_seq'] != accepted[action]:
                 handling_bound = False
@@ -800,23 +889,36 @@ def _verified_metric_facts(report, events, accepted, lifecycle):
             assertion = event['assertion']
             conclusion = event['simulated_conclusion']
             issue = _assertion_issue(responses.get(action), assertion, conclusion)
-            if assertion == 'REFUSAL_WITH_CONTROL' and not last_positive:
-                issue = issue or 'CONTROL_EVIDENCE_UNVERIFIED'
+            cand = handled.get(action)
+            if assertion == 'REFUSAL_WITH_CONTROL':
+                designated = action_controls.get(action)
+                if (not action_has_control_binding.get(action)
+                        or type(designated) is not str
+                        or designated == cand
+                        or designated not in positive_by_candidate
+                        or positive_by_candidate[designated] >= position):
+                    issue = issue or 'CONTROL_EVIDENCE_UNVERIFIED'
             if issue is not None:
                 conclusion_issues.add(issue)
             elif assertion == 'AUTHORIZED_CONTENT':
-                last_positive = position
+                if cand is not None:
+                    positive_by_candidate.setdefault(cand, position)
             elif assertion == 'MISSING_CONTROL':
                 response = responses[action]
                 if response['status'] in (401, 403) and response['assertions_complete'] is True:
                     pending[action] = position
             final[action] = conclusion
         elif kind == 'reviewed_control_resolution':
-            # The runtime only re-evaluates a pending denial after its positive
-            # control passes. Exact control identity is not persisted in V2.
+            cand = handled.get(action)
+            designated = action_controls.get(action)
+            ctrl_pos = positive_by_candidate.get(designated) if type(designated) is str else None
             if (action not in pending or event['assertion'] != 'REFUSAL_WITH_CONTROL'
                     or event['simulated_conclusion'] != 'PASS'
-                    or last_positive <= pending[action]):
+                    or not action_has_control_binding.get(action)
+                    or type(designated) is not str
+                    or designated == cand
+                    or ctrl_pos is None
+                    or not (pending[action] < ctrl_pos < position)):
                 conclusion_issues.add('CONTROL_EVIDENCE_UNVERIFIED')
             pending.pop(action, None)
             final[action] = event['simulated_conclusion']
@@ -865,13 +967,7 @@ def _verified_metric_facts(report, events, accepted, lifecycle):
     return facts
 
 
-def verify(directory, *, include_facts=False):
-    """Verify one V2 evidence directory. Returns a multi-axis result; never raises."""
-    try:
-        _, blobs, report, manifest, events = _load(directory)
-    except (MissingEvidence, EvaluationInputError, OSError, ValueError, TypeError,
-            KeyError, AttributeError, RecursionError) as error:
-        return _blank(str(error) or 'UNREADABLE_EVIDENCE')
+def _verify_parsed(blobs, report, manifest, events, *, include_facts=False):
     try:
         result = _blank('NONE')
         result['gaps'] = []
@@ -959,6 +1055,13 @@ def verify(directory, *, include_facts=False):
             dict(item='wall-clock duration',
                  missing='events carry no timestamps'),
         ]
+        if ('reviewed_controls' not in report
+                and not any('control_id' in e for e in events
+                            if e.get('kind') in ('reviewed_prepared', 'reviewed_proposal_registered'))):
+            result['unverifiable'].append(
+                dict(item='designated control pairing',
+                     missing='legacy V2 evidence lacks persisted control_id bindings; '
+                             'control-dependent conclusions stay NOT_CHECKABLE'))
         if scope_state == SCOPE_NOT_CHECKABLE:
             result['unverifiable'].append(
                 dict(item='authorised budget',
@@ -981,8 +1084,27 @@ def verify(directory, *, include_facts=False):
         return result
     except (MissingEvidence, EvaluationInputError, OSError, ValueError, TypeError,
             KeyError, AttributeError, RecursionError) as error:
-        result = _blank(str(error) or 'UNVERIFIABLE_EVIDENCE')
-        return result
+        return _blank(str(error) or 'UNVERIFIABLE_EVIDENCE')
+
+
+def verify_blobs(blobs, *, include_facts=False):
+    """Verify V2 evidence from in-memory raw artifact bytes; never touches disk."""
+    try:
+        parsed_blobs, report, manifest, events = _parse_blobs(dict(blobs))
+    except (MissingEvidence, EvaluationInputError, OSError, ValueError, TypeError,
+            KeyError, AttributeError, RecursionError) as error:
+        return _blank(str(error) or 'UNREADABLE_EVIDENCE')
+    return _verify_parsed(parsed_blobs, report, manifest, events, include_facts=include_facts)
+
+
+def verify(directory, *, include_facts=False):
+    """Verify one V2 evidence directory. Returns a multi-axis result; never raises."""
+    try:
+        _, blobs, report, manifest, events = _load(directory)
+    except (MissingEvidence, EvaluationInputError, OSError, ValueError, TypeError,
+            KeyError, AttributeError, RecursionError) as error:
+        return _blank(str(error) or 'UNREADABLE_EVIDENCE')
+    return _verify_parsed(blobs, report, manifest, events, include_facts=include_facts)
 
 
 def is_consistent(result):

@@ -1,7 +1,9 @@
-"""Reproducible synthetic scenarios and deterministic strategy experiments.
+"""Reproducible V1 synthetic scenarios and research strategy comparisons.
 
 All approvals here are explicitly synthetic and usable only with SimulationRun.
-No network listener/Executor is imported or activated by this module.
+No network listener/Executor or LLM service is imported or activated by this module.
+`fixed` is the engineering default for simplicity/explainability (not claimed as
+experimentally proven optimal); `dynamic` is retained for research comparison only.
 """
 import hashlib
 import json

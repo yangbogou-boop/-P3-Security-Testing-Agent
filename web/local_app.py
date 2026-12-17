@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from typing import Literal
 
-from analysis_contract import ContractError, project, suggested, validate_output
+from analysis_contract import ContractError, bound_project, project, suggested, validate_output
 from model_clients import (DEEPSEEK_BASE, MODEL_NAME, CompatibleChatClient, MockClient,
                            ModelFailure, credential_for, normalize_url, real_ready, request_messages)
 from model_storage import DemoState, key_valid
@@ -188,8 +188,8 @@ def create_app(port=8765, state=None):
                         headers={"Content-Disposition": "attachment; filename*=UTF-8''" + quote(meta["name"], safe="")})
 
     @app.get("/api/registry/task/{task_id}")
-    async def registry_detail(task_id: str, include_run: bool = False):
-        return registry.detail(task_id, include_run)
+    async def registry_detail(task_id: str, include_run: bool = False, verify: bool = False):
+        return registry.detail(task_id, include_run, verify or include_run)
 
     @app.post("/api/settings")
     async def change_settings(request: Request):
@@ -250,10 +250,11 @@ def create_app(port=8765, state=None):
         task = raw.get("task")
         context = project(raw.get("packet"), raw.get("evidence_index"), task, raw.get("question"))
         review_id = raw.get("review_id")
+        binding = None
         if review_id is not None:
             if not isinstance(review_id, str) or context.intent in ("test", "outside"):
                 raise ApiError(422, "任务分析参数无效。")
-            registry.review(review_id, context.run_id)
+            binding = registry.review(review_id, context.run_id)
             files = raw["packet"]["source"].get("artifacts")
             if not isinstance(files, list) or len(files) != 3 or any(not isinstance(v,dict) for v in files):
                 raise ApiError(422, "缺少任务关联运行工件。")
@@ -261,6 +262,7 @@ def create_app(port=8765, state=None):
             actual = {v["artifact"]: (v.get("sha256"),v.get("bytes")) for v in files if isinstance(v.get("artifact"),str)}
             if actual != {name:(item["sha256"],item["bytes"]) for name,item in expected.items()}:
                 raise ApiError(422, "任务关联运行指纹不匹配。")
+            context = bound_project(binding,raw["packet"],task,raw.get("question"))
         snapshot = settings
         if snapshot.mode == "real" and context.intent != "outside" and not real_ready(snapshot, state):
             raise ApiError(409, "真实模式尚未配置完成。请核对本机凭据、服务地址和模型名称。")
@@ -271,7 +273,7 @@ def create_app(port=8765, state=None):
         if len(grants) >= 24:
             grants.pop(next(iter(grants)))
         token = secrets.token_urlsafe(32)
-        grants[token] = (now + 120, snapshot, context, task, review_id)
+        grants[token] = (now + 120, snapshot, context, task, review_id, binding)
         external = snapshot.mode == "real" and context.intent != "outside"
         preview = request_messages(context)[1]["content"] if external else None
         if preview is not None and state.contains_secret(preview):
@@ -297,14 +299,14 @@ def create_app(port=8765, state=None):
         entry = grants.pop(grant, None)
         if entry is None or entry[0] <= time.monotonic() or entry[1] is not settings:
             raise ApiError(409, "请求预览已过期或已使用，请重新预览。")
-        _, snapshot, context, task, review_id = entry
+        _, snapshot, context, task, review_id, binding = entry
         external = snapshot.mode == "real" and context.intent != "outside"
         if external and not raw["confirmed"]:
             raise ApiError(403, "真实请求须经本次确认。")
         if busy:
             raise ApiError(409, "当前已有一个分析请求。")
         if review_id:
-            registry.review(review_id, context.run_id, start=True)
+            registry.review(review_id, context.run_id, expected=binding)
         busy = True
         start = time.perf_counter()
         reply = output = failure = None
@@ -329,7 +331,15 @@ def create_app(port=8765, state=None):
                 output["limitations"].append(context.catalog["SIMULATION"])
             if "NO_OVERALL" in context.catalog and context.catalog["NO_OVERALL"] not in output["limitations"]:
                 output["limitations"].append(context.catalog["NO_OVERALL"])
+        if output and not binding and context.intent not in ("test", "outside"):
+            output["limitations"].append("未绑定登记任务，仅解释提交摘要，未核实其规则结论。")
+        if output and binding:
+            for key, text in context.catalog.items():
+                if key.startswith("MISSING_") and text not in output["uncertainties"]:
+                    output["uncertainties"].append(text)
+            output["limitations"].extend(binding["verification"]["limitations"])
         record = dict(
+            request_id=secrets.token_hex(16),
             run_id=context.run_id, task=task, mode=snapshot.mode,
             model_name=reply.model_name if reply else ((failure.model_name if failure else None) or model),
             status=failure.status if failure else ("OUT_OF_SCOPE" if context.intent == "outside" else "OK"),
@@ -342,7 +352,8 @@ def create_app(port=8765, state=None):
         if review_id:
             identity = {k:v for k,v in snapshot.model_dump().items() if k in {"provider","mode","base_url","model_name"}}
             config_id = hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:24]
-            registry.finish(review_id,output,record,config_id)
+            if not registry.finish(review_id,output,record,config_id,binding):
+                raise ApiError(409,"分析期间证据变化，结果未保存。")
         history.appendleft(record)
         return JSONResponse({"analysis": output, "request": record,
                              "error": str(failure) if failure else None},

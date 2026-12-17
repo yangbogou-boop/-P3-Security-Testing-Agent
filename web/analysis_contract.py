@@ -138,6 +138,7 @@ def project(packet, index, task, question=None):
         recorded_overall = "overall_verdict" in evaluation
         require(recorded_overall == (report_type == "BUNDLE"), "总体结论字段与评价类型不一致。")
         overall = select(evaluation.get("overall_verdict"), STATUSES, optional=True)
+        require(overall is None, "Web 分析不接收未经核实的总体判定。")
         for rule in bounded_list(evaluation.get("rules"), 3):
             rule = obj(rule)
             rid = select(rule.get("rule_id"), RULES)
@@ -151,6 +152,7 @@ def project(packet, index, task, question=None):
                 refs[key] = ref
                 require(key not in keys, "规则证据引用重复。")
                 keys.append(key)
+            require(status != "PASS" or keys, "通过判定缺少引用依据。")
             missing = bounded_list(rule.get("missing_evidence_codes"), 10)
             require(all(type(code) is str and code in {"REVOKED_STOP_SCOPE_REQUIRED", "NOT_APPROVED_CANDIDATE", "APPROVED"} for code in missing))
             omitted = integer(rule.get("omitted_missing_evidence_entries"))
@@ -254,3 +256,33 @@ def validate_output(raw, context):
            for name, keys in result_lists.items() if name != "evidence_refs"},
         "evidence_refs": [context.refs[key] for key in result_lists["evidence_refs"]],
     }
+
+def bound_project(snapshot, packet, task, question):
+    """Require agreement, then project only the server's verified data."""
+    from task_snapshot import fingerprint
+    facts = snapshot["recorded_facts"]
+    v = snapshot["verification"]
+    require(packet["source"]["record_type"] == snapshot["record_type"], "原件来源不匹配。")
+    supplied = packet["recorded_facts"]
+    for key, value in facts.items():
+        if key != "decisions":
+            require(key in supplied and fingerprint(supplied[key]) == fingerprint(value), "运行事实与原件冲突。")
+    require(len(supplied["decisions"]) == len(facts["decisions"]))
+    for sent, row in zip(supplied["decisions"], facts["decisions"]):
+        require(all(k in row and fingerprint(val) == fingerprint(row[k]) for k,val in sent.items()),
+                "授权记录与原件冲突。")
+    evaluation = snapshot["recorded_rule_evaluation"]
+    claimed = packet.get("recorded_rule_evaluation")
+    if claimed is not None:
+        clean = dict(claimed, rules=[{k:v for k,v in r.items() if k != "scope"} for r in claimed["rules"]])
+        require(fingerprint(clean) == fingerprint(evaluation), "规则或总评与登记评价冲突。")
+    categories = packet["derived_display"]["event_categories"]
+    require(not categories or {k:n for k,n in categories.items() if n} == v["event_categories"], "事件分类不一致。")
+    refs = {r["line"]:r for rule in (evaluation or {}).get("rules",[]) for r in rule["evidence_references"]}
+    canonical = dict(schema_version="p3-demo-analysis-v1", recorded_facts=facts,
+                     source=dict(record_type=snapshot["record_type"], data_mode=v["provenance"],
+                                 execution_version=v["execution_version"]),
+                     recorded_rule_evaluation=evaluation,
+                     derived_display=dict(evaluation_attached=evaluation is not None,
+                                          event_categories=v["event_categories"]))
+    return project(canonical, list(refs.values()), task, question)

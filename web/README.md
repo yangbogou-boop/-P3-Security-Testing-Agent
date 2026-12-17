@@ -1,5 +1,7 @@
 # P3 Agent Demo · 本地证据浏览与辅助分析
 
+本目录为 P3 的**离线证据管理与展示组件**，不属于核心离线执行链路；核心离线模拟与独立评价不依赖本平台或任何 LLM 服务。AI 辅助解释为**可选接口**，Mock 输出仅供接口与功能验证，不作为真实模型效果或业务收益依据。
+
 ## 启动
 
 双击 **Start-P3-Demo.cmd**，等待浏览器打开 http://127.0.0.1:8765/。在启动窗口按 Ctrl+C 停止。服务只监听 127.0.0.1。
@@ -36,7 +38,7 @@ python .\start_demo.py --setup
 
 导入同一离线运行的 report.json、manifest.json、events.jsonl，可选关联独立评价 JSON。单文件上限 8 MiB。可切换或移除临时批次，导出原运行和评价的 JSON 或 HTML 摘要。第四章策略对照仍使用内置 36 条归档记录。
 
-AI 支持运行解读、证据不足解释、原评价依据、中文分析报告及有范围的问答。问句在本机归类，后端仅提交脱敏证据和规范任务。结果展示模型、Run ID、状态、耗时、可取得的 Token、引用与结论限制。中文分析报告可单独下载为 HTML。原规则状态和报告导出保持独立。Mock 不提供真实 Token。请求记录仅保留最近 30 条且存于服务内存。
+AI 支持运行解读、证据不足解释、原评价依据、中文分析报告及有范围的问答。问句在本机归类，后端仅提交脱敏证据和规范任务。结果展示模型、Run ID、状态、耗时、可取得的 Token、引用与结论限制。中文分析报告可单独下载为 HTML。原规则状态和报告导出保持独立。Mock 不提供真实 Token。最近列表仅显示本次服务最近 30 条请求，重启后清空。任务分析和请求摘要随任务保存在本机 SQLite，归档不会删除。两个视图可能包含同一请求，按 request_id 去重，缺失用量不能计为零。
 
 真实模型接口要求可返回结构化 JSON 的 Chat Completions。[DeepSeek 接入说明](https://api-docs.deepseek.com/) · [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata)
 
@@ -60,7 +62,7 @@ SQLite 位于本机用户数据目录 %LOCALAPPDATA%/P3-Agent-Web，与 Windows 
 - [local_app.py](local_app.py)提供本机回环服务，[task_registry.py](task_registry.py)管理 SQLite 任务及材料。
 - [analysis_contract.py](analysis_contract.py)约束分析输入与输出，[model_clients.py](model_clients.py)包含 Mock 与单模型适配器，[model_storage.py](model_storage.py)负责本机设置及凭据。参考地址只作登记，服务无目标执行入口。
 
-Mock 仅供功能验证。真实模型连接及结论须以对应运行记录为依据。
+Mock 仅供接口与功能验证，不作为真实模型效果或业务收益依据。真实模型为可选辅助解释，不属于核心业务链；其连接及结论须以对应运行记录为依据。
 
 ## 本地验证
 
@@ -70,3 +72,19 @@ Mock 仅供功能验证。真实模型连接及结论须以对应运行记录为
 $env:PYTHONPATH = '.'
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ~~~
+
+## 任务证据绑定与离线回归
+
+请保留仓库相对布局。服务使用同级 src/p3_core 中的统一核验与独立评价，以及 evidence 中已登记的内置原件。直接打开 HTML 仍能离线浏览。任务分析、恢复与导出需要本机服务。运行内部一致不代表来源认证、批准或验收通过。旧分析缺少绑定或材料变化时保留原库记录并隐藏无依据正文，需重新登记缺少材料版本的任务。
+
+在仓库根目录使用安装了 web/requirements.txt 的 Python，分别运行下列入口。浏览器测试需要 Node、playwright-core 及 Chrome，可通过 P3_PYTHON、PLAYWRIGHT_CORE 和 CHROME_PATH 指定本机位置。生产服务无需 Node。
+
+```powershell
+$env:PYTHONPATH = 'web'
+python -B -X utf8 -m unittest discover -s web/tests -v
+foreach ($group in 'normal','defects','integration') {
+    node web/ir07b/exports.cjs $group
+}
+```
+
+Python 正式发现共 24 项。需要单独定位时可运行 `python -I -B -X utf8 web/ir07b/regression.py defects`，也可选择 baseline、normal 或 integration。这些子集不重复计入正式总数。浏览器三组另计，integration 通过进程内桥接验证恢复和材料失效。

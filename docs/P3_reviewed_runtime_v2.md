@@ -1,6 +1,6 @@
 # P3 V2 契约驱动离线运行（Reviewed Offline Run）
 
-更新：2026-11-23。基线 `9c59064bb6a9455d52766a485184d7ab6765da76`。本页说明第二批新增的 V2 离线运行框架；它**不改变** V1 `SimulationRun`、LiveRun、旧 `HttpConfig`、旧六项候选、旧授权语义与旧 `scope_digest`。
+更新：2026-12-16（方案 D 收敛状态说明；原设计基线 2026-11-23 `9c59064bb6a9455d52766a485184d7ab6765da76`）。本页说明第二批新增的 V2 离线运行框架；**依据方案 D，V2 暂缓正式替代 V1 离线主线，仅保留兼容只读核验与库级隔离验证能力**。它**不改变** V1 `SimulationRun`、LiveRun、旧 `HttpConfig`、旧六项候选、旧授权语义与旧 `scope_digest`。
 
 本框架只在内存中运行：无监听、无 socket、无外部 HTTP 客户端、无大模型接入。真实网络请求与网络延迟一律标记为 `NOT_MEASURED`，OS 未派发证明仍为 `UNAVAILABLE`。
 
@@ -13,7 +13,7 @@
 | [reviewed_snapshot.py](../src/p3_core/http/reviewed_snapshot.py) | 不可变私有审核快照 `ReviewedRunSnapshot` 与宿主侧八项核验 |
 | [reviewed_protocol.py](../src/p3_core/http/reviewed_protocol.py) | 契约驱动 GET 构造、关联校验、封闭结构判定、证据投影 |
 | [reviewed_runtime.py](../src/p3_core/http/reviewed_runtime.py) | `ReviewedOfflineRun`：门禁、交付账本、状态机、计数 |
-| [trusted_host.py](../src/p3_core/trusted_host.py) | `build_reviewed_offline_run(...)`：唯一可信入口 |
+| [trusted_host.py](../src/p3_core/trusted_host.py) | `build_reviewed_offline_run(...)`：库级隔离验证装配入口（非正式交付 CLI，V2 未替代 V1） |
 
 复用（只读导入）V1 中与业务无关的构件：`ResponseParser`、`Observation`、`Verdict`、`PreparedRequest`、`BoundedEvidence`、`LocalRegistry`、`ReviewedMaterial`、`strict_json`、`digest`。**不**复用 `build_request`、`evaluate`、`IDENTITIES`、`base_checks()` 授权路径。
 
@@ -108,7 +108,8 @@ dispatch_accepted + dispatch_cancelled ≤ prepared
 
 ## 6. 证据与限制
 
-- 事件写入 `events.jsonl`，Manifest 绑定 `report_sha256` / `events_sha256`；`verify_run` 可校验内部一致性。
+- 事件写入 `events.jsonl`，Manifest 绑定 `report_sha256` / `events_sha256`；`reviewed_evidence.verify`（及内存字节入口 `verify_blobs`）与统一只读入口 `p3_core.evidence_verification.verify_run_evidence` 校验多轴完整性、离线执行字段互斥（`NOT_EXECUTED` / `INCONCLUSIVE`）、逐动作 `evidence_ids` 精确归属及指定 `control_id` 对照关系（`reviewed_controls` 与事件 `control_id`）。旧版缺少持久化 `control_id` 的记录保持结构可读，受对照约束的指标保守降级为 `NOT_CHECKABLE`（`CONTROL_EVIDENCE_UNVERIFIED`），不回填旧件。
+- `ReviewedOfflineRun` 在 `start()` 与检查点统一校验 `clock` / `wall_clock` 为有限数值且单调不倒退；`NaN`、`±inf` 或异常读数立即以 `RUNTIME_ERROR` 进入 `STOPPED` 且不产生新派发。
 - `report_sha256` 由运行器在 `finalize()` 计算并写入 Manifest，不依赖调用方是否传入 `BoundedEvidence`：即使传入普通 `JsonlEvidence`，也不会产出官方校验器必然拒绝的证据。
 - 证据只投影已审核 `evidence_fields`；不保存原始响应字节、错误正文或异常文本。
 - 审计写入失败 ⇒ `AUDIT_ERROR` 停止，且不再产生未记录的夹具处理。

@@ -1,5 +1,7 @@
-"""Read-only, pinned evidence review calculator. Not a course grade or security score.
+"""[Teaching Reference Only] Read-only, pinned evidence review calculator.
 
+Not a course grade, not independent business evaluation, not formal release
+authorization, and not a substitute for human signoff.
 Semantic judgments are explicit reviewer records, not inferred from file existence.
 Callers must pin the reviewed index hash independently of the evidence producer.
 """

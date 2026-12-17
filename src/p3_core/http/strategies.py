@@ -1,4 +1,12 @@
-"""Deterministic selection only. No policy changes, retries or scope expansion."""
+"""Bounded deterministic candidate selection only. No autonomous reasoning, policy changes, retries or scope expansion.
+
+Under Scheme D:
+- `FixedSelection` (`fixed-v1`) is the engineering default chosen for simplicity and explainability
+  (not claimed as experimentally proven optimal).
+- `EvidenceSelection` (`evidence-priority-v1`) is retained as a research comparison only and is
+  not a required dependency of the formal `delivery offline` mainline.
+- No Static-Priority strategy is added in this baseline.
+"""
 class FixedSelection:
     strategy_id = 'fixed-v1'
 

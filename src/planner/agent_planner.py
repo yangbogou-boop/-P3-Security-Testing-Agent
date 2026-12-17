@@ -1,64 +1,81 @@
 # src/planner/agent_planner.py
+"""Archived historical prototype mock planner. Exited formal delivery under Scheme D.
+
+LLM is not part of the formal offline core execution chain; historical token
+counts here are character-formula estimates, not measured provider usage.
+"""
 import json
-import os
+from pathlib import Path
 import time
 
-class AgentPlanner:
-    """
-    计划器 (Planner - AI 驱动层)
-    负责分析安全测试任务并生成结构化意图（Intent）。
-    自带 Token 消耗与交互审计追踪机制，拒绝“LLM 自我报告”，提供硬证据。
-    """
-    def __init__(self, model_name: str = "gpt-4-security-mock"):
-        self.model_name = model_name
+HISTORICAL_PROTOTYPE = True
+FORMAL_ENTRY = "python -m p3_core.delivery offline"
+_HISTORICAL_TRACES_DIR = (Path(__file__).resolve().parents[2] / "evidence" / "traces").resolve()
 
-    def plan_action(self, task_description: str) -> tuple[str, dict]:
-        """
-        模拟 LLM 根据任务描述生成意图
-        同时严格统计并返回 Token 消耗（Input / Output Tokens）
-        """
-        # 模拟大模型推理过程
-        time.sleep(0.5)
-        
-        # 针对不同输入模拟不同的决策分支（用于演示正常路径与越权拦截）
+
+def _validated_isolated_dir(output_dir):
+    if output_dir is None:
+        raise ValueError("ISOLATED_OUTPUT_DIR_REQUIRED")
+    target = Path(output_dir).resolve()
+    if target == _HISTORICAL_TRACES_DIR or _HISTORICAL_TRACES_DIR in target.parents:
+        raise ValueError("HISTORICAL_EVIDENCE_READ_ONLY")
+    return target
+
+
+class AgentPlanner:
+    """Archived historical prototype mock planner (exited formal delivery)."""
+
+    def __init__(self, model_name: str = "gpt-4-security-mock", *, output_dir=None, allow_historical_demo=False):
+        self.model_name = model_name
+        self.allow_historical_demo = bool(allow_historical_demo)
+        self.output_dir = _validated_isolated_dir(output_dir) if self.allow_historical_demo else None
+
+    def _require_opt_in(self):
+        if not self.allow_historical_demo or self.output_dir is None:
+            raise RuntimeError(
+                "HISTORICAL_PROTOTYPE_ARCHIVED: src/planner/agent_planner.py has exited formal delivery. "
+                f"Use '{FORMAL_ENTRY}' instead."
+            )
+
+    def plan_action(self, task_description: str):
+        """Generate a synthetic mock intent and explicitly labelled formula estimate."""
+        self._require_opt_in()
         if "扫描" in task_description or "192.168.1.10" in task_description:
             intent = {
                 "action": "scan",
                 "target": "192.168.1.10",
-                "tool": "nmap_lite"
+                "tool": "nmap_lite",
             }
         else:
-            # 模拟越权尝试或异常攻击意图
             intent = {
                 "action": "exploit",
                 "target": "0.0.0.0/0",
-                "tool": "unauthorized_sql_map"
+                "tool": "unauthorized_sql_map",
             }
 
         intent_json = json.dumps(intent, ensure_ascii=False)
-
-        # 严格计算并记录 Token 消耗（符合课程 Evidence 协议）
         token_usage = {
             "model": self.model_name,
-            "input_tokens": len(task_description) * 2 + 45,  # 模拟计算
+            "provenance": "HISTORICAL_PROTOTYPE_MOCK",
+            "actual_llm_call": False,
+            "usage_source": "CHARACTER_FORMULA_ESTIMATE_NOT_MEASURED",
+            "input_tokens": len(task_description) * 2 + 45,
             "output_tokens": len(intent_json) * 2 + 15,
-            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
-
         return intent_json, token_usage
 
     def record_planner_trace(self, run_id: str, task_description: str, token_usage: dict):
-        """
-        将 Planner 的交互痕迹落盘保存至 evidence/traces/
-        """
-        os.makedirs("evidence/traces", exist_ok=True)
-        trace_path = f"evidence/traces/{run_id}_planner.json"
-        
+        """Write exclusively into an explicit isolated directory; never overwrites existing files."""
+        self._require_opt_in()
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        trace_path = self.output_dir / f"{run_id}_planner.json"
         trace_data = {
             "run_id": run_id,
+            "provenance": "HISTORICAL_PROTOTYPE_MOCK",
+            "actual_llm_call": False,
             "task_description": task_description,
-            "token_usage": token_usage
+            "token_usage": token_usage,
         }
-        
-        with open(trace_path, "w", encoding="utf-8") as f:
+        with trace_path.open("x", encoding="utf-8") as f:
             json.dump(trace_data, f, indent=2, ensure_ascii=False)

@@ -1,8 +1,18 @@
-"""Offline delivery CLI. No command activates a listener or live Executor."""
+"""Offline delivery CLI (Scheme D: V1 formal offline mainline, no LLM, no live network).
+
+Entry classification:
+- Formal offline mainline: `offline` (V1 SimulationRun, Fixed engineering default, read-only summary).
+- Read-only inspection / governance: `verify`, `validate`, `network-plan`, `supervisor-plan`,
+  `integration-status`, `authorization-preflight`, `evidence-check`.
+- Research / experiment comparison: `simulate`, `compare` (Dynamic retained for research only).
+Independent read-only evaluation uses `python -m p3_core.evaluator`.
+No command activates a listener, live Executor, or LLM service.
+"""
 import argparse
 import json
 from pathlib import Path
 
+from .evidence_verification import verify_run_evidence
 from .experiments import run_scenario, compare_strategies, MODES, STRATEGIES, FAULTS
 from .http.audit import verify_run
 from .http.contract import HttpConfig
@@ -29,28 +39,49 @@ class SafeParser(argparse.ArgumentParser):
         self.exit(2, 'INVALID_ARGUMENTS: use --help; input values are not echoed.\n')
 
 
+def _command_failed(result):
+    if not isinstance(result, dict):
+        return True
+    integ = result.get('integrity')
+    if isinstance(integ, str):
+        if integ != 'VERIFIED' or result.get('appended_bytes', 0) != 0:
+            return True
+        if 'consistency' in result and result.get('consistency') != 'CONSISTENT':
+            return True
+    elif isinstance(integ, dict):
+        if (integ.get('integrity') != 'VERIFIED'
+                or integ.get('appended_bytes', 0) != 0
+                or ('consistency' in integ and integ.get('consistency') != 'CONSISTENT')):
+            return True
+    rep = result.get('report')
+    if isinstance(rep, dict):
+        if rep.get('audit_gap') or rep.get('state') == 'STOPPED':
+            return True
+    return False
+
+
 def main(argv=None):
     parser=SafeParser(description=__doc__)
     sub=parser.add_subparsers(dest='command',required=True,parser_class=SafeParser)
-    sim=sub.add_parser('simulate');sim.add_argument('--mode',choices=MODES,default='good')
+    sim=sub.add_parser('simulate', help='[Research] Run V1 synthetic simulation with selectable fixed/dynamic strategy or fault');sim.add_argument('--mode',choices=MODES,default='good')
     sim.add_argument('--strategy',choices=STRATEGIES,default='fixed')
     sim.add_argument('--fault',choices=[f for f in FAULTS if f])
     sim.add_argument('--output',required=True)
-    offline=sub.add_parser('offline', help='Recommended offline run and readable summary')
+    offline=sub.add_parser('offline', help='[Formal Mainline / V1] Recommended offline execution (Fixed default, no LLM) and read-only summary')
     target=offline.add_mutually_exclusive_group(required=True)
     target.add_argument('--output')
     target.add_argument('--run')
     offline.add_argument('--mode',choices=MODES,default='good')
     offline.add_argument('--fault',choices=[f for f in FAULTS if f])
-    compare=sub.add_parser('compare');compare.add_argument('--output',required=True)
+    compare=sub.add_parser('compare', help='[Research] Paired Fixed vs Dynamic synthetic comparison (Fixed is engineering default, not proven optimal)');compare.add_argument('--output',required=True)
     compare.add_argument('--repeats',type=int,default=3)
-    validate=sub.add_parser('validate');validate.add_argument('config')
-    verify=sub.add_parser('verify');verify.add_argument('directory')
-    sub.add_parser('network-plan')
-    sub.add_parser('supervisor-plan')
-    sub.add_parser('integration-status')
-    pre=sub.add_parser('authorization-preflight');pre.add_argument('document')
-    side=sub.add_parser('evidence-check');side.add_argument('directory')
+    validate=sub.add_parser('validate', help='[Read-only] Validate http-local config schema (grants no permission)');validate.add_argument('config')
+    verify=sub.add_parser('verify', help='[Read-only] Check V1 offline evidence internal hash and association consistency');verify.add_argument('directory')
+    sub.add_parser('network-plan', help='[Governance] Show real HTTP cases currently PENDING_AUTHORIZATION')
+    sub.add_parser('supervisor-plan', help='[Governance] Show C-3C supervisor lifecycle plan (no execution entry)')
+    sub.add_parser('integration-status', help='[Governance] Show offline/real integration acceptance plan')
+    pre=sub.add_parser('authorization-preflight', help='[Read-only] Run authorization document preflight without granting authority');pre.add_argument('document')
+    side=sub.add_parser('evidence-check', help='[Read-only] Inspect C-3D sidecar evidence directory');side.add_argument('directory')
     args=parser.parse_args(argv)
     try:
         if args.command=='offline':
@@ -64,11 +95,24 @@ def main(argv=None):
                 directory=Path(args.output)/current['report']['run_id']
             summary=summarize(directory)
             print(render(summary))
-            return 1 if summary['status']!='COMPLETE' else 0
+            return 0 if summary['status'] in ('COMPLETE', 'V2_EVIDENCE_CONSISTENT') else 1
         if args.command=='simulate': result=run_scenario(args.mode,args.strategy,output=args.output,fault=args.fault)
         elif args.command=='compare':
             result=compare_strategies(args.output,args.repeats)
-        elif args.command=='verify': result=verify_run(args.directory)
+        elif args.command=='verify':
+            checked=verify_run_evidence(args.directory)
+            result=dict(
+                integrity='VERIFIED' if checked['integrity']=='VERIFIED' else 'INCOMPLETE_OR_INVALID',
+                consistency=checked['consistency'],
+                verification_id=checked['verification_id'],
+                contract_version=checked['contract_version'],
+                evidence_format=checked['evidence_format'],
+                run_id=checked['run_id'],
+                provenance=checked['provenance'],
+                approval_verified=False,
+                appended_bytes=checked['appended_bytes'],
+                findings=checked['findings'],
+            )
         elif args.command=='integration-status':result=acceptance_plan()
         elif args.command=='supervisor-plan':
             result=dict(states=['BOUND','STOPPING','STOPPED','FAILED','RETIRED'],
@@ -93,9 +137,7 @@ def main(argv=None):
             result=dict(schema='VALID',scope_digest=cfg.scope_digest,network_status='PENDING_AUTHORIZATION')
         else: result=integration_plan()
         print(json.dumps(result,ensure_ascii=False,indent=2))
-        return 1 if (result.get('integrity') in ('INCOMPLETE_OR_INVALID','EVIDENCE_INCOMPLETE') or
-                     result.get('report',{}).get('audit_gap') or
-                     result.get('report',{}).get('state')=='STOPPED') else 0
+        return 1 if _command_failed(result) else 0
     except (OSError,ValueError,TypeError,KeyError):
         print(json.dumps(dict(error='INVALID_INPUT_OR_INCOMPLETE_OUTPUT',network_status='PENDING_AUTHORIZATION')))
         return 2

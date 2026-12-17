@@ -12,6 +12,12 @@ from .mock_api.core import Fixture
 from .coordination import EvidenceCoordinator
 
 
+_SAFE_RESET_REASONS = frozenset((
+    'EVIDENCE_NOT_COMPLETE', 'OLD_RUN_NOT_CLEAN', 'RESET_CANCELLED',
+    'INVALID_PREPARED_FIXTURE', 'AUDIT_ERROR', 'RESET_FAILED',
+))
+
+
 @dataclass(frozen=True)
 class RunBinding:
     run_id: str
@@ -81,6 +87,7 @@ class Supervisor:
         self._reset_reserved=False;self._transition_sequence=0
         self._failure_sequence=None;self._reset_commit_sequence=None
         self._reset_commit_count=0;self._committed_fixture_id=None;self._next_fixture=None
+        self._reset_status='NOT_REQUESTED';self._reset_rejection_reason=None
 
     def attach_evidence(self,coordinator):
         if type(coordinator) is not EvidenceCoordinator or coordinator.binding!=self.binding or self.state!='BOUND' or self.coordinator is not None:
@@ -135,6 +142,7 @@ class Supervisor:
             event=dict(kind=kind,run_id=self.binding.run_id,generation=self.binding.generation,
                        reset_commit_sequence=self._reset_commit_sequence,failure_sequence=self._failure_sequence,
                        reset_commit_count=self._reset_commit_count,committed_fixture_id=self._committed_fixture_id,
+                       reset_status=self._reset_status,reset_rejection_reason=self._reset_rejection_reason,
                        provenance='LIFECYCLE_ONLY',network_status='PENDING_AUTHORIZATION')
         try:self.evidence(event)
         except Exception:
@@ -200,13 +208,26 @@ class Supervisor:
                     failure_sequence=self._failure_sequence,committed_fixture_id=self._committed_fixture_id,
                     committed_generation=self.binding.generation+1 if self._reset_commit_count else None,
                     next_fixture_available=self._next_fixture is not None,
+                    reset_status=self._reset_status,reset_rejection_reason=self._reset_rejection_reason,
                     network_status='PENDING_AUTHORIZATION',replay_allowed=False)
 
     def prepare_next(self,mode):
         # Re-read completion outside the Supervisor lock, including disk checks.
-        if self._evidence_status()!='VERIFIED':raise InvalidInput('EVIDENCE_NOT_COMPLETE')
+        if self._evidence_status()!='VERIFIED':
+            recorded=False
+            with self._lock:
+                if self._reset_status=='NOT_REQUESTED':
+                    self._reset_status='REJECTED'
+                    self._reset_rejection_reason='EVIDENCE_NOT_COMPLETE'
+                    recorded=True
+            if recorded: self._emit('reset_rejected')
+            raise InvalidInput('EVIDENCE_NOT_COMPLETE')
         with self._lock:
             if self.state!='STOPPED' or self.audit_failed or self._reset_reserved:
+                if self._reset_status=='NOT_REQUESTED':
+                    self._reset_status='REJECTED'
+                    self._reset_rejection_reason='OLD_RUN_NOT_CLEAN'
+                # Do not invoke self.evidence while cleanup audit may still be in flight.
                 raise InvalidInput('OLD_RUN_NOT_CLEAN')
             self._reset_reserved=True  # one preparer; this is NOT the commit point
         try:
@@ -230,6 +251,8 @@ class Supervisor:
                 self._reset_commit_count=1
                 self._committed_fixture_id=fixture.fixture_instance_id
                 self._next_fixture=fixture
+                self._reset_status='COMMITTED'
+                self._reset_rejection_reason=None
                 self.state='RETIRED'
             # These callbacks may fail/block, so never execute them in the gate.
             # A subsequent failure retains commit history, clears availability,
@@ -239,6 +262,11 @@ class Supervisor:
             with self._lock:
                 if self.audit_failed or self.state!='RETIRED':raise InvalidInput('AUDIT_ERROR')
                 return fixture
-        except Exception:
-            self._latch_failure('RESET_FAILED')
-            raise InvalidInput('RESET_FAILED') from None
+        except Exception as exc:
+            code=(str(exc) if type(exc) is InvalidInput and str(exc) in _SAFE_RESET_REASONS
+                  else ('AUDIT_ERROR' if self.audit_failed else 'RESET_FAILED'))
+            with self._lock:
+                self._reset_status=('INVALIDATED_AFTER_COMMIT' if self._reset_commit_count else 'REJECTED')
+                self._reset_rejection_reason=code
+            self._latch_failure(code)
+            raise InvalidInput(code) from None

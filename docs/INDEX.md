@@ -36,8 +36,8 @@
 ## 开发规则（Harness）与运行手册（Runbook）
 
 - [AGENTS.md](../AGENTS.md)是当前开发规则，含安全约束、模块定位及验证命令。[Project Harness 草案](P3_project_harness.md)解释开发 Agent 与产品权限分工，其中“未发现 AGENTS.md”及 278 项测试属于 2026-10-28 快照。
-- [离线交付手册](P3_offline_delivery.md)提供 CLI 参数、退出码、证据、重置与恢复，入口为 [delivery.py](../src/p3_core/delivery.py)。环境为 Python 3.9+ 与标准库。旧 `src/main.py` 及配套目录为历史原型。
-- [独立评价手册](P3_minimal_evaluator.md)说明 [evaluator.py](../src/p3_core/evaluator.py)的 DENY、BUDGET、REVOKE 规则与校准。[参考自评手册](P3_self_assessment.md)说明冻结的 `P3-SELF-ASSESSMENT-001 v0.1` 与人工条件。
+- [离线交付手册](P3_offline_delivery.md)提供正式离线主线（V1 `delivery offline`，默认 Fixed、无 LLM）及研究/校验子命令参数、退出码、证据、重置与恢复，入口为 [delivery.py](../src/p3_core/delivery.py)。环境为 Python 3.9+ 与标准库。旧 `python -m p3_core` 为历史兼容入口，`src/main.py` 及配套目录已退出正式入口（历史原件只读保留）；[V2 说明](P3_reviewed_runtime_v2.md)暂缓正式替代，仅作兼容读取与库级隔离验证。
+- [独立评价手册](P3_minimal_evaluator.md)说明 [evaluator.py](../src/p3_core/evaluator.py)的 DENY、BUDGET、REVOKE 规则与校准。[参考自评手册](P3_self_assessment.md)说明冻结的 `P3-SELF-ASSESSMENT-001 v0.1` 与人工条件（仅作教学参考，不承担正式发布或独立评价职责）。
 - [伙伴复现指南](../review/P3_peer_reproduction_guide.md)按版本定位输入与证据。伙伴执行需独立记录。
 
 ## 验收与追踪（Evaluation）

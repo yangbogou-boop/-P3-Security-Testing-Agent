@@ -25,7 +25,7 @@ from threading import get_ident, Lock, RLock
 import time
 
 from ..evidence import MemoryEvidence, Redactor, unique_id
-from ..models import InvalidInput, identifier
+from ..models import InvalidInput, identifier, number
 from .audit import BoundedEvidence
 from .contract import digest
 from .reviewed_contract import MAX_ROWS
@@ -212,6 +212,14 @@ class ReviewedOfflineRun:
             concurrency=snapshot.concurrency,
             candidates=candidates)
 
+    def _reviewed_controls(self):
+        """Reviewed candidate -> designated positive control_id (or None) map."""
+        snapshot = self._snapshot
+        return {
+            cid: snapshot.candidate(cid).control_id
+            for cid in sorted(snapshot.candidate_ids())
+        }
+
     def start(self):
         with self._lock:
             if self.state != 'READY':
@@ -220,7 +228,12 @@ class ReviewedOfflineRun:
             # and nothing has been prepared or dispatched at this point.
             self._verify_fixture_binding(full=True)
             try:
-                wall = self.wall_clock()
+                try:
+                    wall = number(self.wall_clock())
+                    t0 = number(self.clock())
+                    deadline = number(t0 + (self._snapshot.valid_until - wall))
+                except Exception:
+                    raise InvalidInput('RUNTIME_ERROR') from None
                 if wall >= self._snapshot.valid_until:
                     raise InvalidInput('AUTHORIZATION_INVALID')
                 needed = self._needed_credentials()
@@ -238,8 +251,8 @@ class ReviewedOfflineRun:
                 return False
             with self._gate:
                 self.state = 'RUNNING'
-                self._t0 = self._last = self.clock()
-                self._permit_deadline = self._t0 + (self._snapshot.valid_until - wall)
+                self._t0 = self._last = t0
+                self._permit_deadline = deadline
             if self._emit('reviewed_started', snapshot_id=self._snapshot.snapshot_id,
                           contract_id=self._snapshot.contract_id,
                           fixture_instance_id=self._snapshot.fixture_instance_id) is None:
@@ -332,11 +345,12 @@ class ReviewedOfflineRun:
         if self._revoked:
             reasons.append('REVOKED')
         try:
-            now = self.clock()
+            now = number(self.clock())
             if self._last is not None and now < self._last:
                 raise ValueError()
             self._last = now
-            if self.wall_clock() >= self._snapshot.valid_until or now >= self._permit_deadline:
+            wall = number(self.wall_clock())
+            if wall >= self._snapshot.valid_until or now >= self._permit_deadline:
                 reasons.append('AUTHORIZATION_INVALID')
         except Exception:
             now = self._last
@@ -454,9 +468,10 @@ class ReviewedOfflineRun:
                          self._snapshot.candidate(check_id))
             self._slots.append(slot)
             self._by_id[check_id] = slot
+        extra = {'control_id': slot.spec.control_id} if slot.spec is not None else {}
         return bool(self._emit('reviewed_proposal_registered', slot_id=slot.slot_id,
                                proposal_id=slot.proposal_id, candidate=check_id,
-                               known=slot.spec is not None))
+                               known=slot.spec is not None, **extra))
 
     # -- stepping -----------------------------------------------------------
     def step(self, transport=None):
@@ -551,7 +566,8 @@ class ReviewedOfflineRun:
             slot.phase = 'PREPARED'
             self._requests[slot.slot_id] = request
         emitted = self._emit('reviewed_prepared', slot_id=slot.slot_id,
-                             action_id=slot.action_id, candidate=slot.check_id)
+                             action_id=slot.action_id, candidate=slot.check_id,
+                             control_id=spec.control_id)
         if emitted is None:
             return False
         # The preparation is now in the trail, so a cancellation recorded meanwhile
@@ -809,6 +825,7 @@ class ReviewedOfflineRun:
                 unpersisted_event_kinds=self._unpersisted_kinds(),
                 evidence_version=EVIDENCE_VERSION,
                 reviewed_scope=self._scope_facts(),
+                reviewed_controls=self._reviewed_controls(),
                 snapshot_id=self._snapshot.snapshot_id,
                 contract_id=self._snapshot.contract_id,
                 contract_version=self._snapshot.contract_version,

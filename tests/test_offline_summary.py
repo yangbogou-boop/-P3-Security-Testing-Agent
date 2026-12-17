@@ -55,19 +55,35 @@ class OfflineSummaryTests(unittest.TestCase):
             self.assertEqual(summarize(path)['status'], 'INSUFFICIENT_EVIDENCE')
 
     def test_no_valid_checks_and_unknown(self):
-        path, _ = self.run_case()
-        from p3_core.offline_summary import strict_json
-        from p3_core.evaluator import read_snapshot
-        blobs = read_snapshot(path)
-        report = strict_json(blobs['report.json'])
-        report['checks'] = []
-        import json
-        blobs['report.json'] = json.dumps(report).encode()
-        with patch('p3_core.offline_summary.read_snapshot', return_value=blobs), patch(
-                'p3_core.offline_summary.verify_run', return_value={'integrity':'VERIFIED','appended_bytes':0}):
-            self.assertEqual(summarize(path)['status'], 'NO_VALID_TESTS')
+        from p3_core.evidence import JsonlEvidence
+        from p3_core.experiments import configuration, synthetic_registry
+        from p3_core.http.audit import BoundedEvidence
+        from p3_core.http.machine import SimulationRun
+        from p3_core.mock_api import FixtureManager, Mode
+
+        class EmptyPlanner:
+            @staticmethod
+            def plan(_candidates):
+                return []
+
+        fixture = FixtureManager.reset(Mode.GOOD)
+        raw = configuration(fixture)
+        run = SimulationRun(
+            raw,
+            synthetic_registry(raw),
+            credentials=fixture.credential_bindings(),
+            evidence=BoundedEvidence(JsonlEvidence(self.root)),
+        )
+        run.start(planner=EmptyPlanner())
+        denied = dict(raw['candidates'][0], check_id='unapproved-only')
+        run.submit(denied)
+        run.step()
+        run.settle()
+        report = run.finalize()
+        no_valid_dir = self.root / report['run_id']
+        self.assertEqual(summarize(no_valid_dir)['status'], 'NO_VALID_TESTS')
         self.assertIn('unknown', render(dict(status='INSUFFICIENT_EVIDENCE', report=None,
-                      evidence_directory=str(path), provenance='unknown', integrity='unknown')))
+                      evidence_directory=str(no_valid_dir), provenance='unknown', integrity='unknown')))
 
     def test_cli_and_read_only(self):
         path, _ = self.run_case()
