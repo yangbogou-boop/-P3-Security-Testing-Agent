@@ -146,6 +146,24 @@ class OfflineSummaryTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(main(['offline','--run',str(path)]),0)
 
+    def test_public_verification_boundary_and_no_dead_helpers(self):
+        import p3_core.offline_summary as osum
+        from p3_core.evidence_verification import verify_run_evidence, verify_run_evidence_with_report
+
+        self.assertFalse(hasattr(osum, '_verify_internal'))
+        self.assertFalse(hasattr(osum, '_looks_reviewed'))
+        self.assertIs(osum.verify_run_evidence_with_report, verify_run_evidence_with_report)
+
+        path, original = self.run_case('good')
+        verified, report = verify_run_evidence_with_report(path)
+        self.assertEqual(verified, verify_run_evidence(path))
+        self.assertEqual(report, original['report'])
+
+        (path / 'events.jsonl').write_bytes((path / 'events.jsonl').read_bytes() + b'{}')
+        bad_verified, bad_report = verify_run_evidence_with_report(path)
+        self.assertEqual(bad_verified, verify_run_evidence(path))
+        self.assertIsNone(bad_report)
+
 
 class ReviewedSummaryTests(unittest.TestCase):
     """A V2 record must never be summarised on generic integrity alone."""

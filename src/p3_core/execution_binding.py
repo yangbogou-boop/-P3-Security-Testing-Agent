@@ -322,6 +322,11 @@ def capture_execution_binding(
     )
 
 
+def clear_compact_execution_version_cache() -> None:
+    """Backward-compatible no-op; authoritative Git metadata is never cached across runs."""
+    _COMPACT_META_CACHE.clear()
+
+
 def capture_compact_execution_version(
     *,
     repo_root=None,
@@ -329,21 +334,16 @@ def capture_compact_execution_version(
     run_id=None,
     provenance="NO_NETWORK_SIMULATION",
 ) -> dict:
-    """Compact per-run execution version record embedded in report.json / manifest.json."""
+    """Compact per-run execution version record embedded in report.json / manifest.json.
+
+    Always queries live Git and source metadata for each new run so that
+    tracked edits outside ``src/p3_core/``, untracked files, staging changes,
+    or branch/HEAD switches can never inherit a stale ``BOUND_CLEAN_HEAD``
+    status from a prior run in the same process.
+    """
     root = Path(repo_root) if repo_root is not None else _default_repo_root()
-    if repo_root is None:
-        cache_key = str(root.resolve())
-        cached = _COMPACT_META_CACHE.get(cache_key)
-        if cached is None:
-            git_meta = collect_git_metadata(root)
-            src_meta = collect_source_manifest(root)
-            cached = (git_meta, src_meta)
-            _COMPACT_META_CACHE[cache_key] = cached
-        else:
-            git_meta, src_meta = cached
-    else:
-        git_meta = collect_git_metadata(root)
-        src_meta = collect_source_manifest(root)
+    git_meta = collect_git_metadata(root)
+    src_meta = collect_source_manifest(root)
     try:
         cfg_digest = _sha256_bytes(_canonical_json_bytes(config)) if isinstance(config, dict) else None
     except (TypeError, ValueError):

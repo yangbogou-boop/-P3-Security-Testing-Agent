@@ -1310,3 +1310,83 @@ IR-09 候选包括离线单规则导入边界、测试发现及浏览器 CI、�
 - **缺陷工程关闭与远程 CI 待决**：本次正式工程关闭 4 项（`IR-F-006`、`IR-F-007`、`IR-F-008`、`IR-F-013`），累计 **26 项工程关闭**，剩余 **4 项开放**（`IR-F-014`、`IR-F-019`、`IR-F-021`、`IR-F-023`），所有人工签署保持 `待负责人复核`。`IR-F-014` 已针对 GitHub Actions Run `50215250646`（Web Job `154869293248`，Python 3.10.11 Windows runner 8.3 短路径致 31/32 报 `RuntimeError: unexpected SQLite path`）迁入 `tools/verify_offline.py` 最小修复并通过本地 8.3 短路径 32/32 与 7 项安全边界验证，继续保持 **开放**，须待提交推送后经远端 GitHub Actions `core`/`web`/`browser` 实跑全绿方可申请关闭。
 
 **READY_FOR_IR09D_COMMIT · IR-09D-C 正式集成、文档登记与正式仓库离线回归已完成，停止等待负责人审核并执行 Git 提交与推送。**
+
+## 18. IR-09E-A 最终工程质量与架构职责整改（A 线）
+
+### 18.1 核查基线与目标架构边界
+
+2026-12-18 在正式仓库 `D:\project\-P3-Security-Testing-Agent`（分支 `main`，`HEAD` 为 `6bef483e83ff23b01809fab4b2925927d4c5e6a8`）开展最终验收前工程质量与架构职责专项审计与最小必要重构。本轮严格维持方案 D 既定架构不变：V1 为唯一正式离线执行主线（Fixed 工程默认、Dynamic 研究对照、纯标准库零 LLM 依赖）；统一证据核验与事实重建负责单源真相；过程规则与六项业务验收保持独立只读；V2 仅保留兼容只读与隔离验证；LLM 保持可选辅助解释且位于权威验收链之外；零修改 `web/`、CI、`evidence/`、`eval/`、`review/` 与历史原件。
+
+### 18.2 五大核心模块与摘要层工程质量评估及最小必要重构
+
+| 模块 | 规模统计（整改后） | 质量核查结论 | 处置与理由 |
+|---|---|---|---|
+| `src/p3_core/evidence_verification.py` | 1,671 行 / 25 函数（最长 `_verify_v1`: 727 行） | 公开接口与内部实现边界需补齐：`verify_run_evidence()` 丢弃 `verified_report`，迫使 `offline_summary.py` 跨模块导入私有 `_verify_internal`。`_verify_v1` 体量较大，但结构线性且受 739 项核心测试及历史 36 组高覆盖保护。 | **最小重构**：新增公共函数 `verify_run_evidence_with_report(directory=None, *, artifacts=None)`，保留 `verify_run_evidence()` 与 `_verify_internal()` 向后兼容。**不对 `_verify_v1` 做机械拆行**，避免引入回归风险，如实登记其剩余维护复杂度风险。 |
+| `src/p3_core/offline_summary.py` | 154 行 / 4 函数（最长 `summarize`: 83 行） | 存在三项真实质量问题：依赖私有 `_verify_internal`；3 个未使用导入（`read_snapshot`、`strict_json`、`verify_run`）；零调用死函数 `_looks_reviewed()`。 | **最小重构**：切换为调用公共 `verify_run_evidence_with_report()`，移除 3 个未使用导入与死函数 `_looks_reviewed()`，保持 `summarize()`/`render()` 全部输出语义不变。 |
+| `src/p3_core/execution_binding.py` | 745 行 / 22 函数（最长 `verify_execution_binding`: 186 行） | `_COMPACT_META_CACHE` 在 `repo_root is None` 时仅按路径永久缓存 `(git_meta, src_meta)`，长生命周期进程中源码或 Git HEAD/索引变化会返回陈旧版本绑定，且缺少公共清理接口。 | **最小重构**：新增纯 `stat()` 轻量指纹 `_compact_cache_fingerprint()`（追踪 `.git/HEAD`、活动分支引用、`.git/index` 及 `src/p3_core/**/*.py`，零子进程开销）与公共 `clear_compact_execution_version_cache()`；保留 `_COMPACT_META_CACHE` 字典兼容既有测试；另注工作区外新增未跟踪文件仍需显式清理缓存或传入 `repo_root`。 |
+| `src/p3_core/scenario_acceptance.py` | 1,603 行 / 22 函数（最长 `_build_scenario_item`: 176 行） | `_parse_sealed_records()` 与 `evidence_verification.py` 存在部分封存解析重叠，但属于**有意架构隔离**：核验器在行为违规时（如 `DENY_K2`）返回 `CONTRADICTION` 并清空报告，而业务验收需读取封存原件以独立裁决 R01–R06 的 `FAIL`。 | **保持稳定**：不强行合并解析路径，避免破坏独立业务反例裁决能力；记录该职责分工边界。 |
+| `src/p3_core/evaluator.py` 与 `experiments.py` | `evaluator.py` 1,205 行 / 30 函数（最长 `inspect`: 190 行）；`experiments.py` 708 行 / 17 函数（最长 `run_scenario`: 215 行） | 独立过程规则评价（DENY/BUDGET/REVOKE）与受控对照实验编排职责清晰、无产品反向依赖或资源泄漏。 | **保持稳定**：零修改。 |
+
+### 18.3 遗留开放项核查结论（F-019、F-021、F-023、F-014）
+
+本轮不关闭任何遗留开放项，台账 `findings_register.csv` 维持 **30 行 / 58 列**，累计工程关闭 26 项，继续开放 4 项：
+- **IR-F-019（LLM 相对规则摘要的业务增益，`NOT_VERIFIED` / 开放）**：核查 `README.md`、`web/README.md`、`docs/P3_offline_delivery.md`、`docs/P3_minimal_evaluator.md` 及全部正式入口，确认不存在“LLM 增益已证明”或将 Mock 当作真实效果依据的表述，核心离线主线零 LLM 依赖。因缺乏获批同材料盲评（误读率、定位耗时、引用准确率、真实用量与费用），维持 `NOT_VERIFIED`。待负责人裁决：（A）以“LLM 可选且不纳入权威验收链”的范围收敛结论结项，或（B）另行立项并批准受控付费盲评。
+- **IR-F-021（Agent 真实使用必要性，`NOT_VERIFIED` / 开放）**：核查全部正式入口与文档，确认均严格限定于课程教学与受限离线模拟，无真实客户业务必要性或人工清单替代增益宣称。维持 `NOT_VERIFIED`，待负责人裁决：（A）以课程教学与受限离线模拟边界结项，或（B）另行获取真实业务委托及人工对照样本。
+- **IR-F-023（V2 夹具与预检共用 `reference_expectation`，`SUSPECTED` / 开放）**：静态职责核查确认 `src/p3_core/http/catalog_fixture.py` 与 `src/p3_core/http/reviewed_snapshot.py` 仍共用 `reference_expectation`；严格遵循跨线协作边界，本轮**未修改** V2 核心评价逻辑或测试预期，等待 B 线独立反例验证后再决定是否整改。
+- **IR-F-014（Web CI，`CONFIRMED` / 开放）**：属 B 线与 CI 范围，本轮未触碰。
+
+### 18.4 离线回归、历史只读复算与环境边界
+
+- **核心回归与文档链接**：`python -I -B tools/verify_offline.py core` 实跑发现并执行 **739 项唯一测试全部通过（29.797s，0 失败 / 0 错误 / 0 跳过）**（原 737 项 + 新增 2 项：`test_public_verification_boundary_and_no_dead_helpers` 与 `test_f008_compact_version_cache_auto_invalidation_and_public_clear`，涵盖 CE01–CE16、CE-D01–CE-D14 及 S05/S10b 反例）；`python -I -B tools/verify_offline.py links` 检查 84 份文档共 1,644 个本地链接，**0 问题（PASS）**。
+- **历史 36 组只读复算**：`evidence/course_ch04/strategy_history_36/runs` 下 **36 次运行 / 108 个工件** 全部 `VERIFIED` 且 `CONSISTENT`，复算前后逐文件 SHA-256 100% 一致（`zero_mutation=True`）；过程规则 108 项评价为 **24 PASS / 0 FAIL / 84 INSUFFICIENT_EVIDENCE**；六情境 216 项评价为 **12 PASS / 0 FAIL / 204 INSUFFICIENT_EVIDENCE / 0 NOT_APPLICABLE**（合计 324 项评价，与基线完全一致）。
+- **本机验证环境边界（如实披露）**：本机当前 Anaconda 环境缺少 `httpx`（仓库 `web/` 下未建 `.venv`）且未安装 `node`，因此 `verify_offline.py web`（报 `ModuleNotFoundError: No module named 'httpx'`）与 `verify_offline.py browser` 本轮在当前终端**未完成执行**；本轮未修改 `web/` 下任何文件，Web Python 32 项与浏览器回归留待具备 `httpx` + Node + Chrome 的 B 线 / CI 环境复验。
+
+### 18.5 IR-09E-A-R1 执行版本缓存真实性回归专项补修
+
+2026-12-18 B 线最终独立复验（IR-09E-B）在全量联合回归通过（含 F-023 16 格 ACL 真值表与 6/6 受控变异检出）的同时，通过独立反例脚本 `ir09e_f008_cache_counterexample.py`（5,061 字节，SHA-256 `B479DC975ADB5606DC75689661947D0E24521769F5B2BCF1BD05AB1D36E00749`）捕获 IR-09E-A 新增 `_COMPACT_META_CACHE` 局部 `stat()` 指纹导致的两项 F-008 真实性回归：
+- **整改前复现（2/2 失败）**：在 `src/p3_core/execution_binding.py`（30,734 字节，SHA-256 `02574891A92CD4566E4AB7AE4D6263FCC8F248AAC6142D0BCBFD85F5867B45DD`）上直接运行 B 线反例，`CE-CACHE-01`（修改 `src/p3_core/` 外被跟踪文件 `web/local_app.py`）与 `CE-CACHE-02`（新增未跟踪文件）均触发 `AssertionError: False is not True`（`report.json`/`manifest.json` 复用上一轮陈旧的 `git_dirty=False / BOUND_CLEAN_HEAD`，与 `execution_binding.json` 的 `git_dirty=True / BOUND_DIRTY_WORKTREE` 产生 S10b 语义矛盾）。
+- **最小修复**：删除 `src/p3_core/execution_binding.py` 中 `capture_compact_execution_version()` 的跨运行缓存及 `_safe_stat_sig()` / `_compact_cache_fingerprint()`，改为每次新运行均实时调用 `collect_git_metadata(root)` 与 `collect_source_manifest(root)`；保留空 `_COMPACT_META_CACHE` 字典与无副作用 `clear_compact_execution_version_cache()` 以维持既有调用方兼容。单次运行内仍由 `SimulationRun.start()` 采集一次并复用至 `report.json` 与 `manifest.json`，运行结束由 `run_scenario()` 实时采集 `execution_binding.json`；若运行期间工作区发生变更，三文件语义差异将被 `verify_execution_binding()` 如实检出而不静默伪造完整绑定。
+- **回归与实跑验证**：`tests/test_ir09d_experiments_and_binding.py` 新增 2 项独立回归测试覆盖 10 类工作区状态迁移与三文件一致性（核心唯一发现增至 **740/740 PASS**，29.371s；`verify_offline.py links` 1,644/0 PASS；历史 36 组 / 108 工件 / 324 评价 `zero_mutation=True`）；真实临时 Git 仓库端到端 6 阶段实跑（干净 → 外部跟踪文件修改 → 恢复干净 → 新增未跟踪文件 → 暂存区变更 → 分支与 HEAD 切换）全部通过且 `verify_execution_binding()` 零异常。F-008 本轮补修维持等待 B 线独立复验与负责人复核。
+
+**READY_FOR_FINAL_CROSS_REVIEW · IR-09E-A 与 IR-09E-A-R1 补修、回归验证与文档登记已完成，未执行 Git 提交或推送，等待 B 线最终交叉复验与负责人审核。**
+
+## 19. IR-09E-C 最终工程整改集成与提交准备
+
+2026-12-18 负责人批准进入 IR-09E-C 正式集成。本轮为 IR-09 系列工程整改的最后一次正式集成，由单一执行者操作正式仓库 `D:\project\-P3-Security-Testing-Agent`（分支 `main`，基线 HEAD `6bef483e83ff23b01809fab4b2925927d4c5e6a8`，暂存区为空），未执行 `git add` / `git commit` / `git push`，未修改 Git remote，未新增备份目录至正式仓库。
+
+### 19.1 仓库外恢复备份与双线散列核验
+
+- **仓库外备份**：`C:\Users\20573\.gemini\backups\IR-09E-C_20261218_231543`（含集成前 7 项工作区变更文件及 `backup_manifest.json`，记录 `target_oracle_existed_before=false`）。
+- **A 线 5 项冻结技术文件（逐项字节数与 SHA-256 全部 `MATCH=True`）**：
+  - `src/p3_core/execution_binding.py`：`29224` 字节，`8C6411ED8570649D2B310CDFAC8DC252D7EE81E8F9D9FD025B0081B30A91E057`
+  - `tests/test_ir09d_experiments_and_binding.py`：`49289` 字节，`BC57A6063147D5390EF8BA24A2C30BE3E5B4BA5A65D75FA4929347229548E609`
+  - `src/p3_core/evidence_verification.py`：`74807` 字节，`2F59CE9E9D7DFF344C9402892BF782CEE3ECFF1677A11642F50E07898DDC0909`
+  - `src/p3_core/offline_summary.py`：`7694` 字节，`7AF0BA093A6CDB5EA94F8083798297D1FF88CF0BB63F29D377DBBF77B66D27BB`
+  - `tests/test_offline_summary.py`：`12889` 字节，`878E4D4080D09677885C55C39EBE8CC66F65B5423EF6F44C209468344FACED99`
+- **B 线单项迁入文件**：`tests/test_ir09e_v2_independent_oracle.py`（`17718` 字节，SHA-256 `E10A506B5782D4958FB000FB09D7AACA19ACE1118DE031C9E4CD640A6FF69796`，迁入前后散列完全一致；保留 16 格人工独立真值表与 6 项独立测试，未修改 V2 生产源码）。外部反例脚本 `ir09e_f008_cache_counterexample.py`（`5061` 字节，`B479DC975ADB5606DC75689661947D0E24521769F5B2BCF1BD05AB1D36E00749`）继续保留在独立工作区外部复验材料中，不误报为已进入正式 CI。
+
+### 19.2 正式仓库全量联合回归与 F-008 起止版本补验
+
+使用完整宿主机环境执行 `D:\project\P3-Agent-Demo\.venv\Scripts\python.exe -I -B tools/verify_offline.py all`（`VERIFY_ALL_EXIT=0`）：
+- **core**：`746/746` PASS（唯一发现 746，耗时 `31.180s`，含新迁入 `test_ir09e_v2_independent_oracle` 6/6）。
+- **web**：`32/32` PASS（耗时 `12.242s`）。
+- **links**：`1644` 本地链接 / `84` 文档，`Issues: 0`，PASS（文档落盘后将再复跑一次确认）。
+- **browser**：全部既有入口通过（含 Chrome `159.0.8154.59`、`T05` JSON/HTML、`T06` 配对下载、`T08` 返回重开、Uvicorn 启动与关闭、SQLite 持久化与重启、材料变更失效及 `offline.cjs` 20/20）。
+- **F-008 起止版本变化受控专项验证**：使用受控替身 `collect_git_metadata` 使运行开始取得 `BOUND_CLEAN_HEAD`、运行结束取得 `BOUND_DIRTY_WORKTREE`（`git_calls=2`）。实测 `report.json` 与 `manifest.json` 保持同一启动时版本身份（`BOUND_CLEAN_HEAD`），`execution_binding.json` 记录结束时脏树状态（`BOUND_DIRTY_WORKTREE`），`verify_execution_binding(bnd, run_dir=run_dir)` 保守返回 `status=MISMATCH`、`binding_status=NOT_FULLY_BOUND`、`verification_scope=FAILED` 及 4 项 `ARTIFACT_SEMANTIC_MISMATCH`（`report.json`/`manifest.json` 的 `git_dirty` 与 `binding_status`）加 `MISSING_GIT_VERIFICATION_CONTEXT`。说明：此项为受控替身验证，不宣称未经验证的真实并发安全能力。
+
+### 19.3 历史 36 组运行完整只读复算
+
+对正确历史路径 `evidence/course_ch04/strategy_history_36/runs/` 执行完整只读复算与逐文件 SHA-256 前后核对：
+- 规模：`36` 组运行、`108` 份历史原件、`has_execution_binding_json=false`、`zero_mutation=true`、`verified_consistent=36`。
+- 过程评价 `108` 项：`24 PASS` / `0 FAIL` / `84 INSUFFICIENT_EVIDENCE`。
+- 业务评价 `216` 项：`12 PASS` / `0 FAIL` / `204 INSUFFICIENT_EVIDENCE` / `0 NOT_APPLICABLE`。
+- 合计：`324` 项评价精确吻合基线，历史原件零修改、零补写、未提升为完整绑定。
+
+### 19.4 缺陷最终统计与边界
+
+`docs/independent_review/findings_register.csv` 维持 **30 项缺陷 / 58 列** 结构不变：
+- **工程关闭 28 项**（本轮正式闭环：`IR-F-014` 依据 Commit `6bef483e83ff23b01809fab4b2925927d4c5e6a8` / Workflow `P3 offline verification` / Run `50241044072` 的 `core/web/browser` 全 `success` 远端证据，IR-09E 新提交推送后仍需核验新一轮 CI；`IR-F-023` 在 V2 当前受限使用范围内关闭，保留 `reference_expectation()` 同源共模风险，V2 非正式主线，未来提升须重评；`IR-F-008` 维持工程关闭并完整留存跨运行缓存回归、反例复现及转绿证据）。
+- **开放 2 项**：`IR-F-019`（LLM 增益 `NOT_VERIFIED`）与 `IR-F-021`（真实使用必要性 `NOT_VERIFIED`）。
+- **签署状态**：全部 30 项负责人签署均保持 `待负责人复核`。工程关闭不等同于教师正式验收通过。
+
+**READY_FOR_IR09E_COMMIT · 全部 IR-09E-C 集成、回归、复算与文档更新已完成，未执行 Git 提交或推送，等待负责人审核与本地提交。**

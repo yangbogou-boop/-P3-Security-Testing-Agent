@@ -724,6 +724,155 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         self.assertEqual(res_hist_no_ctx["binding_status"], "NOT_FULLY_BOUND")
         self.assertIn("MISSING_OR_INVALID_HISTORICAL_GIT_CONTEXT", res_hist_no_ctx["issues"])
 
+    def test_f008_no_cross_run_git_state_caching_across_worktree_transitions(self):
+        """Covers IR-09E-A-R1 scenarios 1-8 & 10: live Git state is never stale across runs."""
+        import p3_core.execution_binding as eb
+
+        sha_v1 = "6666666666666666666666666666666666666666"
+        sha_v2 = "7777777777777777777777777777777777777777"
+        repo = self.root / "repo_no_stale_cache"
+        (repo / "src" / "p3_core").mkdir(parents=True)
+        (repo / "src" / "p3_core" / "mod.py").write_text("X = 1\n", encoding="utf-8")
+        (repo / "web").mkdir(parents=True)
+        (repo / "web" / "local_app.py").write_text("APP = 1\n", encoding="utf-8")
+        (repo / ".git" / "refs" / "heads").mkdir(parents=True)
+        (repo / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        (repo / ".git" / "refs" / "heads" / "main").write_text(sha_v1 + "\n", encoding="utf-8")
+        cfg = {"contract_version": "p3-http-v1"}
+
+        calls = {"status": 0}
+        state = {"sha": sha_v1, "branch": "main", "status": "", "fail_git": False}
+
+        def _fake_git(repo_root, args):
+            if state["fail_git"]:
+                return None, "GIT_UNAVAILABLE:RuntimeError"
+            if args[:2] == ["rev-parse", "HEAD"]:
+                return state["sha"] + "\n", None
+            if args[:2] == ["branch", "--show-current"]:
+                return state["branch"] + "\n", None
+            if args[:1] == ["status"]:
+                calls["status"] += 1
+                return state["status"], None
+            return None, "UNSUPPORTED"
+
+        with patch.object(eb, "_default_repo_root", return_value=repo), \
+             patch.object(eb, "_run_git", side_effect=_fake_git):
+            # 1) Initial clean run
+            ev_clean1 = capture_compact_execution_version(config=cfg, run_id="run_t1")
+            self.assertIs(ev_clean1["git_dirty"], False)
+            self.assertEqual(ev_clean1["binding_status"], "BOUND_CLEAN_HEAD")
+            self.assertEqual(ev_clean1["git_commit"], sha_v1)
+            self.assertEqual(ev_clean1["git_branch"], "main")
+
+            # 2) Tracked file outside src/p3_core modified (CE-CACHE-01) without any manual cache clear
+            (repo / "web" / "local_app.py").write_text("APP = 2\n", encoding="utf-8")
+            state["status"] = " M web/local_app.py\n"
+            ev_ext = capture_compact_execution_version(config=cfg, run_id="run_t2")
+            self.assertIs(ev_ext["git_dirty"], True)
+            self.assertEqual(ev_ext["binding_status"], "BOUND_DIRTY_WORKTREE")
+
+            # 3) Untracked file added (CE-CACHE-02)
+            state["status"] = ""
+            ev_clean_mid = capture_compact_execution_version(config=cfg, run_id="run_t2b")
+            self.assertIs(ev_clean_mid["git_dirty"], False)
+            (repo / "untracked_note.txt").write_text("new\n", encoding="utf-8")
+            state["status"] = "?? untracked_note.txt\n"
+            ev_untracked = capture_compact_execution_version(config=cfg, run_id="run_t3")
+            self.assertIs(ev_untracked["git_dirty"], True)
+            self.assertEqual(ev_untracked["binding_status"], "BOUND_DIRTY_WORKTREE")
+
+            # 4) Staging area change
+            state["status"] = "A  staged_file.txt\n"
+            ev_staged = capture_compact_execution_version(config=cfg, run_id="run_t4")
+            self.assertIs(ev_staged["git_dirty"], True)
+            self.assertEqual(ev_staged["binding_status"], "BOUND_DIRTY_WORKTREE")
+
+            # 5) HEAD and branch change
+            state["sha"] = sha_v2
+            state["branch"] = "release-r1"
+            state["status"] = ""
+            ev_head = capture_compact_execution_version(config=cfg, run_id="run_t5")
+            self.assertEqual(ev_head["git_commit"], sha_v2)
+            self.assertEqual(ev_head["git_branch"], "release-r1")
+            self.assertIs(ev_head["git_dirty"], False)
+            self.assertEqual(ev_head["binding_status"], "BOUND_CLEAN_HEAD")
+
+            # 6) Dirty -> restored to clean
+            state["status"] = " M README.md\n"
+            ev_dirty_again = capture_compact_execution_version(config=cfg, run_id="run_t6a")
+            self.assertEqual(ev_dirty_again["binding_status"], "BOUND_DIRTY_WORKTREE")
+            state["status"] = ""
+            ev_restored = capture_compact_execution_version(config=cfg, run_id="run_t6b")
+            self.assertIs(ev_restored["git_dirty"], False)
+            self.assertEqual(ev_restored["binding_status"], "BOUND_CLEAN_HEAD")
+
+            # Every call queried live Git status (never served stale cached git_dirty)
+            self.assertEqual(calls["status"], 8)
+
+            # 10) Git identity unavailable -> conservative downgrade to NOT_FULLY_BOUND
+            state["fail_git"] = True
+            ev_unavail = capture_compact_execution_version(config=cfg, run_id="run_t10")
+            self.assertIsNone(ev_unavail["git_dirty"])
+            self.assertEqual(ev_unavail["binding_status"], "NOT_FULLY_BOUND")
+
+        # 7) No Git metadata (non-git directory) -> NOT_FULLY_BOUND
+        non_git = self.root / "repo_no_git_meta"
+        (non_git / "src" / "p3_core").mkdir(parents=True)
+        (non_git / "src" / "p3_core" / "mod.py").write_text("X = 1\n", encoding="utf-8")
+        ev_nogit = capture_compact_execution_version(repo_root=non_git, config=cfg, run_id="run_t7")
+        self.assertIsNone(ev_nogit["git_commit"])
+        self.assertIsNone(ev_nogit["git_dirty"])
+        self.assertEqual(ev_nogit["binding_status"], "NOT_FULLY_BOUND")
+
+        # Backward-compatible no-op cache clear helper remains callable
+        eb.clear_compact_execution_version_cache()
+        self.assertEqual(eb._COMPACT_META_CACHE, {})
+
+    def test_f008_run_scenario_three_way_consistency_across_clean_and_dirty_runs(self):
+        """Covers IR-09E-A-R1 scenarios 8 & 9: same-process run_scenario emits consistent 3-way bindings."""
+        import p3_core.execution_binding as eb
+
+        sha = "8888888888888888888888888888888888888888"
+        state = {"status": ""}
+        fake_git = lambda repo_root, args: (
+            (sha + "\n", None) if args[:2] == ["rev-parse", "HEAD"]
+            else ("main\n", None) if args[:2] == ["branch", "--show-current"]
+            else (state["status"], None) if args[:1] == ["status"]
+            else (None, "UNSUPPORTED")
+        )
+        with patch.object(eb, "_run_git", side_effect=fake_git):
+            # Run 1: clean worktree
+            out1 = self.root / "r1_clean"
+            res1 = run_scenario(mode="good", strategy="fixed", output=out1)
+            dir1 = out1 / res1["report"]["run_id"]
+            rep1 = json.loads((dir1 / "report.json").read_text(encoding="utf-8"))
+            man1 = json.loads((dir1 / "manifest.json").read_text(encoding="utf-8"))
+            bnd1 = json.loads((dir1 / BINDING_FILENAME).read_text(encoding="utf-8"))
+            self.assertEqual(rep1["execution_version"]["binding_status"], "BOUND_CLEAN_HEAD")
+            self.assertEqual(man1["execution_version"]["binding_status"], "BOUND_CLEAN_HEAD")
+            self.assertEqual(bnd1["binding_status"], "BOUND_CLEAN_HEAD")
+            v1 = verify_execution_binding(bnd1, repo_root=REPO_ROOT, run_dir=dir1)
+            self.assertEqual(v1["status"], "VALID_CLEAN_HEAD")
+            self.assertEqual(v1["issues"], [])
+
+            # Run 2 in SAME process: worktree becomes dirty (external file edit / untracked file)
+            state["status"] = " M web/local_app.py\n?? temp_untracked.txt\n"
+            out2 = self.root / "r2_dirty"
+            res2 = run_scenario(mode="good", strategy="fixed", output=out2)
+            dir2 = out2 / res2["report"]["run_id"]
+            rep2 = json.loads((dir2 / "report.json").read_text(encoding="utf-8"))
+            man2 = json.loads((dir2 / "manifest.json").read_text(encoding="utf-8"))
+            bnd2 = json.loads((dir2 / BINDING_FILENAME).read_text(encoding="utf-8"))
+            self.assertIs(rep2["execution_version"]["git_dirty"], True)
+            self.assertIs(man2["execution_version"]["git_dirty"], True)
+            self.assertIs(bnd2["git_dirty"], True)
+            self.assertEqual(rep2["execution_version"]["binding_status"], "BOUND_DIRTY_WORKTREE")
+            self.assertEqual(man2["execution_version"]["binding_status"], "BOUND_DIRTY_WORKTREE")
+            self.assertEqual(bnd2["binding_status"], "BOUND_DIRTY_WORKTREE")
+            v2 = verify_execution_binding(bnd2, repo_root=REPO_ROOT, run_dir=dir2)
+            self.assertEqual(v2["status"], "VALID_DIRTY_WORKTREE")
+            self.assertEqual(v2["issues"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

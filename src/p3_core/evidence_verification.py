@@ -1655,3 +1655,17 @@ def verify_run_evidence(
     """
     verified, _ = _verify_internal(directory=directory, artifacts=artifacts)
     return verified
+
+
+def verify_run_evidence_with_report(
+    directory: Optional[Union[str, Path]] = None,
+    *,
+    artifacts: Optional[Mapping[str, bytes]] = None,
+):
+    """Verify an offline P3 evidence bundle and return ``(verified, verified_report)``.
+
+    ``verified_report`` is the parsed ``report.json`` dictionary ONLY when
+    ``verified['integrity'] == 'VERIFIED'`` and
+    ``verified['consistency'] == 'CONSISTENT'``; otherwise it is ``None``.
+    """
+    return _verify_internal(directory=directory, artifacts=artifacts)

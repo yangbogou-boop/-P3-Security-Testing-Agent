@@ -1,9 +1,8 @@
 ﻿"""Read-only presentation of local offline evidence; no execution authority."""
 import json
 from pathlib import Path
-from .evaluator import local_directory, read_snapshot, strict_json
-from .evidence_verification import _verify_internal
-from .http.audit import verify_run
+from .evaluator import local_directory
+from .evidence_verification import verify_run_evidence_with_report
 
 REVIEWED_MODE = 'reviewed-offline-simulation'
 REVIEWED_MARKERS = ('reviewed_counts', 'resource_fingerprint', 'evidence_complete',
@@ -12,19 +11,6 @@ REVIEWED_MARKERS = ('reviewed_counts', 'resource_fingerprint', 'evidence_complet
 TRUSTED_DISPLAY_STATUSES = frozenset((
     'COMPLETE', 'SAFETY_STOP', 'NO_VALID_TESTS', 'V2_EVIDENCE_CONSISTENT',
 ))
-
-
-def _looks_reviewed(report, manifest, rows, events):
-    """Classify V2 evidence by structure, never by a single mutable field."""
-    if report.get('mode') == REVIEWED_MODE:
-        return True
-    if any(name in report for name in REVIEWED_MARKERS):
-        return True
-    if 'reviewed_scope_sha256' in manifest or 'evidence_version' in manifest:
-        return True
-    if any(str(event.get('kind', '')).startswith('reviewed_') for event in events):
-        return True
-    return any(isinstance(row, dict) and 'dispatch_seq' in row for row in rows)
 
 
 def output_directory(value):
@@ -55,7 +41,7 @@ def summarize(directory):
                approval_verified=False, source_authenticated=False,
                human_signoff='pending')
     try:
-        verified, verified_report = _verify_internal(directory=directory)
+        verified, verified_report = verify_run_evidence_with_report(directory=directory)
         out['verification_id'] = verified['verification_id']
         out['consistency'] = verified['consistency']
         out['findings'] = list(verified['findings'])
