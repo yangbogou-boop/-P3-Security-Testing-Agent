@@ -392,6 +392,56 @@ class Integration(Scenario):
         p["derived_display"]["evaluation_attached"] = False
         self.assertIn("当前证据未形成总体安全结论。", self.save()["limitations"])
 
+    def test_registered_rule_version_and_origin(self):
+        # Build the uploaded material with the published evaluator, and check
+        # the claim against a fixed business expectation independent of Web.
+        from p3_core.evaluator import evaluate_all
+        other = min((WEB.parent/"evidence/course_ch04/strategy_history_36/runs").glob("run_*"))
+        blobs = {n:(other/n).read_bytes() for n in ("report.json","events.jsonl","manifest.json")}
+        uploads = [dict(kind="run_"+n.split(".")[0],name=n,data=base64.b64encode(b).decode())
+                   for n,b in blobs.items()]
+        bundle = evaluate_all(other)
+        budget = bundle["rule_results"][1]
+        self.assertEqual((budget["rule_id"],budget["status"]),("P3-EVAL-BUDGET-001","PASS"))
+        for label, claim in [
+            ("valid",budget), ("unsupported",dict(budget,evaluator_version="99.9")),
+            ("empty",dict(budget,checked_artifacts=[])),
+            ("duplicate",dict(budget,checked_artifacts=budget["checked_artifacts"][:1]*3)),
+            ("approval",dict(budget,approval_verified=True)),
+            ("verdict",dict(bundle,overall_verdict="PASS")),
+        ]:
+            with self.subTest(label=label):
+                data = base64.b64encode(json.dumps(claim).encode()).decode()
+                attachment = dict(kind="evaluation",name="evaluation.json",data=data)
+                self.register(files=files(MATERIAL)+uploads+[attachment],run_id=other.name)
+                raw = json.loads(blobs["report.json"])
+                events = list(map(json.loads,blobs["events.jsonl"].splitlines()))
+                p = self.body["packet"]
+                p["recorded_facts"] = {k:raw[k] for k in
+                    ("run_id","mode","strategy_id","state","audit_gap","counts")}
+                p["recorded_facts"].update(event_count=len(events),decisions=[
+                    dict(decision=e["decision"],reason=e["reason"],event_sequence=e["sequence"])
+                    for e in events if e["kind"]=="authorization"])
+                p["source"].update(record_type="LOCAL_IMPORT",artifacts=[
+                    dict(artifact=n,bytes=len(b),sha256=digest(b)) for n,b in blobs.items()])
+                p["recorded_rule_evaluation"] = None
+                p["derived_display"]["evaluation_attached"] = False
+                self.body["evidence_index"] = []
+                if label=="valid":
+                    self.save()
+                else:
+                    self.post("prepare",self.body,422)
+                self.restart()
+                view = self.client.get(self.path+"?verify=true").json()
+                if label=="valid":
+                    rule, = view["recorded_rule_evaluation"]["rules"]
+                    self.assertEqual((rule["rule_id"],rule["status"]),("P3-EVAL-BUDGET-001","PASS"))
+                    self.assertTrue(view["analyses"][0]["verified_binding"])
+                else:
+                    self.assertIsNone(view["recorded_rule_evaluation"])
+                    self.assertEqual(view["analyses"],[])
+                self.assertIsNone(view["overall_verdict"])
+
     def test_adapter_single_source(self):
         page = (WEB/"index.html").read_text("utf8")
         adapter = (WEB/"analysis-adapter.js").read_text("utf8").strip()

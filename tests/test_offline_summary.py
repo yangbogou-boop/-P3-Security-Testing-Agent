@@ -38,10 +38,21 @@ class OfflineSummaryTests(unittest.TestCase):
                     self.assertIn('FAIL', [r['simulated_conclusion'] for r in summary['report']['checks']])
 
     def test_safety_stops_and_insufficient(self):
-        for fault in ('malformed', 'truncated', 'timeout', 'audit', 'empty'):
+        reasons = {'malformed': 'RESPONSE_ERROR', 'truncated': 'RESPONSE_ERROR',
+                   'timeout': 'TIMEOUT', 'empty': 'RESPONSE_ERROR', 'audit': 'AUDIT_ERROR'}
+        for fault, reason in reasons.items():
             with self.subTest(fault=fault):
-                path, _ = self.run_case(fault=fault)
-                self.assertIn(summarize(path)['status'], ('SAFETY_STOP', 'INSUFFICIENT_EVIDENCE', 'NO_VALID_TESTS'))
+                path, original = self.run_case(fault=fault)
+                summary = summarize(path)
+                self.assertEqual(original['report']['reason'], reason)
+                if fault == 'audit':
+                    self.assertEqual(summary['status'], 'INSUFFICIENT_EVIDENCE')
+                    self.assertIsNone(summary['report'])
+                    self.assertIn('AUDIT_GAP_RECORDED', [item['code'] for item in summary['findings']])
+                else:
+                    self.assertEqual(summary['status'], 'SAFETY_STOP')
+                    self.assertEqual(summary['report']['state'], 'STOPPED')
+                    self.assertEqual(summary['report']['reason'], reason)
 
     def test_missing_tampered_and_appended(self):
         for name in ('report.json', 'manifest.json', 'events.jsonl'):
@@ -81,7 +92,10 @@ class OfflineSummaryTests(unittest.TestCase):
         run.settle()
         report = run.finalize()
         no_valid_dir = self.root / report['run_id']
-        self.assertEqual(summarize(no_valid_dir)['status'], 'NO_VALID_TESTS')
+        summary = summarize(no_valid_dir)
+        self.assertEqual(summary['status'], 'NO_VALID_TESTS')
+        self.assertEqual(summary['report']['state'], 'COMPLETED')
+        self.assertEqual([c['authorization'] for c in summary['report']['checks']], ['DENY'])
         self.assertIn('unknown', render(dict(status='INSUFFICIENT_EVIDENCE', report=None,
                       evidence_directory=str(no_valid_dir), provenance='unknown', integrity='unknown')))
 
@@ -111,8 +125,20 @@ class OfflineSummaryTests(unittest.TestCase):
         path,_=self.run_case()
         (path/'report.json').write_bytes(b' ' * 1048577)
         self.assertEqual(summarize(path)['status'],'INSUFFICIENT_EVIDENCE')
-        text=render(dict(status='INSUFFICIENT_EVIDENCE',report=None,evidence_directory='x\\n\\u001b',provenance='unknown',integrity='unknown'))
-        self.assertIn('COMPLETE: completed offline record',text)
+        for directory, expected in [
+            ('x\n\x1b[31mStatus: COMPLETE', r'Evidence directory: "x\n\u001b[31mStatus: COMPLETE"'),
+            ('\u76ee\u5f55/\u8bc1\u636e', r'Evidence directory: "\u76ee\u5f55/\u8bc1\u636e"'),
+            (r'x\n\u001b', r'Evidence directory: "x\\n\\u001b"'),
+        ]:
+            with self.subTest(directory=directory):
+                text = render(dict(status='INSUFFICIENT_EVIDENCE', report=None,
+                                   evidence_directory=directory, provenance='unknown', integrity='unknown'))
+                lines = text.splitlines()
+                self.assertEqual(lines[2], expected)
+                self.assertEqual(len(lines), 16)
+                self.assertNotIn('\x1b', text)
+                self.assertEqual([s for s in lines if s.startswith('Status:')], ['Status: INSUFFICIENT_EVIDENCE'])
+                self.assertIn('COMPLETE: completed offline record', text)
 
     def test_read_command_never_runs_product(self):
         path,_=self.run_case()

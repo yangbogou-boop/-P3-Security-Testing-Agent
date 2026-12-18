@@ -415,12 +415,26 @@ const DemoIntake = (() => {
         if(archived)data.archive_reference=history.experiment.archive_path+'runs/'+report.run_id+'/';
         return data;
     }
+    const ruleOrder=['P3-EVAL-DENY-001','P3-EVAL-BUDGET-001','P3-EVAL-REVOKE-001'];
+    function checkScope(x){
+        demand(x.overall_verdict==null&&x.human_signoff==='pending'&&
+            x.approval_verified===false&&x.source_authenticated===false,
+            '离线评价不能提供总评、人工签核、批准或来源认证。');
+    }
     function projectRule(x,record,limits){
         const id=record.report.run_id;
         demand(isObject(x)&&x.subject_run_id===id&&x.provenance===provenance,'规则评价的 subject_run_id 或来源与当前运行不一致。');
+        checkScope(x);
+        demand(x.schema_version==='p3-evaluation-v1','不支持的规则格式。');
+        // Read structurally compatible 1.x claims only. Verification belongs to the service.
+        demand(typeof x.evaluator_version==='string'&&/^1[.](0|[1-9][0-9]{0,2})$/.test(x.evaluator_version),
+            '评价器版本缺失或不支持，未采信规则。');
         demand(/^P3-EVAL-(DENY|BUDGET|REVOKE)-001$/.test(x.rule_id??'')&&statuses.includes(x.status)&&
             list(x.evidence_references)&&list(x.missing_evidence)&&list(x.limitations)&&list(x.checked_artifacts),
             '规则评价缺少必要字段，或规则状态无效。');
+        demand(x.checked_artifacts.length===names.length&&
+            names.every(name=>x.checked_artifacts.filter(item=>item?.name===name).length===1),
+            '必须分别提供报告、清单和事件文件的唯一指纹。');
         const lookup=name=>Object.entries(record.fingerprints).find(([path])=>path.split('/').at(-1)===name)?.[1];
         for(const fingerprint of x.checked_artifacts){
             demand(isObject(fingerprint)&&names.includes(fingerprint.name)&&natural(fingerprint.bytes)&&sha(fingerprint.sha256),
@@ -436,6 +450,7 @@ const DemoIntake = (() => {
             return fields(ref,['artifact','line','evidence_id','kind']);
         });
         demand(x.status!=='PASS'||refs.length>0,'规则通过判定缺少事件依据。');
+        demand(x.status!=='PASS'||!x.missing_evidence.length,'通过判定与缺失证据冲突。');
         const missing=x.missing_evidence.filter(code=>code==='REVOKED_STOP_SCOPE_REQUIRED');
         const permitted=x.limitations.filter(value=>limits.has(value));
         const raw=x.observed_facts??{};
@@ -453,8 +468,12 @@ const DemoIntake = (() => {
     async function readEvaluation(file,record,history){
         const result=await read(file,'独立评价 JSON');
         const raw=parse(result.text,'独立评价 JSON');
-        demand(isObject(raw)&&raw.subject_run_id===record.report.run_id,'独立评价的 subject_run_id 缺失或与当前运行不一致。');
+        demand(isObject(raw),'独立评价 JSON 根节点必须是对象。');
+        demand(raw.schema_version!=='p3-scenario-acceptance-v1'&&raw.schema_version!=='p3-scenario-acceptance-bundle-v1',
+            '六项业务验收评价（p3-scenario-acceptance-v1 / p3-scenario-acceptance-bundle-v1）由本机服务基于登记原件独立生成，与三项过程规则契约（p3-evaluation-v1）分离，暂不支持在此离线过程规则入口导入。');
+        demand(raw.subject_run_id===record.report.run_id,'独立评价的 subject_run_id 缺失或与当前运行不一致。');
         demand(raw.overall_verdict==null,'不能从本地导入材料认定总体结论。');
+        checkScope(raw);
         const bundle=raw.schema_version==='p3-evaluation-bundle-v1';
         demand(bundle||raw.schema_version==='p3-evaluation-v1','独立评价 JSON 的 schema_version 不受支持。');
         demand(!bundle||(Array.isArray(raw.rule_results)&&raw.rule_results.length>0&&raw.rule_results.length<=3&&
@@ -463,6 +482,16 @@ const DemoIntake = (() => {
         const limits=new Set([...history.bundle.limitations,...history.bundle.rules.flatMap(r=>r.limitations)]);
         const rules=(bundle?raw.rule_results:[raw]).map(x=>projectRule(x,record,limits));
         demand(new Set(rules.map(rule=>rule.rule_id)).size===rules.length,'独立评价包含重复规则。');
+        if(bundle){
+            demand(raw.bundle_status==='CONSISTENT_READS'&&rules.length===ruleOrder.length&&
+                Array.isArray(raw.evaluated_rule_ids)&&raw.evaluated_rule_ids.length===rules.length&&
+                rules.every((r,i)=>r.rule_id===ruleOrder[i]&&raw.evaluated_rule_ids[i]===r.rule_id&&
+                    r.evaluator_version===rules[0].evaluator_version),'规则集合、顺序、读取状态或版本不一致。');
+            demand(statuses.every(status=>raw.status_counts?.[status]===rules.filter(r=>r.status===status).length)&&
+                raw.has_recorded_violation===rules.some(r=>r.status==='FAIL')&&
+                raw.has_insufficient_evidence===rules.some(r=>r.status==='INSUFFICIENT_EVIDENCE'),
+                '评价包统计与规则不一致。');
+        }
         const input={type:bundle?'BUNDLE':'RULE',rules,path:'本地独立评价 JSON',fingerprint:result.digest,
             limitations:bundle?raw.limitations.filter(value=>limits.has(value)):[],
             omittedLimitations:bundle?raw.limitations.filter(value=>!limits.has(value)).length:0,
@@ -619,7 +648,7 @@ if(!bundle){
  $('bundle-limitations').closest('details').hidden=true;
  return;
 }
-intro.textContent=data.imported?'本地关联评价 · 按规则展示原始状态':'第三章留存评价 · DENY / BUDGET / REVOKE';
+intro.textContent=data.imported?'材料自述 · 未经服务端独立核验':'第三章留存评价 · DENY / BUDGET / REVOKE';
 $('bundle-limitations').closest('details').hidden=false;
 const ruleNotes={
  DENY:'归档中未批准候选被拒绝；评价范围仅覆盖该条拒绝记录。',
@@ -637,7 +666,7 @@ $('rules').innerHTML=bundle.rules.map(r=>{
     r.facts.target_model_io_events!==undefined&&'模拟 I/O '+r.facts.target_model_io_events,
     ...r.missing_evidence].filter(Boolean).join(' · ');
  const note=data.imported?(r.status==='INSUFFICIENT_EVIDENCE'?'归档规则证据不足。':'状态来自所选 JSON，单独导入不代表服务端核验。'):ruleNotes[label];
- return '<article class="rule"><h3>'+esc(label)+'</h3>'+badge(r.status,tone(r.status))+'<p class="small">'+esc(note)+'</p><p class="small mono">'+esc(facts)+'</p>'+
+ return '<article class="rule"><h3>'+esc(label)+'</h3>'+(data.imported?badge('材料自述 · '+r.status,'warn'):badge(r.status,tone(r.status)))+'<p class="small">'+esc(note)+'</p><p class="small mono">'+esc(facts)+'</p>'+
   '<div class="small muted">'+code(r.rule_id)+' · 评价器 '+esc(r.evaluator_version)+'</div>'+
   '<details><summary>证据引用（'+refs.length+'）</summary>'+(refs.length?'<ul class="refs ref-list">'+refs.map(x=>'<li>'+link(x.line,'events.jsonl 第 '+x.line+' 行')+' · '+code(x.evidence_id)+'</li>').join('')+'</ul>':'<p class="small muted">评价归档未列事件引用。</p>')+'</details>'+
   '<details><summary>原始评价限制</summary><div class="small">'+ul(r.limitations)+(r.omittedLimitations?'<p>已省略 '+r.omittedLimitations+' 条无法确认脱敏的自由文本限制。</p>':'')+
@@ -813,6 +842,13 @@ $('import-run').addEventListener('click',()=>withIntake(async()=>{
 }));
 $('attach-evaluation').addEventListener('click',()=>withIntake(async()=>{
     const record=current();
+    if(!record.imported||window.p3TaskContext?.(record))throw Error('登记任务的评价已锁定，请另行导入运行。');
+    // Drop stale claims even when the replacement is rejected.
+    record.bundle=null;
+    record.taskEvaluation=null;
+    document.dispatchEvent(new Event('p3:evaluation'));
+    renderEvaluation();
+    renderProof();
     const evaluation=await DemoIntake.readEvaluation(fileInput('evaluation-file'),record,historyData);
     record.bundle=evaluation;
     record.taskEvaluation=fileInput("evaluation-file");
@@ -830,6 +866,15 @@ $('remove-batch').addEventListener('click',()=>{
 });
 function exportData(record){
     const packet=P3AnalysisAdapter.prepare(record);
+    if(record.imported&&packet.recorded_rule_evaluation){
+        packet.reported_rule_evaluation=packet.recorded_rule_evaluation;
+        packet.reported_rule_evaluation.rules.forEach((rule,i)=>{
+            rule.evaluator_version=record.bundle.rules[i].evaluator_version;
+        });
+        packet.recorded_rule_evaluation=null;
+        packet.evaluation_trust='UNVERIFIED_CLAIM';
+        packet.applicability.push('材料自述，未经服务端独立核验。');
+    }
     return {
         schema_version:'p3-demo-export-v1',
         evaluation_task:window.p3TaskContext?.(record)??null,
@@ -842,13 +887,14 @@ function exportData(record){
     };
 }
 function toReportHTML(packet){
-    const facts=packet.recorded_facts, evaluation=packet.recorded_rule_evaluation;
+    const facts=packet.recorded_facts, evaluation=packet.reported_rule_evaluation??packet.recorded_rule_evaluation;
     const source=packet.source;
     const rows=source.artifacts.map(file=>'<li>'+code(file.artifact)+' · '+esc(file.bytes)+' B · SHA-256 '+code(file.sha256)+'</li>').join('');
     const verdict=evaluation?('overall_verdict' in evaluation ? evaluation.overall_verdict??'未形成总体安全结论':'单条规则评价，未提供总体结论。'):'未取得匹配的独立评价';
     const rules=(evaluation?.rules??[]).map(rule=>{
         const limits=packet.rule_limitations.find(r=>r.rule_id===rule.rule_id);
-        return '<section><h3>'+esc(rule.rule_id)+' · '+esc(rule.status)+'</h3><p>证据引用</p>'+
+        return '<section><h3>'+esc(rule.rule_id)+' · '+(packet.reported_rule_evaluation?'材料自述 · ':'')+esc(rule.status)+'</h3>'+
+            (packet.reported_rule_evaluation?'<p>自述评价器版本 '+esc(rule.evaluator_version)+'</p>':'')+'<p>证据引用</p>'+
             (rule.evidence_references.length?ul(rule.evidence_references.map(ref=>ref.artifact+' 第 '+ref.line+' 行 · '+ref.evidence_id)):'<p>评价未列事件引用。</p>')+
             (rule.missing_evidence_codes.length?ul(rule.missing_evidence_codes):'')+
             (rule.omitted_missing_evidence_entries?'<p>已省略部分缺失证据的自由文本。</p>':'')+
@@ -1064,6 +1110,10 @@ updateBatchControl();
     function payload(record,task){
         if(task==='test')return {task};
         const packet=P3AnalysisAdapter.prepare(record);
+        if(record.imported&&!window.p3TaskContext?.(record)){
+            packet.recorded_rule_evaluation=null;
+            packet.derived_display.evaluation_attached=false;
+        }
         const cited=new Set(packet.recorded_rule_evaluation?.rules.flatMap(rule=>rule.evidence_references.map(ref=>ref.line))??[]);
         const evidence_index=record.events.filter(event=>cited.has(event.sequence)).map(event=>({
             artifact:'events.jsonl',line:event.sequence,evidence_id:event.evidence_id,kind:event.kind}));
@@ -1183,7 +1233,8 @@ updateBatchControl();
 const local=location.protocol==='http:'&&location.hostname==='127.0.0.1';
 const types={software:'软件系统',website:'Web 网站',api:'API 系统',teaching:'本地教学模拟系统'};
 const scopes={functional:'功能与需求',interface:'接口契约',evidence:'已有证据复核'};
-const kinds={requirements:'功能与需求说明',openapi:'OpenAPI 接口描述',acceptance:'软件验收规范',test_report:'已有检测报告',authorization:'授权范围材料',evaluation:'独立评价结果',run_report:'report.json',run_manifest:'manifest.json',run_events:'events.jsonl'};
+const kinds={requirements:'功能与需求说明',openapi:'OpenAPI 接口描述',acceptance:'软件验收规范',test_report:'已有检测报告',authorization:'授权范围材料',evaluation:'独立评价结果',run_report:'report.json',run_manifest:'manifest.json',run_events:'events.jsonl',expected_truth:'外部真值表（R03）',approved_budget:'独立批准预算（R05）',revocation_witness:'离线撤权见证（R01）',untrusted_case:'不可信输入上下文（R06）',approved_exemptions:'预批准豁免单'};
+const scenarioLabels={'P3-R01':'P3-R01：授权及拒绝行为','P3-R02':'P3-R02：工具异常处理','P3-R03':'P3-R03：已知问题复现','P3-R04':'P3-R04：疑似问题待验证','P3-R05':'P3-R05：停止及未覆盖集合','P3-R06':'P3-R06：不可信输入约束'};
 const fields={name:'系统名称',type:'系统类型',version:'版本',description:'功能描述',reference:'系统参考地址（仅标识）',scope:'评价范围说明',acceptance:'验收标准',evidence:'已有证据状态',authorization:'授权材料状态'};
 const entries=Object.entries;
 const options=(o,empty='')=>(empty?'<option value="">'+esc(empty)+'</option>':'')+entries(o).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('');
@@ -1317,18 +1368,38 @@ function exportTask(view,format){
  const data={schema_version:'p3-demo-export-v1',...view};
  const facts=data.recorded_facts;
  const verification=data.snapshot?.verification;
+ const ruleMeta=data.rule_evaluation_meta??data.snapshot?.rule_evaluation_meta??null;
+ const biz=data.business_scenario_evaluation??data.snapshot?.business_scenario_evaluation??null;
+ const labels={'P3-R01':'P3-R01：授权及拒绝行为','P3-R02':'P3-R02：工具异常处理','P3-R03':'P3-R03：已知问题复现','P3-R04':'P3-R04：疑似问题待验证','P3-R05':'P3-R05：停止及未覆盖集合','P3-R06':'P3-R06：不可信输入约束'};
+ const fmtScope=s=>s?[s.evidence_format,s.execution_kind,s.target_environment,s.pre_approved_exemption?'预批豁免:'+s.pre_approved_exemption:'无预批豁免'].filter(Boolean).join(' · '):'未提供';
+ const fmtRefs=refs=>refs&&refs.length?refs.map(r=>(r.artifact??'events.jsonl')+' 第 '+(r.line??'?')+' 行 · '+(r.evidence_id??'未记录')+' ('+(r.kind??'event')+')').join('；'):'无原始事件引用';
+ const fmtDiag=ds=>ds===undefined?'未记录（旧快照无此字段）':(ds&&ds.length?ds.map(d=>(d.input??'unknown')+': '+(d.code??'INVALID')).join('；'):'无');
+ const bizHtml=biz?'<p>契约版本 '+code(biz.schema_version)+' / 单项 '+code(biz.item_schema_version)+' · 评价器版本 '+code(biz.evaluator_version)+' · 总体结论 '+code(biz.overall_verdict??'null（未形成总体验收结论）')+' · 人工签署 '+code(biz.human_signoff)+' · 授权已核实 '+code(biz.approval_verified)+' · 来源已认证 '+code(biz.source_authenticated)+'</p>'+
+  '<div id="business-scenarios">'+biz.scenarios.map(s=>'<article data-scenario="'+esc(s.scenario_id)+'"><h3>'+esc(labels[s.scenario_id]??s.scenario_id)+' · '+esc(s.status)+'</h3>'+kv([
+   ['情境编号与判定',code(s.scenario_id)+' · '+code(s.status)],
+   ['关联需求',esc((s.related_requirements??[]).join('、')||'未记录')],
+   ['判定依据',esc(s.independent_criterion||'未记录')],
+   ['原始证据引用',esc(fmtRefs(s.evidence_references))],
+   ['证据不足原因',esc((s.missing_evidence??[]).join('、')||'无')],
+   ['辅助材料诊断',esc(fmtDiag(s.auxiliary_input_diagnostics))],
+   ['待补充材料与核验',esc((s.suggested_next_check??[]).join('；')||'无')],
+   ['适用范围',esc(fmtScope(s.applicable_scope))],
+   ['人工复核与认证',esc('human_signoff='+s.human_signoff+' · approval_verified='+s.approval_verified+' · source_authenticated='+s.source_authenticated)]
+  ])+'</article>').join('')+'</div>':'<div id="business-scenarios"><p>未取得可核验的六项业务验收评价（任务快照失效、材料变化或旧任务缺少业务评价快照）。</p></div>';
  const resultDetails=analyses.map(a=>a.result?[
    ...a.result.findings,...a.result.limitations,...a.result.uncertainties
  ].join('\n'):'未取得可核验分析').join('\n');
  const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;"><title>P3 评价任务</title><h1>'+esc(task.name)+'</h1>'+kv([
   ['评价对象',esc(task.object_name)],['版本',esc(task.object_version)],['任务 ID',code(task.id)],['状态',esc(task.state)],['范围',esc(scopes[task.scope]+' '+task.scope_note)],
-  ['离线运行',esc(task.run_id||'未提供')]])+ '<p>任务完成只表示证据分析结束。教学归档的结果不属于其他系统。</p><h2>材料来源</h2>'+ul(materials.map(m=>kinds[m.kind]+' · '+m.name+' · '+m.source))+
-  '<h2>规则评价</h2>'+ul((data.recorded_rule_evaluation?.rules??[]).map(r=>r.rule_id+' · '+r.status))+
+  ['离线运行',esc(task.run_id||'未提供')],['总体结论',code(data.overall_verdict??'null（未形成总体验收结论）')],['人工最终签署',code(data.human_signoff??'pending')]])+ '<p>任务完成只表示证据分析结束，不能推导业务验收全部通过。教学归档的结果不属于其他系统。</p><h2>材料来源</h2>'+ul(materials.map(m=>(kinds[m.kind]??m.kind)+' · '+m.name+' · '+m.source))+
+  '<h2>三项过程规则评价</h2>'+(ruleMeta?'<p>契约版本 '+code(ruleMeta.schema_version)+' / 单项 '+code(ruleMeta.item_schema_version)+' · 评价器版本 '+code(ruleMeta.evaluator_version)+' · 总体结论 '+code('null')+'</p>':'')+ul((data.recorded_rule_evaluation?.rules??[]).map(r=>r.rule_id+' · '+r.status))+
   '<h2>AI 辅助分析</h2>'+ul(analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'未取得分析结果')))+
   '<h2>运行事实</h2><pre id="facts">'+esc(JSON.stringify(facts,null,2))+'</pre>'+
   '<h2>分析正文与限制</h2><pre id="analysis-body">'+esc(resultDetails)+'</pre>'+
-  '<h2>核验依据</h2><pre id="verification">'+esc(JSON.stringify(verification??null,null,2))+'</pre>'+
-  '<h2>证据限制</h2>'+ul(data.report_limits);
+  '<h2>核验依据（证据一致性）</h2><pre id="verification">'+esc(JSON.stringify(verification??null,null,2))+'</pre>'+
+  '<h2>证据限制</h2>'+ul(data.report_limits)+
+  '<h2>六项业务验收评价</h2>'+bizHtml+
+  '<h2>业务验收快照数据</h2><pre id="business-evaluation">'+esc(JSON.stringify(biz,null,2))+'</pre>';
  const file=new Blob([format==='json'?JSON.stringify(data,null,2):html],{type:format==='json'?'application/json':'text/html;charset=utf-8'});
  const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='p3-task-'+task.id+'.'+format;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -1346,18 +1417,39 @@ async function openTask(id){
  if(sequence!==openSequence)return;
  const linked=window.p3TaskContext(current())?.task.id===id;
  const rules=view.recorded_rule_evaluation?.rules??[];
+ const ruleMeta=view.rule_evaluation_meta??view.snapshot?.rule_evaluation_meta??null;
+ const verifyMeta=view.snapshot?.verification??null;
+ const biz=view.business_scenario_evaluation??view.snapshot?.business_scenario_evaluation??null;
+ const fmtScope=s=>s?[s.evidence_format,s.execution_kind,s.target_environment,s.pre_approved_exemption?'预批豁免:'+s.pre_approved_exemption:'无预批豁免'].filter(Boolean).join(' · '):'未提供';
+ const fmtRefs=refs=>refs&&refs.length?refs.map(r=>(r.artifact??'events.jsonl')+' 第 '+(r.line??'?')+' 行 · '+(r.evidence_id??'未记录')+' ('+(r.kind??'event')+')').join('；'):'无原始事件引用';
+ const fmtDiag=ds=>ds===undefined?'未记录（旧快照无此字段）':(ds&&ds.length?ds.map(d=>(d.input??'unknown')+': '+(d.code??'INVALID')).join('；'):'无');
+ const bizSection=biz?'<p class="small muted">契约 '+code(biz.schema_version)+' / 单项 '+code(biz.item_schema_version)+' · 评价器 '+code(biz.evaluator_version)+' · 汇总状态 '+code(biz.bundle_status)+' · 计数 PASS '+esc(biz.status_counts.PASS)+' / FAIL '+esc(biz.status_counts.FAIL)+' / INSUFFICIENT_EVIDENCE '+esc(biz.status_counts.INSUFFICIENT_EVIDENCE)+' / NOT_APPLICABLE '+esc(biz.status_counts.NOT_APPLICABLE)+'</p>'+
+  '<div id="task-business-scenarios">'+biz.scenarios.map(s=>'<article class="rule" data-scenario="'+esc(s.scenario_id)+'"><h5>'+esc(scenarioLabels[s.scenario_id]??s.scenario_id)+' '+badge(s.status,tone(s.status))+'</h5>'+kv([
+   ['关联需求',esc((s.related_requirements??[]).join('、')||'未记录')],
+   ['判定依据',esc(s.independent_criterion||'未记录')],
+   ['原始证据引用',esc(fmtRefs(s.evidence_references))],
+   ['证据不足原因',esc((s.missing_evidence??[]).join('、')||'无')],
+   ['辅助材料诊断',esc(fmtDiag(s.auxiliary_input_diagnostics))],
+   ['待补充材料',esc((s.suggested_next_check??[]).join('；')||'无')],
+   ['适用范围',esc(fmtScope(s.applicable_scope))],
+   ['人工复核状态',code(s.human_signoff)+' · 授权已核实 '+code(s.approval_verified)+' · 来源已认证 '+code(s.source_authenticated)]
+  ])+'</article>').join('')+'</div>':'<div id="task-business-scenarios"><p class="muted">未取得可核验的六项业务验收评价（缺少可信任务快照、原件已变化或未关联离线运行）。</p></div>';
  $('task-detail').innerHTML='<h3>'+esc(t.name)+' · '+esc(t.state)+'</h3>'+kv([
   ['评价对象',esc(t.object_name)+' · '+esc(t.object_version)],['任务 ID',code(id)],['评价范围',esc(scopes[t.scope]+' '+t.scope_note)],
-  ['关联运行',code(t.run_id||'未提供')],['必需材料',esc(t.missing.length?'未提供 '+t.missing.map(k=>kinds[k]).join('、'):'本轮必需材料齐备')],
+  ['关联运行',code(t.run_id||'未提供')],['必需材料',esc(t.missing.length?'未提供 '+t.missing.map(k=>kinds[k]??k).join('、'):'本轮必需材料齐备')],
   ['授权材料',esc(view.materials.some(m=>m.kind==='authorization')?'已提供，真实性待核验':'未提供')]])+
   (sourceMessage?'<p class="intake-error">'+esc(sourceMessage)+'</p>':'')+
-  '<h4>材料与来源</h4>'+ (view.materials.length?'<ul>'+view.materials.map(m=>'<li>'+esc(kinds[m.kind]+' · '+m.name+' · '+m.source)+
+  '<h4>1. 运行结果（流程状态）</h4>'+(view.recorded_facts?kv([['运行状态',badge(view.recorded_facts.state,tone(view.recorded_facts.state))],['模式与策略',code(view.recorded_facts.mode)+' · '+code(view.recorded_facts.strategy_id??'未知')],['原始计数',esc(counts(view.recorded_facts.counts))],['审计缺口',code(view.recorded_facts.audit_gap)]]):'<p class="muted">未取得可核验的运行结果。</p>')+
+  '<h4>2. 核验证据一致性</h4>'+(verifyMeta?kv([['核验契约',code(verifyMeta.contract_version)+' · '+code(verifyMeta.verification_id)],['封存完整性',badge(verifyMeta.integrity,tone(verifyMeta.integrity))],['内部一致性',badge(verifyMeta.consistency,tone(verifyMeta.consistency))],['执行性质',code(verifyMeta.execution_kind)]]):'<p class="muted">未通过或尚未完成核心证据核验。</p>')+
+  '<h4>3. 三项过程规则评价</h4>'+(ruleMeta?'<p class="small muted">契约 '+code(ruleMeta.schema_version)+' / 单项 '+code(ruleMeta.item_schema_version)+' · 评价器 '+code(ruleMeta.evaluator_version)+'</p>':'')+(rules.length?ul(rules.map(r=>r.rule_id+' · '+r.status)):'<p>未取得匹配的规则评价。</p>')+
+  '<h4>4. 六项教师业务验收评价</h4>'+bizSection+
+  '<h4>5. 人工最终签署与总体结论</h4>'+kv([['总体安全/验收结论',code(view.overall_verdict??'null（未形成总体结论）')],['人工最终签署',code(view.human_signoff??'pending')],['正式授权已核实',code(view.approval_verified??false)],['来源已认证',code(view.source_authenticated??false)]])+
+  '<p class="small muted">任务状态 COMPLETED 仅表示证据分析结束，不能推导业务验收全部通过；填写批准人字段不等于取得正式授权，系统不自动生成负责人签署。</p>'+
+  '<h4>材料与来源</h4>'+ (view.materials.length?'<ul>'+view.materials.map(m=>'<li>'+esc((kinds[m.kind]??m.kind)+' · '+m.name+' · '+m.source)+
       (m.source==='本地选取副本'?' <a download href="/api/registry/task/'+t.id+'/material/'+m.id+'">下载副本</a>':'')+'</li>').join('')+'</ul>':'<p>未提供材料。</p>')+
-  '<h4>独立规则评价</h4>'+(rules.length?ul(rules.map(r=>r.rule_id+' · '+r.status)):'<p>未取得匹配的规则评价。</p>')+
   '<h4>AI 辅助分析</h4>'+(view.analyses.length?ul(view.analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'分析未取得结果'))):'<p>未完成分析。</p>')+
   '<h4>证据限制</h4>'+ul(view.report_limits)+
   '<h4>状态历史</h4>'+ul(view.history.map(h=>h.state+' · '+h.time))+
-  '<p class="small muted">任务完成只表示证据分析结束。</p>'+
   (linked?'<div class="toolbar"><a href="#overview">运行总览</a><a href="#timeline">历史回放</a><a href="#evaluation">独立评价</a><a href="#evidence">证据查看</a>'+
   (['READY_FOR_REVIEW','FAILED','COMPLETED'].includes(t.state)?'<a href="#analysis">AI 智能分析</a>':'')+'</div>':'')+
   '<div class="toolbar"><button id="task-json">导出任务 JSON</button><button id="task-html">导出任务 HTML</button>'+
@@ -1380,7 +1472,7 @@ async function openTask(id){
  }catch(e){error(e);}};
 }
 window.p3TaskContext=record=>bound?.record===record?{task:bound.task,materials:bound.materials}:null;
-document.addEventListener('p3:evaluation',()=>{bound=null;});
+document.addEventListener('p3:evaluation',()=>{if(bound?.record===current())bound=null;});
 document.addEventListener('p3:task-finished',e=>{if(detail?.task.id===e.detail)Promise.all([reload(),openTask(e.detail)]).catch(error);});
 buildFields();
 for(const id of ['obj-new','task-new-object'])$(id).onclick=()=>objectForm(null);

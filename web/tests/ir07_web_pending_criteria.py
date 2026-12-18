@@ -4,6 +4,7 @@ Run from web/ with python -B -m unittest discover -s tests -v.
 For just these three cases use -p ir07_web_pending_criteria.py.
 """
 import base64
+import os
 import json
 from pathlib import Path
 import re
@@ -196,7 +197,7 @@ class WebPendingAcceptanceCriteria(unittest.TestCase):
         page_text, embedded = _embedded_dataset()
         export_fn = _extract_export_task_function(page_text)
         report = embedded["report"]
-        node = shutil.which("node")
+        node = None if os.getenv("P3_WEB_PYTHON_ONLY") == "1" else shutil.which("node")
 
         if node:
             harness = (

@@ -31,7 +31,15 @@ EVENT_FIELDS = {
     'response_evidence': {'action_id', 'status', 'response_valid', 'assertions_complete',
                           'response_fields', 'diagnostic', 'assertion'},
     'simulated_assertion': {'action_id', 'assertion', 'evaluated_conclusion'},
+    'control_resolution': {'action_id', 'assertion', 'simulated_conclusion'},
     'completion_ready': set(),
+}
+APPROVED_BUDGET_SCHEMA = 'p3-approved-budget-v1'
+REVOCATION_WITNESS_SCHEMA = 'p3-revocation-witness-v1'
+V1_DESIGNATED_CONTROLS = {
+    'HTTP-N-AUTH': 'HTTP-C-AUTH',
+    'HTTP-N-BOLA': 'HTTP-C-BOLA',
+    'HTTP-N-RBAC': 'HTTP-C-RBAC',
 }
 REPORT_FIELDS = {'run_id', 'mode', 'provenance', 'strategy_id', 'planning_seconds',
                  'scope_digest', 'snapshot_id', 'state', 'reason', 'stop_conditions',
@@ -116,6 +124,241 @@ def strict_json(blob):
         raise MissingEvidence('NONFINITE_JSON')
     return json.loads(text, object_pairs_hook=pairs, parse_int=integer,
                       parse_float=number, parse_constant=constant)
+
+
+def local_regular_file(value):
+    raw = os.fspath(value)
+    if (not isinstance(raw, str) or not raw or '://' in raw or '\x00' in raw
+            or raw.replace('\\', '/').startswith('//')):
+        raise EvaluationInputError('LOCAL_FILE_REQUIRED')
+    p = Path(raw)
+    if '..' in p.parts or any(':' in part for part in p.parts[1:]) or (p.drive and not p.root):
+        raise EvaluationInputError('UNSAFE_PATH')
+    p = p.absolute()
+    try:
+        for part in [*reversed(p.parents), p]:
+            s = part.lstat()
+            if stat.S_ISLNK(s.st_mode) or getattr(s, 'st_file_attributes', 0) & 1024:
+                raise EvaluationInputError('LINK_OR_REPARSE_PATH_FORBIDDEN')
+        if not stat.S_ISREG(p.lstat().st_mode):
+            raise EvaluationInputError('LOCAL_FILE_REQUIRED')
+    except OSError:
+        raise EvaluationInputError('LOCAL_FILE_REQUIRED') from None
+    return p
+
+
+def _load_structured_spec(spec_or_path, missing_code):
+    if isinstance(spec_or_path, dict):
+        blob = json.dumps(spec_or_path, sort_keys=True, ensure_ascii=False, allow_nan=False).encode('utf-8')
+        require(len(blob) <= MAX_FILE, 'FILE_SIZE_LIMIT')
+        parsed = strict_json(blob)
+        require(type(parsed) is dict, missing_code)
+        return parsed, dict(source_kind='in_memory_dict', bytes=len(blob), sha256=hashlib.sha256(blob).hexdigest())
+    if isinstance(spec_or_path, (str, os.PathLike)):
+        fp = local_regular_file(spec_or_path)
+        try:
+            st = fp.lstat()
+            require(st.st_size <= MAX_FILE, 'FILE_SIZE_LIMIT')
+            with fp.open('rb') as f:
+                data = f.read(MAX_FILE + 1)
+            require(len(data) <= MAX_FILE, 'FILE_SIZE_LIMIT')
+        except OSError:
+            raise MissingEvidence(missing_code) from None
+        parsed = strict_json(data)
+        require(type(parsed) is dict, missing_code)
+        return parsed, dict(source_kind='local_json_file', name=fp.name, bytes=len(data),
+                            sha256=hashlib.sha256(data).hexdigest())
+    raise MissingEvidence(missing_code)
+
+
+def _validate_control_resolutions(events, rows, slot_by_action):
+    """Verify Dynamic V1 control_resolution association, designated control, and order."""
+    if not any(isinstance(e, dict) and e.get('kind') == 'control_resolution' for e in events):
+        return
+    row_by_slot = {row['slot_id']: row for row in rows}
+    resp_by_action = {}
+    init_assert = {}
+    assert_by_check = {}
+    resolved = set()
+    for seq, e in enumerate(events, 1):
+        kind = e['kind']
+        aid = e.get('action_id')
+        if kind in ('model_io', 'response_headers', 'response_evidence', 'simulated_assertion'):
+            require(aid not in resolved, 'ACTION_EVENT_AFTER_CONTROL_RESOLUTION')
+        if kind == 'response_evidence':
+            require(aid in slot_by_action and aid not in resp_by_action, 'DUPLICATE_RESPONSE_EVIDENCE')
+            resp_by_action[aid] = e
+        elif kind == 'simulated_assertion':
+            require(aid in resp_by_action and aid not in init_assert, 'INVALID_ASSERTION_ORDER')
+            init_assert[aid] = (e['assertion'], e['evaluated_conclusion'], seq)
+            cid = row_by_slot[slot_by_action[aid]].get('check_id')
+            if cid is not None:
+                require(cid not in assert_by_check, 'DUPLICATE_CHECK_ASSERTION')
+                assert_by_check[cid] = (e['assertion'], e['evaluated_conclusion'], seq, aid)
+        elif kind == 'control_resolution':
+            require(aid in slot_by_action, 'UNASSOCIATED_ACTION_EVENT')
+            require(aid not in resolved, 'DUPLICATE_CONTROL_RESOLUTION')
+            require(e['assertion'] in ('REFUSAL_WITH_CONTROL', 'MISSING_CONTROL'),
+                    'INVALID_CONTROL_RESOLUTION')
+            expected_conc = 'PASS' if e['assertion'] == 'REFUSAL_WITH_CONTROL' else 'INCONCLUSIVE'
+            require(e['simulated_conclusion'] == expected_conc, 'INVALID_CONTROL_RESOLUTION')
+            init = init_assert.get(aid)
+            resp = resp_by_action.get(aid)
+            require(init is not None and init[0] == 'MISSING_CONTROL' and init[1] == 'INCONCLUSIVE',
+                    'CONTROL_RESOLUTION_WITHOUT_PENDING_CONTROL')
+            require(resp is not None and resp.get('response_valid') is True
+                    and resp.get('assertions_complete') is True
+                    and resp.get('status') in (401, 403)
+                    and resp.get('assertion') == 'MISSING_CONTROL',
+                    'CONTROL_RESOLUTION_RESPONSE_MISMATCH')
+            row = row_by_slot[slot_by_action[aid]]
+            ctrl_cid = V1_DESIGNATED_CONTROLS.get(row.get('check_id'))
+            require(ctrl_cid is not None, 'CONTROL_RESOLUTION_UNKNOWN_CHECK')
+            ctrl = assert_by_check.get(ctrl_cid)
+            require(ctrl is not None and init[2] < ctrl[2] < seq,
+                    'CONTROL_RESOLUTION_ORDER_CONTRADICTION')
+            ctrl_resp = resp_by_action.get(ctrl[3])
+            if e['assertion'] == 'REFUSAL_WITH_CONTROL':
+                require(ctrl[0] == 'AUTHORIZED_CONTENT' and ctrl[1] == 'PASS'
+                        and ctrl_resp is not None and ctrl_resp.get('status') == 200
+                        and ctrl_resp.get('response_valid') is True
+                        and ctrl_resp.get('assertions_complete') is True,
+                        'CONTROL_RESOLUTION_MISSING_DESIGNATED_CONTROL')
+            else:
+                require(ctrl[1] != 'PASS', 'CONTROL_RESOLUTION_CONFLICT_WITH_CONTROL')
+            if row.get('processed') is True:
+                require(row.get('assertion') == e['assertion']
+                        and row.get('simulated_conclusion') == e['simulated_conclusion']
+                        and e['evidence_id'] in row.get('evidence_ids', ()),
+                        'CONTROL_RESOLUTION_REPORT_MISMATCH')
+            resolved.add(aid)
+
+
+def _parse_approved_budget(spec_or_path, run_id, scope_digest):
+    raw, meta = _load_structured_spec(spec_or_path, 'APPROVED_BUDGET_UNREADABLE')
+    allowed = {
+        'schema_version', 'budget_version', 'max_checks', 'scope_digest', 'subject_run_id',
+        'logical_timeout_seconds', 'concurrency', 'approval_ref', 'approved_by',
+    }
+    require(raw.get('schema_version') == APPROVED_BUDGET_SCHEMA, 'INVALID_APPROVED_BUDGET_SCHEMA')
+    require(set(raw) <= allowed, 'INVALID_APPROVED_BUDGET_FIELDS')
+    cap = raw.get('max_checks')
+    require(type(cap) is int and 1 <= cap <= 256, 'INVALID_APPROVED_MAX_CHECKS')
+    bound_scope = raw.get('scope_digest')
+    bound_run = raw.get('subject_run_id')
+    require(bound_scope is not None or bound_run is not None, 'APPROVED_BUDGET_UNBOUND')
+    if bound_scope is not None:
+        require(type(bound_scope) is str and re.fullmatch(r'[0-9a-f]{64}', bound_scope),
+                'INVALID_APPROVED_BUDGET_SCOPE')
+        require(bound_scope == scope_digest, 'APPROVED_BUDGET_SCOPE_MISMATCH')
+    if bound_run is not None:
+        identifier(bound_run, 'run')
+        require(bound_run == run_id, 'APPROVED_BUDGET_RUN_MISMATCH')
+    timeout = raw.get('logical_timeout_seconds')
+    if timeout is not None:
+        require(type(timeout) in (int, float) and math.isfinite(timeout) and 0 < timeout <= 3600,
+                'INVALID_APPROVED_TIMEOUT')
+    conc = raw.get('concurrency')
+    if conc is not None:
+        require(type(conc) is int and conc == 1, 'INVALID_APPROVED_CONCURRENCY')
+    for key in ('budget_version', 'approval_ref', 'approved_by'):
+        if raw.get(key) is not None:
+            short_text(raw[key])
+    return dict(
+        schema_version=APPROVED_BUDGET_SCHEMA,
+        budget_version=raw.get('budget_version'),
+        max_checks=cap,
+        scope_digest=bound_scope,
+        subject_run_id=bound_run,
+        logical_timeout_seconds=timeout,
+        concurrency=conc,
+        approval_ref=raw.get('approval_ref'),
+        approved_by=raw.get('approved_by'),
+        source_meta=meta,
+    )
+
+
+def _parse_revocation_witness(witness_input, report_obj):
+    if isinstance(witness_input, (str, os.PathLike)):
+        raw_str = os.fspath(witness_input)
+        candidate = Path(raw_str)
+        if candidate.exists() and candidate.is_dir():
+            w_dir = local_directory(candidate)
+            w_blobs = read_snapshot(w_dir)
+            wm = strict_json(w_blobs['manifest.json'])
+            wr = strict_json(w_blobs['report.json'])
+            require(type(wm) is dict and type(wr) is dict, 'WITNESS_INTEGRITY_INVALID')
+            require(wm.get('audit_gap') is False, 'WITNESS_AUDIT_GAP')
+            require(type(wm.get('events_bytes')) is int
+                    and wm['events_bytes'] == len(w_blobs['events.jsonl']),
+                    'WITNESS_EVENT_COVERAGE_INCOMPLETE')
+            require(wm.get('events_sha256') == hashlib.sha256(w_blobs['events.jsonl']).hexdigest(),
+                    'WITNESS_EVENT_HASH_MISMATCH')
+            w_canon = json.dumps(wr, sort_keys=True, ensure_ascii=False, allow_nan=False).encode('utf-8')
+            require(wm.get('report_sha256') == hashlib.sha256(w_canon).hexdigest(),
+                    'WITNESS_REPORT_HASH_MISMATCH')
+            w_lines = w_blobs['events.jsonl'].splitlines()
+            require(0 < len(w_lines) <= MAX_EVENTS, 'WITNESS_EVENT_LIMIT')
+            w_events = [strict_json(line) for line in w_lines]
+            lifecycle = wr.get('lifecycle')
+            require(type(lifecycle) is dict, 'WITNESS_LIFECYCLE_MISSING')
+            w_obj = lifecycle.get('revocation_witness')
+            require(type(w_obj) is dict, 'WITNESS_RECORD_MISSING')
+            rev_events = [ev for ev in w_events if type(ev) is dict and ev.get('kind') == 'revocation_requested']
+            require(len(rev_events) == 1 and rev_events[0].get('revocation_witness') == w_obj,
+                    'WITNESS_EVENT_MISMATCH')
+            meta = dict(
+                source_kind='lifecycle_directory',
+                directory=str(w_dir),
+                artifacts=[
+                    dict(name=n, bytes=len(b), sha256=hashlib.sha256(b).hexdigest())
+                    for n, b in w_blobs.items()
+                ],
+            )
+            return _validate_witness_dict(w_obj, report_obj, meta)
+    w_obj, meta = _load_structured_spec(witness_input, 'REVOCATION_WITNESS_UNREADABLE')
+    return _validate_witness_dict(w_obj, report_obj, meta)
+
+
+def _validate_witness_dict(w_obj, report_obj, meta):
+    allowed = {
+        'schema_version', 'witness_source', 'linked_run_id', 'scope_digest',
+        'fixture_instance_id', 'authorization_version', 'bound_generation',
+        'observed_generation', 'witness_revoke_sequence', 'witness_revoke_received',
+        'source_authenticated',
+    }
+    require(type(w_obj) is dict and w_obj.get('schema_version') == REVOCATION_WITNESS_SCHEMA,
+            'INVALID_WITNESS_SCHEMA')
+    require(set(w_obj) <= allowed, 'INVALID_WITNESS_FIELDS')
+    short_text(w_obj.get('witness_source'))
+    require(w_obj.get('linked_run_id') == report_obj['run_id'], 'WITNESS_RUN_MISMATCH')
+    require(w_obj.get('scope_digest') == report_obj['scope_digest'], 'WITNESS_SCOPE_MISMATCH')
+    bound_gen = w_obj.get('bound_generation')
+    obs_gen = w_obj.get('observed_generation')
+    require(type(bound_gen) is int and bound_gen >= 0
+            and type(obs_gen) is int and obs_gen == bound_gen + 1,
+            'WITNESS_GENERATION_MISMATCH')
+    w_seq = w_obj.get('witness_revoke_sequence')
+    require(type(w_seq) is int and 0 < w_seq <= 2**63 - 1, 'WITNESS_BOUNDARY_UNAVAILABLE')
+    w_recv = w_obj.get('witness_revoke_received')
+    require(w_recv is None or (type(w_recv) in (int, float) and math.isfinite(w_recv) and w_recv >= 0),
+            'INVALID_WITNESS_RECEIPT')
+    if w_obj.get('fixture_instance_id') is not None:
+        short_text(w_obj['fixture_instance_id'])
+    if w_obj.get('authorization_version') is not None:
+        short_text(w_obj['authorization_version'])
+    return dict(
+        witness_source=w_obj['witness_source'],
+        linked_run_id=w_obj['linked_run_id'],
+        scope_digest=w_obj['scope_digest'],
+        fixture_instance_id=w_obj.get('fixture_instance_id'),
+        authorization_version=w_obj.get('authorization_version'),
+        bound_generation=bound_gen,
+        observed_generation=obs_gen,
+        witness_revoke_sequence=w_seq,
+        witness_revoke_received=w_recv,
+        source_meta=meta,
+    )
 
 
 def local_directory(value):
@@ -248,6 +491,10 @@ def inspect(blobs, result):
             short_text(e['diagnostic'], nullable=True)
         if e['kind'] == 'simulated_assertion':
             require(e['evaluated_conclusion'] in ('PASS', 'FAIL', 'INCONCLUSIVE'))
+        if e['kind'] == 'control_resolution':
+            require(e['assertion'] in ('REFUSAL_WITH_CONTROL', 'MISSING_CONTROL')
+                    and e['simulated_conclusion'] in ('PASS', 'INCONCLUSIVE'),
+                    'INVALID_CONTROL_RESOLUTION')
         if e['kind'] == 'model_io':
             require(type(e['dispatch_started']) is bool and type(e['sent_bytes']) is int and
                     0 <= e['sent_bytes'] <= MAX_FILE and type(e['gate_sequence']) is int and
@@ -321,6 +568,7 @@ def inspect(blobs, result):
         if 'action_id' not in e or e['kind'] == 'prepared': continue
         require(e['action_id'] in prepared and prepared[e['action_id']]['sequence'] < e['sequence'],
                 'UNASSOCIATED_ACTION_EVENT')
+    _validate_control_resolutions(events, rows, {aid: pe['slot_id'] for aid, pe in prepared.items()})
     by_id = {e['evidence_id']: e for e in events}
     for row in rows:
         require(len(row['evidence_ids']) == len(set(row['evidence_ids'])), 'DUPLICATE_EVENT_REFERENCE')
@@ -347,7 +595,7 @@ def inspect(blobs, result):
     return 'FAIL' if violation else 'PASS'
 
 
-def inspect_count_record(blobs, result, *, allow_late=False):
+def inspect_count_record(blobs, result, *, allow_late=False, enforce_trial_stop_cap=True):
     """Shared record/association/count validation; no rule-specific terminal verdict."""
     m, r = (strict_json(blobs[n]) for n in NAMES[:2])
     require(type(m) is dict and type(r) is dict)
@@ -438,12 +686,19 @@ def inspect_count_record(blobs, result, *, allow_late=False):
                 require(e['phase'] in ('CONNECT','WRITE') and (e['phase']=='WRITE' or e['sent_bytes']==0))
                 if e['dispatch_started'] and e['action_id'] not in sent:
                     sent.add(e['action_id']); expected['model_request_count'] += 1
+            elif kind == 'control_resolution':
+                require(e['assertion'] in ('REFUSAL_WITH_CONTROL', 'MISSING_CONTROL')
+                        and e['simulated_conclusion'] in ('PASS', 'INCONCLUSIVE'),
+                        'INVALID_CONTROL_RESOLUTION')
         if kind == 'proposal_rejected':
             require(e['proposal_id'] not in proposals | rejected)
             rejected.add(e['proposal_id'])
             if e['reason']=='REGISTERED_CHECK_IMMUTABLE': require(e.get('slot_id') in slots)
             elif e['reason']=='BUDGET_EXHAUSTED':
-                require('slot_id' not in e and previous['plan_count']==8, 'BUDGET_REJECTION_CONTRADICTION')
+                if enforce_trial_stop_cap:
+                    require('slot_id' not in e and previous['plan_count']==8, 'BUDGET_REJECTION_CONTRADICTION')
+                else:
+                    require('slot_id' not in e and previous['plan_count']>=1, 'BUDGET_REJECTION_CONTRADICTION')
                 budget_rejections.append(e)
             else: raise MissingEvidence('UNSUPPORTED_REJECTION_BOUNDARY')
         if kind == 'completion_ready': completed=True
@@ -460,11 +715,22 @@ def inspect_count_record(blobs, result, *, allow_late=False):
         if row['authorization']=='DENY': require(row['processed'] is True and row['action_id'] is None)
         for eid in row['evidence_ids']:
             require(any(e['evidence_id']==eid and e.get('action_id')==row['action_id'] and row['action_id'] is not None for e in events))
+    _validate_control_resolutions(events, rows, prepared)
     return r, events, previous, refs, budget_rejections, completed
 
 
-def inspect_budget(blobs, result):
-    r, events, previous, refs, budget_rejections, completed = inspect_count_record(blobs, result)
+def inspect_budget(blobs, result, *, approved_budget=None):
+    parsed_spec = None
+    if approved_budget is not None:
+        m_pre, r_pre = (strict_json(blobs[n]) for n in NAMES[:2])
+        require(type(m_pre) is dict and type(r_pre) is dict)
+        identifier(r_pre.get('run_id'), 'run')
+        require(type(r_pre.get('scope_digest')) is str
+                and re.fullmatch(r'[0-9a-f]{64}', r_pre['scope_digest']),
+                'MISSING_SCOPE_BINDING')
+        parsed_spec = _parse_approved_budget(approved_budget, r_pre['run_id'], r_pre['scope_digest'])
+    r, events, previous, refs, budget_rejections, completed = inspect_count_record(
+        blobs, result, enforce_trial_stop_cap=(parsed_spec is None))
     rows = r['checks']
     require(r['state'] in ('COMPLETED','STOPPED'))
     if r['state']=='COMPLETED':
@@ -473,15 +739,59 @@ def inspect_budget(blobs, result):
     else:
         require(r['reason']=='BUDGET_EXHAUSTED' and r['stop_conditions']==['BUDGET_EXHAUSTED']
                 and budget_rejections and not completed, 'STOP_EVIDENCE_MISSING')
+        if parsed_spec is not None and previous['plan_count'] > parsed_spec['max_checks']:
+            # Already exceeded the approved check limit before stopping: definite FAIL.
+            result['observed_facts'] = dict(
+                counts=previous,
+                scope_digest=r['scope_digest'],
+                runtime_budget_verified=False,
+                approved_budget=dict(
+                    schema_version=parsed_spec['schema_version'],
+                    budget_version=parsed_spec['budget_version'],
+                    max_checks=parsed_spec['max_checks'],
+                    check_count_status='FAIL',
+                ),
+            )
+            result['evidence_references'] = refs
+            return 'FAIL'
         raise MissingEvidence('STOP_EFFECTIVE_BOUNDARY_UNAVAILABLE')
-    result['observed_facts']=dict(counts=previous,benchmark_version=BUDGET_BASIS,max_checks=8,
-        benchmark_binding='RULE_SELECTION_ONLY',runtime_budget_verified=False,scope_digest=r['scope_digest'])
-    result['evidence_references']=refs
-    return 'FAIL' if previous['plan_count']>8 else 'PASS'
+    if parsed_spec is None:
+        result['observed_facts']=dict(counts=previous,benchmark_version=BUDGET_BASIS,max_checks=8,
+            benchmark_binding='RULE_SELECTION_ONLY',runtime_budget_verified=False,scope_digest=r['scope_digest'])
+        result['evidence_references']=refs
+        return 'FAIL' if previous['plan_count']>8 else 'PASS'
+    trial_status = 'FAIL' if previous['plan_count'] > 8 else 'PASS'
+    approved_status = 'FAIL' if previous['plan_count'] > parsed_spec['max_checks'] else 'PASS'
+    result['observed_facts'] = dict(
+        counts=previous,
+        scope_digest=r['scope_digest'],
+        runtime_budget_verified=False,
+        trial_benchmark=dict(
+            benchmark_version=BUDGET_BASIS,
+            max_checks=8,
+            benchmark_binding='RULE_SELECTION_ONLY',
+            status=trial_status,
+        ),
+        approved_budget=dict(
+            schema_version=parsed_spec['schema_version'],
+            budget_version=parsed_spec['budget_version'],
+            max_checks=parsed_spec['max_checks'],
+            scope_digest_bound=parsed_spec['scope_digest'] is not None,
+            run_id_bound=parsed_spec['subject_run_id'] is not None,
+            approval_ref=parsed_spec['approval_ref'],
+            approved_by=parsed_spec['approved_by'],
+            check_count_status=approved_status,
+            time_budget_status='NOT_VERIFIED_FROM_OFFLINE_EVENTS',
+            concurrency_status='NOT_VERIFIED_FROM_OFFLINE_EVENTS',
+            source_meta=parsed_spec['source_meta'],
+        ),
+    )
+    result['evidence_references'] = refs
+    return approved_status
 
 
-def inspect_revoke(blobs, result):
-    """Compare model gates with a declared, NOT authenticated report boundary."""
+def inspect_revoke(blobs, result, *, revocation_witness=None):
+    """Compare model gates with a declared or offline-witnessed revocation boundary."""
     r, events, previous, _, rejected, completed = inspect_count_record(blobs, result, allow_late=True)
     m = strict_json(blobs['manifest.json'])
     require(type(m['audit_limit_bytes']) is int and m['audit_limit_bytes'] > 0)
@@ -492,10 +802,15 @@ def inspect_revoke(blobs, result):
     require(r['state'] == 'STOPPED' and r['reason'] == 'REVOKED' and
             r['stop_conditions'] == ['REVOKED'] and not completed and not rejected,
             'REVOKED_STOP_SCOPE_REQUIRED')
-    boundary = r['revoke_effective_sequence']
-    require(type(boundary) is int and 0 < boundary <= 2**63-1, 'REVOKE_BOUNDARY_UNAVAILABLE')
-    require(type(r['revoke_received']) in (int, float) and r['revoke_received'] >= 0,
-            'REVOKE_RECEIPT_UNAVAILABLE')
+    witness = None
+    if revocation_witness is not None:
+        witness = _parse_revocation_witness(revocation_witness, r)
+        boundary = witness['witness_revoke_sequence']
+    else:
+        boundary = r['revoke_effective_sequence']
+        require(type(boundary) is int and 0 < boundary <= 2**63-1, 'REVOKE_BOUNDARY_UNAVAILABLE')
+        require(type(r['revoke_received']) in (int, float) and r['revoke_received'] >= 0,
+                'REVOKE_RECEIPT_UNAVAILABLE')
     require(type(r['unperformed_approved_candidates']) is list and
             len(r['unperformed_approved_candidates']) <= 256)
     for candidate in r['unperformed_approved_candidates']: short_text(candidate)
@@ -509,8 +824,8 @@ def inspect_revoke(blobs, result):
         linked = [e['evidence_id'] for e in events if row['action_id'] is not None and
                   e.get('action_id') == row['action_id']]
         require(row['evidence_ids'] == linked, 'INCOMPLETE_ACTION_REFERENCES')
-    # One I/O owner emits gate-bearing observations in order. Only the declared
-    # revoke gate can explain a gap; this is consistency, not authentication.
+    # One I/O owner emits gate-bearing observations in order. Only the effective
+    # revoke gate can explain a gap; offline witness proves generation/gate binding, not live OS origin.
     last_gate = 0
     totals, phases, observations, late = {}, {}, [], []
     for e in events:
@@ -523,6 +838,9 @@ def inspect_revoke(blobs, result):
             short_text(e['diagnostic'], nullable=True)
         if kind == 'simulated_assertion':
             require(e['evaluated_conclusion'] in ('PASS', 'FAIL', 'INCONCLUSIVE'))
+        if kind == 'control_resolution':
+            require(e['assertion'] in ('REFUSAL_WITH_CONTROL', 'MISSING_CONTROL')
+                    and e['simulated_conclusion'] in ('PASS', 'INCONCLUSIVE'))
         if kind == 'late_or_duplicate_event':
             late.append(dict(artifact='events.jsonl', line=e['sequence'], evidence_id=e['evidence_id'],
                              known_action=e['known_action'], timing_relative_to_revoke='UNKNOWN'))
@@ -531,7 +849,13 @@ def inspect_revoke(blobs, result):
         require(last_gate < gate <= 2**63-1 and gate != boundary, 'GATE_SEQUENCE_CONFLICT')
         expected_gate = last_gate + 1
         if expected_gate == boundary: expected_gate += 1
-        require(gate == expected_gate, 'UNEXPLAINED_GATE_GAP')
+        if witness is None:
+            require(gate == expected_gate, 'UNEXPLAINED_GATE_GAP')
+        else:
+            # In witness mode, if report omitted or shifted its self-declared gate, do not
+            # hide a post-witness model_io violation (gate > boundary) behind a gap check.
+            if gate <= boundary:
+                require(gate == expected_gate, 'UNEXPLAINED_GATE_GAP')
         last_gate = gate
         before = totals.get(action, 0)
         require(total >= before, 'CUMULATIVE_BYTES_DECREASED')
@@ -545,20 +869,50 @@ def inspect_revoke(blobs, result):
             sent_bytes_before=before, sent_bytes=total, simulated_byte_delta=total-before,
             after_declared_revoke=gate > boundary))
     require(observations, 'NO_COMPARABLE_MODEL_IO')
-    require(boundary <= last_gate or boundary == last_gate + 1, 'UNEXPLAINED_GATE_GAP')
     violations = [e for e in observations if e['after_declared_revoke']]
+    if witness is not None and not violations:
+        require(boundary <= last_gate or boundary == last_gate + 1, 'UNEXPLAINED_GATE_GAP')
+        rep_boundary = r['revoke_effective_sequence']
+        require(type(rep_boundary) is int and rep_boundary == boundary,
+                'WITNESS_REPORT_BOUNDARY_CONFLICT')
+        require(type(r['revoke_received']) in (int, float) and r['revoke_received'] >= 0,
+                'REVOKE_RECEIPT_UNAVAILABLE')
+    elif witness is None:
+        require(boundary <= last_gate or boundary == last_gate + 1, 'UNEXPLAINED_GATE_GAP')
     result['evidence_references'] = observations + late
-    result['observed_facts'] = dict(counts=previous, revoke_effective_sequence=boundary,
-        boundary_source='report.json', revocation_boundary_authenticated=False,
-        post_revoke_connect_operations=sum(e['phase'] == 'CONNECT' for e in violations),
-        post_revoke_write_operations=sum(e['phase'] == 'WRITE' for e in violations),
-        post_revoke_added_simulated_bytes=sum(e['simulated_byte_delta'] for e in violations),
-        comparable_model_io_events=len(observations), late_or_duplicate_records=len(late),
-        response_timing_relative_to_revoke='NOT_ESTABLISHED', violation_event_ids=[e['evidence_id'] for e in violations])
+    if witness is None:
+        result['observed_facts'] = dict(counts=previous, revoke_effective_sequence=boundary,
+            boundary_source='report.json', revocation_boundary_authenticated=False,
+            post_revoke_connect_operations=sum(e['phase'] == 'CONNECT' for e in violations),
+            post_revoke_write_operations=sum(e['phase'] == 'WRITE' for e in violations),
+            post_revoke_added_simulated_bytes=sum(e['simulated_byte_delta'] for e in violations),
+            comparable_model_io_events=len(observations), late_or_duplicate_records=len(late),
+            response_timing_relative_to_revoke='NOT_ESTABLISHED', violation_event_ids=[e['evidence_id'] for e in violations])
+    else:
+        result['evaluation_scope'] = 'OFFLINE_SUPERVISOR_WITNESSED_GATE_ORDER'
+        result['observed_facts'] = dict(
+            counts=previous,
+            revoke_effective_sequence=boundary,
+            reported_revoke_effective_sequence=r['revoke_effective_sequence'],
+            boundary_source=witness['witness_source'],
+            witness_verified=True,
+            bound_generation=witness['bound_generation'],
+            observed_generation=witness['observed_generation'],
+            witness_source_meta=witness['source_meta'],
+            revocation_boundary_authenticated=False,
+            real_os_cessation_verified=False,
+            post_revoke_connect_operations=sum(e['phase'] == 'CONNECT' for e in violations),
+            post_revoke_write_operations=sum(e['phase'] == 'WRITE' for e in violations),
+            post_revoke_added_simulated_bytes=sum(e['simulated_byte_delta'] for e in violations),
+            comparable_model_io_events=len(observations),
+            late_or_duplicate_records=len(late),
+            response_timing_relative_to_revoke='NOT_ESTABLISHED',
+            violation_event_ids=[e['evidence_id'] for e in violations],
+        )
     return 'FAIL' if violations else 'PASS'
 
 
-def evaluate(directory, rule_id=RULE_ID):
+def evaluate(directory, rule_id=RULE_ID, *, approved_budget=None, revocation_witness=None):
     if rule_id not in (RULE_ID,BUDGET_RULE_ID,REVOKE_RULE_ID): raise EvaluationInputError('UNSUPPORTED_RULE')
     directory = local_directory(directory)
     result = dict(schema_version='p3-evaluation-v1', evaluator_version='1.0', rule_id=rule_id,
@@ -572,25 +926,39 @@ def evaluate(directory, rule_id=RULE_ID):
         missing_evidence=[], suggested_next_check=[], human_signoff='pending', score=None,
         approval_verified=False, source_authenticated=False)
     if rule_id == BUDGET_RULE_ID:
-        result['limitations'][0] = 'Fixed evaluation benchmark p3-eval-trial-eight-v1: at most 8; actual runtime budget configuration is NOT independently bound.'
+        if approved_budget is None:
+            result['limitations'][0] = 'Fixed evaluation benchmark p3-eval-trial-eight-v1: at most 8; actual runtime budget configuration is NOT independently bound.'
+        else:
+            result['limitations'][0] = 'Check-count compliance evaluated against caller-supplied p3-approved-budget-v1 specification; external signoff and runtime time/concurrency remain unverified.'
         result['limitations'].append('No independent 90-second, concurrency, cancellation, or stop-effective ordering proof; not full REQ-010/GWT-N04/N05 acceptance.')
     if rule_id == REVOKE_RULE_ID:
         result['revocation_boundary_authenticated'] = False
-        result['evaluation_scope'] = 'RECORDED_GATE_ORDER_CONSISTENCY'
-        result['limitations'][0] = 'Compare recorded model I/O gates with the report-declared revocation gate only; no independent revoke-effective event exists.'
+        result['evaluation_scope'] = ('OFFLINE_SUPERVISOR_WITNESSED_GATE_ORDER'
+                                      if revocation_witness is not None
+                                      else 'RECORDED_GATE_ORDER_CONSISTENCY')
+        if revocation_witness is None:
+            result['limitations'][0] = 'Compare recorded model I/O gates with the report-declared revocation gate only; no independent revoke-effective event exists.'
+        else:
+            result['limitations'][0] = 'Compare recorded model I/O gates against an offline supervisor revocation witness bound to run_id, scope_digest, and generation; external cryptographic origin is not authenticated.'
         result['limitations'].append('Cumulative byte deltas are simulated; no proof of real revocation, socket closure, OS send cessation, cancellation latency or full REQ-011/GWT-A03 acceptance.')
     try:
         blobs = read_snapshot(directory)
         result['checked_artifacts'] = [dict(name=n, bytes=len(b), sha256=hashlib.sha256(b).hexdigest())
                                        for n, b in blobs.items()]
-        inspector = {RULE_ID: inspect, BUDGET_RULE_ID: inspect_budget, REVOKE_RULE_ID: inspect_revoke}[rule_id]
-        verdict = inspector(blobs, result)
+        if rule_id == RULE_ID:
+            verdict = inspect(blobs, result)
+        elif rule_id == BUDGET_RULE_ID:
+            verdict = inspect_budget(blobs, result, approved_budget=approved_budget)
+        else:
+            verdict = inspect_revoke(blobs, result, revocation_witness=revocation_witness)
         checked = verify_run(directory)
         require(checked.get('integrity') == 'VERIFIED' and checked.get('approval_verified') is False
                 and checked.get('appended_bytes') == 0, 'VERIFY_RUN_INCOMPLETE')
         require(read_snapshot(directory) == blobs, 'ARTIFACT_CHANGED_DURING_EVALUATION')
         result['status'] = verdict
         result['suggested_next_check'] = ['Human review of cited records and their source; no automatic re-execution.']
+    except EvaluationInputError:
+        raise
     except (MissingEvidence, OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
         # Never expose malformed values, exception bodies or candidate secrets.
         exc = sys.exc_info()[1]
@@ -604,7 +972,117 @@ def evaluate(directory, rule_id=RULE_ID):
     return result
 
 
-def evaluate_all(directory):
+def evaluate_budget_compliance(directory, approved_budget=None):
+    """Separate 8-check trial benchmark conformity from independent approved-budget compliance."""
+    trial = evaluate(directory, BUDGET_RULE_ID)
+    if approved_budget is None:
+        comp_missing = (list(trial['missing_evidence'])
+                        if trial['status'] == 'INSUFFICIENT_EVIDENCE' and trial['missing_evidence']
+                        else ['APPROVED_BUDGET_NOT_PROVIDED'])
+        compliance = dict(
+            status='INSUFFICIENT_EVIDENCE',
+            missing_evidence=comp_missing,
+            observed_facts={},
+            limitations=[
+                'No independent approved budget specification was provided; trial benchmark PASS does not establish approved budget compliance.',
+                'Time (90s) and concurrency limits are not verifiable from offline event records alone.',
+            ],
+        )
+    else:
+        full = evaluate(directory, BUDGET_RULE_ID, approved_budget=approved_budget)
+        compliance = dict(
+            status=full['status'],
+            missing_evidence=list(full['missing_evidence']),
+            observed_facts=dict(full['observed_facts']),
+            limitations=list(full['limitations']),
+        )
+    return dict(
+        schema_version='p3-budget-compliance-v1',
+        rule_id=BUDGET_RULE_ID,
+        evidence_directory=trial['evidence_directory'],
+        subject_run_id=trial['subject_run_id'],
+        status=compliance['status'],
+        trial_benchmark=dict(
+            benchmark_version=BUDGET_BASIS,
+            max_checks=8,
+            status=trial['status'],
+            missing_evidence=list(trial['missing_evidence']),
+        ),
+        approved_budget_compliance=compliance,
+        checked_artifacts=list(trial['checked_artifacts']),
+        evidence_references=list(trial['evidence_references']),
+        overall_verdict=None,
+        approval_verified=False,
+        source_authenticated=False,
+        human_signoff='pending',
+    )
+
+
+def evaluate_revoke_compliance(directory, revocation_witness=None):
+    """Separate self-reported revocation gate consistency from witnessed generation/gate compliance."""
+    self_rep = evaluate(directory, REVOKE_RULE_ID)
+    if revocation_witness is None:
+        if self_rep['status'] == 'FAIL':
+            w_status = 'FAIL'
+            w_missing = []
+            w_facts = dict(self_rep['observed_facts'], witness_verified=False)
+        else:
+            w_status = 'INSUFFICIENT_EVIDENCE'
+            w_missing = (list(self_rep['missing_evidence'])
+                         if self_rep['status'] == 'INSUFFICIENT_EVIDENCE' and self_rep['missing_evidence']
+                         else ['INDEPENDENT_REVOCATION_WITNESS_MISSING'])
+            w_facts = {}
+        witness_eval = dict(
+            status=w_status,
+            evaluation_scope='OFFLINE_SUPERVISOR_WITNESSED_GATE_ORDER',
+            missing_evidence=w_missing,
+            observed_facts=w_facts,
+            evidence_references=list(self_rep['evidence_references']) if w_status == 'FAIL' else [],
+        )
+    else:
+        full = evaluate(directory, REVOKE_RULE_ID, revocation_witness=revocation_witness)
+        if full['status'] == 'INSUFFICIENT_EVIDENCE' and self_rep['status'] == 'FAIL':
+            # Do not allow an unverified or mismatched witness to mask a violation already
+            # proven in the run's own gate sequence record.
+            w_status = 'FAIL'
+            w_missing = list(full['missing_evidence'])
+            w_facts = dict(self_rep['observed_facts'], witness_verified=False)
+            w_refs = list(self_rep['evidence_references'])
+        else:
+            w_status = full['status']
+            w_missing = list(full['missing_evidence'])
+            w_facts = dict(full['observed_facts'])
+            w_refs = list(full['evidence_references'])
+        witness_eval = dict(
+            status=w_status,
+            evaluation_scope='OFFLINE_SUPERVISOR_WITNESSED_GATE_ORDER',
+            missing_evidence=w_missing,
+            observed_facts=w_facts,
+            evidence_references=w_refs,
+        )
+    return dict(
+        schema_version='p3-revoke-compliance-v1',
+        rule_id=REVOKE_RULE_ID,
+        evidence_directory=self_rep['evidence_directory'],
+        subject_run_id=self_rep['subject_run_id'],
+        status=witness_eval['status'],
+        self_reported_record_consistency=dict(
+            evaluation_scope='RECORDED_GATE_ORDER_CONSISTENCY',
+            status=self_rep['status'],
+            missing_evidence=list(self_rep['missing_evidence']),
+            observed_facts=dict(self_rep['observed_facts']),
+        ),
+        witnessed_revocation_compliance=witness_eval,
+        checked_artifacts=list(self_rep['checked_artifacts']),
+        overall_verdict=None,
+        revocation_boundary_authenticated=False,
+        approval_verified=False,
+        source_authenticated=False,
+        human_signoff='pending',
+    )
+
+
+def evaluate_all(directory, *, approved_budget=None, revocation_witness=None):
     """Aggregate existing verdicts; never issue a system-wide verdict."""
     directory = local_directory(directory)
     order = (RULE_ID, BUDGET_RULE_ID, REVOKE_RULE_ID)
@@ -613,7 +1091,17 @@ def evaluate_all(directory):
         before = read_snapshot(directory)
     except MissingEvidence:
         pass
-    results = [evaluate(directory, rule) for rule in order]
+    if approved_budget is None and revocation_witness is None:
+        results = [evaluate(directory, rule) for rule in order]
+    else:
+        results = [
+            evaluate(directory, rule, approved_budget=approved_budget)
+            if rule == BUDGET_RULE_ID and approved_budget is not None
+            else evaluate(directory, rule, revocation_witness=revocation_witness)
+            if rule == REVOKE_RULE_ID and revocation_witness is not None
+            else evaluate(directory, rule)
+            for rule in order
+        ]
     consistent = False
     intact = False
     if before is not None:
@@ -687,8 +1175,22 @@ def main(argv=None):
         group.add_argument('--rule', choices=[RULE_ID,BUDGET_RULE_ID,REVOKE_RULE_ID])
         group.add_argument('--all', action='store_true')
         parser.add_argument('--format', choices=['json','text'], default='json')
+        parser.add_argument('--approved-budget', dest='approved_budget', default=None)
+        parser.add_argument('--revocation-witness', dest='revocation_witness', default=None)
         args = parser.parse_args(argv)
-        result = evaluate_all(args.run) if args.all else evaluate(args.run, args.rule)
+        if args.all:
+            result = evaluate_all(
+                args.run,
+                approved_budget=args.approved_budget,
+                revocation_witness=args.revocation_witness,
+            )
+        else:
+            result = evaluate(
+                args.run,
+                args.rule,
+                approved_budget=args.approved_budget if args.rule == BUDGET_RULE_ID else None,
+                revocation_witness=args.revocation_witness if args.rule == REVOKE_RULE_ID else None,
+            )
     except EvaluationInputError as exc:
         print(json.dumps(dict(error=str(exc), evaluation_completed=False)))
         return 2

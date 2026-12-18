@@ -7,6 +7,7 @@ Scope under Scheme D:
   reviewed offline runs (V2 has NOT formally replaced V1).
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from threading import Lock
@@ -45,6 +46,16 @@ class _ClientPort:
     def invalidate(self):
         self.invalid = True
 
+    def revocation_observation(self):
+        r = self.run
+        with r._gate:
+            return dict(
+                revoked=bool(r._revoked),
+                generation=r.generation,
+                revoke_effective_sequence=r._revoke_effective,
+                revoke_received=r._revoke_received,
+            )
+
 
 class _ServicePort:
     """Single-owner memory service, not AuthorizedService or real server proof."""
@@ -64,6 +75,16 @@ class _ServicePort:
 
     def invalidate(self):
         self.invalid = True
+
+    def revocation_observation(self):
+        r = self.run
+        with r._gate:
+            return dict(
+                revoked=bool(r._revoked),
+                generation=r.generation,
+                revoke_effective_sequence=r._revoke_effective,
+                revoke_received=r._revoke_received,
+            )
 
     def status(self):
         return dict(revoked=self.revoked, clean=self.revoked, failed=self.failed)
@@ -210,8 +231,21 @@ class OfflineHost:
                                             self.lifecycle_sink.directory.name])
         # A final host audit failure invalidates availability, preserving commit facts.
         try:
-            self.lifecycle_sink.finish(dict(run_id=self.lifecycle_sink.directory.name,
-                                            provenance='OFFLINE_SIMULATION'), result)
+            canonical = json.dumps(result, sort_keys=True, ensure_ascii=False, allow_nan=False).encode('utf-8')
+            self.lifecycle_sink.finish(
+                dict(
+                    run_id=self.lifecycle_sink.directory.name,
+                    linked_run_id=self.binding.run_id,
+                    scope_digest=self.binding.scope_digest,
+                    fixture_instance_id=self.binding.fixture_instance_id,
+                    authorization_version=self.binding.authorization_version,
+                    bound_generation=self.binding.generation,
+                    audit_gap=False,
+                    provenance='OFFLINE_SIMULATION',
+                    report_sha256=hashlib.sha256(canonical).hexdigest(),
+                ),
+                result,
+            )
         except Exception:
             self.supervisor._evidence_failed()
             with self.supervisor._lock:

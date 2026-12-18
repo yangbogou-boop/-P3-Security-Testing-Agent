@@ -10,13 +10,15 @@ import sqlite3
 from uuid import uuid4
 
 TYPES = {"software", "website", "api", "teaching"}
+BUSINESS_BASIS_KINDS = {"expected_truth", "approved_budget", "revocation_witness", "untrusted_case", "approved_exemptions"}
 KINDS = {"requirements", "openapi", "acceptance", "test_report", "run_report",
-         "run_manifest", "run_events", "evaluation", "authorization"}
+         "run_manifest", "run_events", "evaluation", "authorization", *BUSINESS_BASIS_KINDS}
 RUN_FILES = {"report.json": "run_report", "manifest.json": "run_manifest", "events.jsonl": "run_events"}
 SCOPES = {"functional", "interface", "evidence"}
 
 
-from task_snapshot import RegistryError, need, rebuild, revision, materials, fingerprint
+from task_snapshot import (BUSINESS_BASIS_SCHEMAS, RegistryError, need, rebuild,
+                           revision, materials, fingerprint)
 
 
 def clean(raw, key, limit, required=False):
@@ -166,6 +168,16 @@ class Registry:
                         except (ValueError,RecursionError) as exc: raise RegistryError("独立评价 JSON 无法解析。") from exc
                         need(isinstance(value,dict) and value.get("subject_run_id")==run_id,"独立评价与运行身份不符。")
                 cx.execute("INSERT OR IGNORE INTO bindings VALUES (?,?,?)",(run_id,oid,obj["version"]))
+            for bkind in BUSINESS_BASIS_SCHEMAS:
+                bdocs = [data for m, data in uploads if m["kind"] == bkind]
+                if not bdocs:
+                    continue
+                need(bool(run_id), f"外部业务依据 {bkind} 须关联离线运行。")
+                need(len(bdocs) == 1, f"同一任务仅允许登记一份 {bkind} 外部业务依据。")
+                try:
+                    json.loads(bdocs[0])
+                except (ValueError, RecursionError) as exc:
+                    raise RegistryError(f"外部业务依据 {bkind} JSON 无法解析。") from exc
             kinds = {m["kind"] for m,_ in uploads}
             missing = [key for key in ("requirements","acceptance") if key not in kinds]
             if scope == "interface" or obj["type"] == "api":
@@ -194,28 +206,44 @@ class Registry:
                                 for r in cx.execute("SELECT * FROM analyses WHERE task_id=? ORDER BY rowid DESC",(id,))])
             snap = None
             limits = []
-            if verify or view["analyses"]:
+            verified_attempted = bool(verify or view["analyses"])
+            if verified_attempted:
                 try:
                     snap = rebuild(self,cx,task)
                 except RegistryError as exc:
                     limits.append(str(exc))
+                    limits.append("未取得可信任务快照，六项业务验收评价不可用或已失效。" if task["run_id"]
+                                  else "任务未关联离线运行，未生成六项业务验收评价。")
             else:
                 limits.append("尚未执行详情核验。")
             for item in view["analyses"]:
                 bound = item.pop("snapshot", None)
                 seal = item.pop("binding_sha256", None)
+                legacy_missing_biz = isinstance(bound, dict) and "business_scenario_evaluation" not in bound
                 valid = bool(snap and bound == snap and seal == fingerprint([bound,item["result"],item["request"]]))
                 item["verified_binding"] = valid
+                if legacy_missing_biz:
+                    item["legacy_missing_business_snapshot"] = True
                 if not valid:
                     item["result"] = None
-                    limits.append("历史分析缺少有效绑定或原件已变化，已隐藏结论。")
+                    if legacy_missing_biz and snap is not None:
+                        limits.append("历史分析记录缺少六项业务评价快照，已按兼容降级策略隐藏旧分析结论。")
+                    else:
+                        limits.append("历史分析缺少有效绑定或原件已变化，已隐藏结论。")
             if snap:
                 limits.extend(snap["verification"]["limitations"])
+                limits.extend(snap["business_scenario_evaluation"]["limitations"])
                 if not snap["evaluation_source"]:
                     limits.append("未登记独立评价，不能形成规则判定。")
+                if snap["business_scenario_evaluation"]["has_insufficient_evidence"]:
+                    limits.append("六项业务验收评价存在证据不足项，缺失外部真值、批准预算、独立撤权见证或预批豁免时保留未定，人工签署待完成。")
             view.update(snapshot=snap, recorded_facts=(snap or {}).get("recorded_facts"),
                         recorded_rule_evaluation=(snap or {}).get("recorded_rule_evaluation"),
-                        overall_verdict=None, report_limits=list(dict.fromkeys(limits)))
+                        rule_evaluation_meta=(snap or {}).get("rule_evaluation_meta"),
+                        business_scenario_evaluation=(snap or {}).get("business_scenario_evaluation"),
+                        overall_verdict=None, human_signoff="pending",
+                        approval_verified=False, source_authenticated=False,
+                        report_limits=list(dict.fromkeys(limits)))
             if include_run and snap and task["run_id"] and task["run_id"]!=self.sample:
                 view["run_files"]={m["kind"]:dict(name=m["name"],data=base64.b64encode(r[1]).decode("ascii"))
                                    for r in cx.execute("SELECT data,body FROM materials WHERE task_id=?",(id,))
@@ -262,8 +290,8 @@ class Registry:
     def supplement(self,raw):
         id=clean(raw,"id",40,True)
         uploads=self._uploads(raw.get("files",[]))
-        need(all(m["kind"] not in [*RUN_FILES.values(),"evaluation"] for m,_ in uploads),
-             "关联运行及其规则评价在任务建立时锁定。")
+        need(all(m["kind"] not in [*RUN_FILES.values(),"evaluation",*BUSINESS_BASIS_KINDS] for m,_ in uploads),
+             "关联运行、规则评价及外部业务依据在任务建立时锁定。")
         with self.db() as cx:
             cx.execute("BEGIN IMMEDIATE")
             task=self._one(cx,"tasks",id)

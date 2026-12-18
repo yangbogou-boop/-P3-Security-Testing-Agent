@@ -88,6 +88,7 @@ class Supervisor:
         self._failure_sequence=None;self._reset_commit_sequence=None
         self._reset_commit_count=0;self._committed_fixture_id=None;self._next_fixture=None
         self._reset_status='NOT_REQUESTED';self._reset_rejection_reason=None
+        self._revocation_witness=None
 
     def attach_evidence(self,coordinator):
         if type(coordinator) is not EvidenceCoordinator or coordinator.binding!=self.binding or self.state!='BOUND' or self.coordinator is not None:
@@ -140,6 +141,10 @@ class Supervisor:
         if self.evidence is None: return
         with self._lock:
             event=dict(kind=kind,run_id=self.binding.run_id,generation=self.binding.generation,
+                       scope_digest=self.binding.scope_digest,
+                       fixture_instance_id=self.binding.fixture_instance_id,
+                       authorization_version=self.binding.authorization_version,
+                       revocation_witness=self._revocation_witness,
                        reset_commit_sequence=self._reset_commit_sequence,failure_sequence=self._failure_sequence,
                        reset_commit_count=self._reset_commit_count,committed_fixture_id=self._committed_fixture_id,
                        reset_status=self._reset_status,reset_rejection_reason=self._reset_rejection_reason,
@@ -165,6 +170,27 @@ class Supervisor:
             except Exception:failed=True
         if failed:
             with self._lock:self.state='FAILED';self.reason='REVOKE_ERROR'
+        else:
+            obs=None
+            observer=getattr(self.client,'revocation_observation',None)
+            if callable(observer):
+                try:obs=observer()
+                except Exception:obs=None
+            if isinstance(obs,dict):
+                with self._lock:
+                    self._revocation_witness=dict(
+                        schema_version='p3-revocation-witness-v1',
+                        witness_source='OFFLINE_SUPERVISOR_LIFECYCLE',
+                        linked_run_id=self.binding.run_id,
+                        scope_digest=self.binding.scope_digest,
+                        fixture_instance_id=self.binding.fixture_instance_id,
+                        authorization_version=self.binding.authorization_version,
+                        bound_generation=self.binding.generation,
+                        observed_generation=obs.get('generation'),
+                        witness_revoke_sequence=obs.get('revoke_effective_sequence'),
+                        witness_revoke_received=obs.get('revoke_received'),
+                        source_authenticated=False,
+                    )
         self._emit('revocation_requested')
         with self._lock:self._revocation_done=True
 
@@ -209,6 +235,7 @@ class Supervisor:
                     committed_generation=self.binding.generation+1 if self._reset_commit_count else None,
                     next_fixture_available=self._next_fixture is not None,
                     reset_status=self._reset_status,reset_rejection_reason=self._reset_rejection_reason,
+                    revocation_witness=self._revocation_witness,
                     network_status='PENDING_AUTHORIZATION',replay_allowed=False)
 
     def prepare_next(self,mode):

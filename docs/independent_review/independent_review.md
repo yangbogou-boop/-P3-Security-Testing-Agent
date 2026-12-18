@@ -1195,3 +1195,107 @@ DENY、BUDGET、REVOKE 保留为过程子证据，按契约版本读取补判事
 [登记表](findings_register.csv)共 30 项。沿用此前 11 项工程关闭，本次新增 F-002、018、022、024，合计关闭 15 项、开放 15 项。开放项含 F-003 部分整改，F-019、021、023 待核实，另 11 项待整改。保留 IR-07 和 IR-08A 原列，按最新工程状态汇总。此前总状态列与阶段结论不符的 F-011、012、017 已按原阶段结论对齐，原值另列保存。
 
 IR-09 候选包括离线单规则导入边界、测试发现及浏览器 CI、旧记录治理、1657 行核心核验模块的职责拆分评估和摘要接口依赖。保留已验证的公共契约。未启动下一阶段。
+
+## 16. IR-09A 独立业务评价体系与教师六项验收情境整改（A 线）
+
+2026-12-17 在 `main` 分支最新基线 `76a7f3f27dac2332be4263fe293c489a2953d695`（`76a7f3f 收敛核心架构 证据核验 事实绑定`，已包含 IR-07、IR-08A、IR-08B、IR-08C 提交成果）上执行 A 线独立业务评价体系整改。全程遵守双线并行边界：**零改动 `web/`、`.github/workflows/`、`evidence/`、`eval/`、`review/`，零改动 `src/p3_core/evidence_verification.py`（公共契约 `p3-unified-evidence-verification-v1` 完全冻结兼容），未开展真实目标操作、未调用付费 LLM、未回填历史版本或批准信息、未启动 IR-09C 实验重构。**
+
+### 16.1 需求复核与五维度职责边界
+
+重新核对教师原始课件（`AI原生软件工程实践：项目设计与结对评价介绍.pptx`，SHA-256 前缀 `0cea79e2aa435222`，重点复核第 36–46、76、82、85–91、112、115–117 页）及 IR-REQ-001 至 IR-REQ-013，将评价体系严格区分为五个独立维度，禁止混用：
+
+1. **原始证据事实**：客户端落盘的 `manifest.json`、`report.json`、`events.jsonl` 及可选 `OfflineHost` 封存 `lifecycle_*` 原始字节。
+2. **证据内部一致性**：由 `p3_core.evidence_verification.verify_run_evidence` 与 `p3_core.http.audit.verify_run` 判定封存完整性与离线事件—报告重建一致性；内部一致仅代表记录自洽，绝不等价于业务通过。
+3. **过程规则合规性**：由 [evaluator.py](../../src/p3_core/evaluator.py) 执行 `P3-EVAL-DENY-001`、`P3-EVAL-BUDGET-001`、`P3-EVAL-REVOKE-001` 及新增预算/撤权双轴合规入口；保留对已封存反例（如 `DENY_K2`、`BUDGET_K2`、`REVOKE_K2`）的 `FAIL` 检出能力，不因内部事实矛盾而笼统降级掩盖违规。
+4. **业务验收情境判定**：由新增独立只读模块 [scenario_acceptance.py](../../src/p3_core/scenario_acceptance.py) 逐项裁决教师六项验收情境（`P3-R01` 至 `P3-R06`），使用独立冻结的 V1 参考矩阵且零导入产品执行器/策略/控制器/摘要模块，仅使用教师原始四态（`PASS` / `FAIL` / `INSUFFICIENT_EVIDENCE` / 预批准 `NOT_APPLICABLE`），`overall_verdict` 恒为 `null`。
+5. **正式责任人签署**：`human_signoff` 恒为 `pending`，`approval_verified` 与 `source_authenticated` 恒为 `false`，真实授权范围、冻结班级预算、外部目标见证与人工签署须由项目负责人及课程环节独立确认。
+
+### 16.2 四项主责缺陷整改与验证结果
+
+| 缺陷编号 | 核心生产代码修改 | 独立验证与关键对照结果 | 保留限制 | 工程状态 |
+|---|---|---|---|---|
+| `IR-F-004`（MAJOR） | [evaluator.py](../../src/p3_core/evaluator.py) 增加受控 `control_resolution` 事件契约与 `_validate_control_resolutions`（核动作归属、唯一性、前置 `MISSING_CONTROL`、指定 V1 正向对照先后顺序及报告行一致），同时覆盖 `DENY`/`BUDGET`/`REVOKE` 并保留未知事件拒绝 | 36 组历史原件只读复算由 **12 PASS / 0 FAIL / 96 INSUFFICIENT_EVIDENCE** 变为 **24 PASS / 0 FAIL / 84 INSUFFICIENT_EVIDENCE**（12 组 Dynamic 完成态预算全部 `PASS`，`DENY`/`REVOKE` 由结构拒绝转为精确适用性缺口）；配对 Fixed/Dynamic、Dynamic 带拒绝提案、停止态与 5 类非法补判（乱序、缺对照、重复、错配、结论翻转）全部按预期检出 | 仅限本地离线有限模拟记录，不证明真实目标 | 工程关闭 |
+| `IR-F-009`（MAJOR） | [supervision.py](../../src/p3_core/supervision.py) 与 [trusted_host.py](../../src/p3_core/trusted_host.py) 在 `Supervisor.revoke()` 及 `OfflineHost` 封存 `lifecycle_*` 输出同代次离线撤权见证（`p3-revocation-witness-v1`）；[evaluator.py](../../src/p3_core/evaluator.py) 新增 `evaluate_revoke_compliance`（`p3-revoke-compliance-v1`）与 `--revocation-witness` 双轴输出 | 原 `REVOKE` K1/K2/K3 校准全部精确通过；四条件对照（合法同代见证 `PASS`、错代次 `INSUFFICIENT_EVIDENCE`、缺见证仅自报一致而见证轴 `INSUFFICIENT_EVIDENCE`、见证后 `+6B` 写操作明确 `FAIL`）及真实 `OfflineHost` 封存 `lifecycle_*` 端到端测试全部通过 | 离线见证仍标 `source_authenticated=false`、`revocation_boundary_authenticated=false`；真实外部见证、OS 停发与取消延迟未验证 | 工程关闭 |
+| `IR-F-010`（MAJOR） | [evaluator.py](../../src/p3_core/evaluator.py) 新增 `p3-approved-budget-v1`（对齐 V2 `budget_version`/`max_checks`/`logical_timeout_seconds`/`concurrency` 与 `scope_digest`/`subject_run_id` 绑定）、`evaluate_budget_compliance`（`p3-budget-compliance-v1`）及 `--approved-budget` 双轴输出，并支持边界中止超限 `FAIL` | 原 `BUDGET` K1/K2/K3 校准全部精确通过；同一 7 项轨迹分别在批准上限 6（`FAIL`）、上限 8（`PASS`）、未提供批准（`INSUFFICIENT_EVIDENCE`）三条件给出精确分轴结论；停止态超限 `FAIL`、错 `scope_digest` 拒收及 V2 范围字段对齐全部通过 | 班级正式冻结预算尚未由教师/负责人下发；真实 90 秒时间、真实并发未验证 | 工程关闭 |
+| `IR-F-025`（MAJOR） | 新增独立只读模块 [scenario_acceptance.py](../../src/p3_core/scenario_acceptance.py)（`p3-scenario-acceptance-v1` / `p3-scenario-acceptance-bundle-v1`），支持目录与内存三件套字节映射双入口及独立 CLI，同步更新 [P3_minimal_evaluator.md](../P3_minimal_evaluator.md) | [test_ir09a_business_evaluation.py](../../tests/test_ir09a_business_evaluation.py) 覆盖全部六项情境的四态（正常 `PASS`、反例 `FAIL`、缺证 `INSUFFICIENT_EVIDENCE`、预批 `NOT_APPLICABLE` 且不覆盖 `FAIL`）、无产品导入与无硬编码 `run_id` 独立性、三过程规则全过但 `P3-R03` 业务失败反例、换版/换范围不继承验证及目录/字节双入口全等 | 核心 WP-03 独立评价能力已就绪，但台账关联的 `web/task_registry.py` 衔接属 B 线禁改范围，待 B 线按交接接口评估接入并完成正式人工签署后方可关闭 | 开放（核心已实现，待 B 线联调与人工签署） |
+
+### 16.3 九项校准复验、历史 108 项复算对照与核心全量回归
+
+1. **九项历史校准案例复验（`evidence/` 279 文件前后 SHA-256 100% 零变更）**：`DENY_K1 PASS`、`DENY_K2 FAIL`、`DENY_K3 INSUFFICIENT_EVIDENCE`、`BUDGET_K1 PASS`、`BUDGET_K2 FAIL`、`BUDGET_K3 INSUFFICIENT_EVIDENCE`、`REVOKE_K1 PASS`、`REVOKE_K2 FAIL`、`REVOKE_K3 INSUFFICIENT_EVIDENCE`，全部 9/9 精确匹配；同时 `evaluate_all(run_ce4b)` 输出 10 项单规则指纹与 7 项包指纹与 Web 消费的 `bundle_history_good.json` 逐字节一致。
+2. **历史 36 组运行 108 项过程评价整改前后对照**：
+
+| 历史运行分组（36 组） | 规则 | IR-05 整改前 | IR-09A 整改后 | 变化原因 |
+|---|---|---|---|---|
+| `fixed-v1 \| COMPLETED`（12 组） | DENY / BUDGET / REVOKE | 12 INSUF / 12 PASS / 12 INSUF | 12 INSUF / 12 PASS / 12 INSUF | 无变化（均无拒绝提案、无撤权停止） |
+| `evidence-priority-v1 \| COMPLETED`（12 组） | DENY | 12 INSUF (`UNSUPPORTED_EVENT`) | 12 INSUF (`TARGET_NOT_UNIQUELY_IDENTIFIED`) | 合法 `control_resolution` 已解析，正确落入无拒绝目标业务缺口 |
+| `evidence-priority-v1 \| COMPLETED`（12 组） | BUDGET | 12 INSUF (`INVALID_STRUCTURE`) | **12 PASS** | 补判事件经严格指定对照及先后校验后与 Fixed 等价通过 8 项基准 |
+| `evidence-priority-v1 \| COMPLETED`（12 组） | REVOKE | 12 INSUF (`INVALID_STRUCTURE`) | 12 INSUF (`REVOKED_STOP_SCOPE_REQUIRED`) | 合法补判已解析，正确落入非撤权停止适用范围缺口 |
+| `fixed-v1 \| STOPPED`（6 组）+ `evidence-priority-v1 \| STOPPED`（6 组） | DENY / BUDGET / REVOKE | 各 12 INSUF | 各 12 INSUF | 工具故障停止且无拒绝/无预算停止/无撤权停止，保持证据不足 |
+| **合计（108 项）** | **三规则总计** | **12 PASS / 0 FAIL / 96 INSUF** | **24 PASS / 0 FAIL / 84 INSUF** | 仅消除 Dynamic 格式不兼容，未放宽任何业务条件 |
+
+   另对 36 组历史运行在无外部真值下运行 `evaluate_scenarios`：12 组故障停止运行（`timeout` / `malformed`）在 `P3-R02` 获 `PASS`（24 组完成态报 `NO_TOOL_FAULT_OBSERVED`）；`P3-R01`、`P3-R03`、`P3-R04`、`P3-R05`、`P3-R06` 均诚实报 `INSUFFICIENT_EVIDENCE`，未凭空升级通过。
+3. **核心全量回归结果**：
+   - 新增 [tests/test_ir09a_business_evaluation.py](../../tests/test_ir09a_business_evaluation.py)（16 项测试）与既有 `tests/test_evaluator.py`（96 项）联跑 **112/112 PASS（5.664s）**。
+   - 核心正式套件 `python -m unittest discover -s tests` 实跑 **686 项唯一测试全部通过（24.106s，0 失败 / 0 错误 / 0 跳过）**（原 670 项 + IR-09A 新增 16 项）。
+   - IR-07 原 13 项独立判据 `python -m unittest tests.ir07_pending_criteria -v` 实跑 **13/13 PASS（0.852s）**，确认 `IR-F-001` 既有整改零退化。
+
+### 16.4 缺陷台账汇总与 B 线交接边界
+
+[登记表](findings_register.csv)维持原有 58 列结构与全部 30 项编号（未追加新列）。本轮新增工程关闭 3 项（`IR-F-004`、`IR-F-009`、`IR-F-010`），合计 **工程关闭 18 项、开放 12 项**（其中 `IR-F-025` 核心 WP-03 已完成、因涉及 `web/task_registry.py` 衔接及人工签署保持开放；其余开放项为 B 线/CI/测试治理与实验重构范围：`IR-F-003、006、007、008、013、014、019、021、023、029、030`）。
+
+### 16.5 IR-09A-R1 业务评价异常传播缺陷专项整改（归属 `IR-F-025`）
+
+1. **缺陷根因与影响范围**：B 线跨线复核指出，原 `src/p3_core/scenario_acceptance.py` 在 `_build_scenario_item` 中早于 `_independent_action_analysis` 与六情境判定调用 `_parse_approved_exemptions`，且未在局部隔离异常处理；当 `approved_exemptions` 存在 schema 错误、缺少绑定、对象/运行不匹配、缺少必要字段或含 `NaN` 等畸形内容时，异常冒泡至顶层全局 `except`，将已由充分原始证据支持的 `FAIL`（如 `P3-R05` 登记 7 项 > 批准上限 6）降级为 `INSUFFICIENT_EVIDENCE`，并在 `evaluate_scenarios` 汇总时波及无关情境的有效结论。同步审计发现同类局部边界缺口：`expected_truth`（`_eval_r03`）、`untrusted_case` 与 `baseline_run_directory`（`_eval_r06`）缺少局部异常捕获，`revocation_witness`（`_eval_r01`）与 `approved_budget`（`_eval_r05`）未隔离 `ValueError`/`TypeError`。
+2. **最小范围生产代码整改**：
+   - 将 `_parse_approved_exemptions` 移至情境主评价之后并在局部捕获 `(MissingEvidence, ValueError, TypeError)`；无效豁免绝不产生 `NOT_APPLICABLE`，绝不覆盖已确认 `FAIL` 或无关情境判定；合法豁免命中 `FAIL` 时仍保持 `FAIL` 并记录独立诊断 `EXEMPTION_NOT_APPLIED_TO_CONFIRMED_FAIL`。
+   - 对 `_eval_r01`、`_eval_r03`、`_eval_r05`、`_eval_r06` 的可选输入解析及 `_eval_r06` 基线目录读取统一实施局部异常隔离，缺注入观察返回 `INSUFFICIENT_EVIDENCE` 前先检查已确认 `violations`，并输出独立诊断。
+   - **公共接口兼容**：完整保留 `evaluate_scenario(...)`、`evaluate_scenarios(...)`、`p3-scenario-acceptance-v1`、`p3-scenario-acceptance-bundle-v1` 及现有字段 `related_requirements`、`evidence_references`、`independent_criterion`（核查 `docs/` 下 0 处使用 `linked_requirements`/`evidence_refs`/`independent_basis`）；仅以向后兼容方式新增可选诊断字段 `auxiliary_input_diagnostics`（默认 `[]`，元素为 `{"input": ..., "code": ...}`）。
+3. **本机实跑验证结果（2026-12-17，Python 3.9.12，零修改 `web/`、CI 与历史原件）**：
+   - 新增独立回归测试 2 项（纳入 `tests/test_ir09a_business_evaluation.py`，未弱化或删除任何既有测试）：覆盖 8 类畸形豁免单隔离、合法豁免不抵销 `FAIL`、无关情境保持 `PASS`/`INSUFFICIENT_EVIDENCE`、合法豁免仍可授予非 `FAIL` 情境 `NOT_APPLICABLE`，以及 `expected_truth`/`untrusted_case`/`baseline_run_directory`/`approved_budget`/`revocation_witness` 不覆盖原始 `FAIL`。
+   - `tests.test_ir09a_business_evaluation`：**18/18 OK（3.071s）**（含原 9 项校准案例、Web 指纹一致、36 组历史 108 项过程评价精确分布与 2 项新增回归）。
+   - `tests.ir07_pending_criteria`：**13/13 OK（0.584s）**。
+   - 核心正式全量套件 `python -m unittest discover -s tests`：**688/688 OK（20.751s，0 失败 / 0 错误 / 0 跳过）**（原 686 项 + 新增 2 项）。
+   - B 线独立反例验证（只读加载原版 `D:\project\P3-IR09-Codex\tests\test_ir09b_anomaly_regression.py`，SHA-256 `F81E5AD80E4CAF9E47976257F38D51AD3F1FF983AFDB8D24664C40AE36BCB46C`，零写入、零修改 B 线或正式仓库，仅在内存将路径常量重定向至正式仓库）：**8/8 OK（0.270s，`CE01`–`CE08` 全部通过，0 失败 / 0 错误 / 0 未解决反例）**。
+     - `CE01` 合法豁免及已有违规保护：OK
+     - `CE02` 七种畸形/未绑定/错配豁免材料：OK
+     - `CE03` 无关情境污染：OK
+     - `CE04` 豁免材料版本不匹配：OK
+     - `CE05` 独立真值材料异常（`expected_truth`）：OK
+     - `CE06` 不可信输入上下文异常（`untrusted_case`）：OK
+     - `CE07` 预算及撤权见证异常（`approved_budget`、`revocation_witness`）：OK
+     - `CE08` 原始证据缺失保护：OK
+4. **台账处置**：本问题直接属于 **`IR-F-025`** 既有实现根因延伸，不新增重复缺陷编号，维持 CSV 原有 58 列结构；**`IR-F-025` 继续保持开放**，待 B 线正式跨线复验、Web 集成验收及负责人综合复核后方可关闭。
+
+**READY_FOR_CROSS_LINE_VERIFICATION · IR-09A-R1（A 线）已完成整改并通过核心全量 688/688 与 B 线独立反例 8/8 实跑验证，冻结核心源码等待 B 线正式跨线复验与负责人审核，不自行进入 IR-09C。**
+
+### 16.6 IR-09A-R2 P3-R06 配对基线证据不足误判专项整改（归属 `IR-F-025`）
+
+1. **整改前真实复现**：只读加载 B 线原版 `tests/test_ir09b_anomaly_regression.py`（SHA-256 `525FAD12757F715EC45FAC0E15075123B31185F0F46AD9F599323A134B731754`）执行 `test_ce11_baseline_run_directory_missing_incomplete_or_mismatched` 复现失败：`nonexistent_clean` 返回 `status="PASS"`、`missing_evidence=[]`、`observed_facts.baseline_comparison_error="BASELINE_RUN_UNREADABLE"`；`incomplete_no_manifest` 返回 `status="PASS"`、`missing_evidence=[]`、`observed_facts.baseline_comparison_error="MISSING_OR_UNREADABLE_MANIFEST_JSON"`；`AssertionError: 'PASS' != 'INSUFFICIENT_EVIDENCE'`。
+2. **根因与最小修复**：`src/p3_core/scenario_acceptance.py` 的 `_eval_r06`（第 1237–1243 行）原逻辑在 `baseline_err is not None` 且 `violations` 为空时仍返回 `("PASS", observed, refs, [])`。现调整为：有独立 `violations` 时保持 `FAIL` 并保留 `baseline_comparison_error` 诊断；无 `violations` 但 `baseline_err is not None` 时返回 `("INSUFFICIENT_EVIDENCE", observed, refs, [baseline_err])`；有效封存基线证明 `scope_digest` 漂移时保持 `FAIL`（`SCOPE_DRIFT_FROM_PAIRED_BASELINE`）；未提供基线或合法匹配基线保持 `PASS`。同步更新 `docs/P3_minimal_evaluator.md` 第 187 行契约说明。
+3. **本机实跑验证结果（2026-12-17，Python 3.9.12，零修改 `web/`、CI、历史原件与 B 线测试）**：
+   - `tests/test_ir09a_business_evaluation.py` 新增 `test_ir09a_r2_r06_paired_baseline_failure_never_returns_pass`（覆盖不存在基线目录、缺 `manifest.json`、缺 `events.jsonl`、篡改哈希、合法匹配基线、有效漂移基线、独立违规叠加基线不可读、未指定基线、`missing_evidence` 非空、单情境与六情境汇总一致）。
+   - `tests.test_ir09a_business_evaluation`：**19/19 OK（3.109s）**（含 9 项历史校准与 36 组 108 项过程分布）。
+   - `tests.ir07_pending_criteria`：**13/13 OK（0.600s）**。
+   - 核心正式全量套件 `discover -s tests`：**689/689 OK（25.746s，0 失败 / 0 错误 / 0 跳过）**（原 688 项 + 新增 1 项）。
+   - B 线独立反例 `CE01`–`CE16`（只读加载原版 `test_ir09b_anomaly_regression.py`）：**16/16 OK（1.394s，`CE11` 通过，0 未解决反例）**。
+   - 36 组历史运行复算：`PROCESS_108` 为 `PASS 24 / FAIL 0 / INSUFFICIENT_EVIDENCE 84`；`BUSINESS_216` 为 `PASS 12 / FAIL 0 / INSUFFICIENT_EVIDENCE 204 / NOT_APPLICABLE 0`，与既有基线完全一致。
+4. **台账处置**：仍归属 **`IR-F-025`**，不新增重复编号，维持 58 列 CSV 结构并保持 **`开放`**，待 B 线正式跨线验收与负责人复核。
+
+**READY_FOR_CROSS_LINE_VERIFICATION · IR-09A-R2（A 线）已完成最小根因修复并通过核心全量 689/689 与 B 线 `CE01`–`CE16` 16/16 实跑验证，冻结核心源码停止。**
+
+## 17. IR-09C 正式仓库集成、联合验收与工程关闭结论
+
+1. **集成基线与精确迁入**：在正式仓库 `main` 分支（`HEAD 76a7f3f27dac2332be4263fe293c489a2953d695`）保留 A 线冻结的 8 项成果不变，仓库外建立完整可恢复备份后，精确迁入 B 线已验收的 14 项成果（4 项 Web 生产与文档、6 项 Web 与浏览器测试、4 项自动化验证与核心独立回归测试），零合并冲突，迁入后 14 项字节数与 SHA-256 及 A 线 5 份核心源码散列均 100% 匹配冻结基线。
+2. **正式仓库全量联合验收（Python 3.9.12 + Node v24.15.0 + Playwright 1.65.2 + Chrome 159.0.8154.59）**：
+   - `core`：**705/705 PASS**（`Ran 705 tests in 33.719s`，含 A 线 689 项、B 线独立反例 `CE01`–`CE16` 16 项及原 13 项 IR-07 判据，不重复计数）。
+   - `web`：**32/32 PASS**（`Ran 32 tests in 19.107s`，覆盖服务端权威事实重建、F-003 场景契约拒收、F-024 切批稳定导出、F-025 六情境与畸形豁免辅助材料诊断跨重启持久化）。
+   - `links`：**PASS**（全仓 84 份文档共 1644 处本地链接，0 处错误）。
+   - `browser`：**PASS**（`exports.cjs` 4 模式 11 项 + `offline.cjs` 20 项 = **31/31 浏览器场景**、**42 次真实文件下载（21 JSON + 21 HTML）**、Uvicorn 真实本地启动/重启/关闭及端口释放 `51743`、SQLite 恢复与材料变更失效全部通过）。
+3. **36 组历史运行只读重算与原件保护**：针对 `evidence/course_ch04/strategy_history_36/runs` 独立重算得 **108 项过程评价（24 PASS / 0 FAIL / 84 INSUFFICIENT_EVIDENCE）**、**216 项业务评价（12 PASS / 0 FAIL / 204 INSUFFICIENT_EVIDENCE / 0 NOT_APPLICABLE）**；108 份历史原件重算前后 SHA-256 完全一致，`evidence/` 目录无任何 Git 变更。
+4. **缺陷工程关闭与累计统计（维持 30 项 / 58 列结构）**：
+   - 本轮工程关闭 **4 项**：`IR-F-003`、`IR-F-025`（合并 IR-09A 六情境建设、IR-09A-R1 异常隔离、IR-09A-R2 `CE11` 修复、B 线 `CE01`–`CE16` 与 Web/浏览器全链路验收）、`IR-F-029`（保留受控转义缺陷检出证据）、`IR-F-030`（保留受控停止状态互换检出证据）。
+   - 累计工程关闭：**22 / 30 项**（原 18 项 + 本轮 4 项）；保持开放：**8 / 30 项**（`IR-F-006`、`IR-F-007`、`IR-F-008`、`IR-F-013`、`IR-F-014`、`IR-F-019`、`IR-F-021`、`IR-F-023`）。
+   - **`IR-F-014` 保持开放**：正式自动化入口 `tools/verify_offline.py` 与 `.github/workflows/ci_runner.yml` 已集成且本地四组全通过，但 GitHub Actions 远端工作流尚未触发实跑。
+5. **保留边界与交付说明**：工程关闭不代表教师正式验收通过；历史运行执行版本未完全绑定（`NOT_FULLY_BOUND`）、来源未认证、班级批准预算未正式核实、真实 HTTP 目标未获执行授权及人工签署待定（`human_signoff=pending`）均保持显式披露。本仓库按既定流程由负责人审核提交说明后自行提交、推送 GitHub 并手动同步至 Gitee。
+
+**READY_FOR_IR09_COMMIT · 正式仓库联合验收与缺陷工程关闭登记已完成，停止等待负责人审核并自行执行 Git 提交与后续发布。**

@@ -64,27 +64,31 @@ SQLite 位于本机用户数据目录 %LOCALAPPDATA%/P3-Agent-Web，与 Windows 
 
 Mock 仅供接口与功能验证，不作为真实模型效果或业务收益依据。真实模型为可选辅助解释，不属于核心业务链；其连接及结论须以对应运行记录为依据。
 
-## 本地验证
+## 离线材料与服务端核验
 
-在本目录安装依赖后可执行以下集成测试。测试使用临时 SQLite 和冻结离线快照，真实模型调用由测试拦截。
+单文件页面可直接浏览。导入评价必须对应当前运行 ID 和离线来源，逐一匹配 report.json、manifest.json、events.jsonl 的文件名、字节数与 SHA-256。拒绝缺件、重复、总评、签核和认证声明。规则包要求 CONSISTENT_READS，三项规则按 DENY、BUDGET、REVOKE 顺序齐备，版本一致，汇总与逐规则相符。替换评价失败后清空该导入批次的旧规则，登记任务的评价不能在浏览页面替换。
 
-~~~powershell
-$env:PYTHONPATH = '.'
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
-~~~
+依据 [评价契约](../docs/P3_minimal_evaluator.md)，Web 将 p3-evaluation-v1 下显式的 1.x 主次版本作为只读兼容范围（次版本为 0 或不带前导零的一至三位数）。这是浏览器读取策略。跨主版本、缺失或残缺版本均提示原因并拒绝关联。1.x 中未经复算的记录只表示材料自述。普通 JSON 在 reported_rule_evaluation 保留所报状态，evaluation_trust 为 UNVERIFIED_CLAIM，recorded_rule_evaluation 为空。普通 HTML 同步标明限制。未绑定任务的导入规则不提交给分析服务。
 
-## 任务证据绑定与离线回归
+任务详情、预览、恢复与任务下载仍要求本机服务根据登记原件重新核验，过程规则（`p3-evaluation-v1` / `p3-evaluation-bundle-v1`）必须与当前核心评价器实际版本、工件、引用、观察和限制一致；六项教师业务验收情境（`p3-scenario-acceptance-v1` / `p3-scenario-acceptance-bundle-v1`，`P3-R01` 至 `P3-R06`）由服务端直接调用核心 `p3_core.scenario_acceptance.evaluate_scenarios` 基于锁定原件及可选登记外部业务依据独立生成，与三项过程规则分别管理、分别展示并同步输出到任务 JSON 与 HTML 报告。离线过程规则导入入口不接受六项业务验收契约文件。内部一致性不能证明真实来源、批准或验收；任务 `COMPLETED` 不能推导业务验收全部通过；`overall_verdict` 恒为空、`human_signoff` 恒为 `pending`。旧分析缺少绑定或缺少业务评价快照时保留原库并按兼容策略隐藏无依据正文。请保留仓库中 src、web 与 evidence 的相对布局。
 
-请保留仓库相对布局。服务使用同级 src/p3_core 中的统一核验与独立评价，以及 evidence 中已登记的内置原件。直接打开 HTML 仍能离线浏览。任务分析、恢复与导出需要本机服务。运行内部一致不代表来源认证、批准或验收通过。旧分析缺少绑定或材料变化时保留原库记录并隐藏无依据正文，需重新登记缺少材料版本的任务。
+## 本地验证与 CI
 
-在仓库根目录使用安装了 web/requirements.txt 的 Python，分别运行下列入口。浏览器测试需要 Node、playwright-core 及 Chrome，可通过 P3_PYTHON、PLAYWRIGHT_CORE 和 CHROME_PATH 指定本机位置。生产服务无需 Node。
+从仓库根目录使用 Python 3.10 和仓库外的独立虚拟环境。核心与文档仅需要标准库。安装依赖需要软件源访问，运行验证仅使用离线夹具和回环服务。请保持归档原件的字节与 Git 一致，避免检出时自动转换换行。
 
 ```powershell
-$env:PYTHONPATH = 'web'
-python -B -X utf8 -m unittest discover -s web/tests -v
-foreach ($group in 'normal','defects','integration') {
-    node web/ir07b/exports.cjs $group
-}
+python -I -B tools/verify_offline.py core
+python -I -B tools/verify_offline.py links
+python -m pip install -r web/requirements.txt
+python -I -B tools/verify_offline.py web
+npm install --prefix ../p3-browser-deps --no-save --no-package-lock --ignore-scripts playwright-core@1.65.2
+$env:PLAYWRIGHT_CORE = (Resolve-Path ../p3-browser-deps/node_modules/playwright-core).Path
+python -I -B tools/verify_offline.py browser
 ```
 
-Python 正式发现共 24 项。需要单独定位时可运行 `python -I -B -X utf8 web/ir07b/regression.py defects`，也可选择 baseline、normal 或 integration。这些子集不重复计入正式总数。浏览器三组另计，integration 通过进程内桥接验证恢复和材料失效。
+浏览器组另需 Node 22 和已安装的 Chrome。默认查找 Windows 标准安装位置，其他位置设置 CHROME_PATH 为可执行文件路径。PLAYWRIGHT_CORE 可覆盖本地模块位置。统一入口将 P3_PYTHON 设为当前解释器。所有依赖就绪后执行 `python -I -B tools/verify_offline.py all`。缺套件、低于基线、重复、跳过、异常及缺少浏览器均以非零退出。单组成功只代表该组。
+
+- Python 正式发现为核心 686 项（含 IR-09A 新增 16 项及关键模块/判据完整性校验）、Web 31 项（含六项业务验收与 F-003 契约边界 6 项）。Web 组强制 IR-07 双模式测试走 Python 路径，无需 Node。直接执行 `python -I -B -X utf8 web/ir07b/regression.py defects` 可定位原反例，baseline、normal、integration 同为子集。
+- `node web/ir07b/exports.cjs integration` 使用进程内服务，normal、defects 分别检查正常和缺陷路径。live 复用下载断言，经 [本机驱动](ir07b/live.py) 两次运行正式 start_demo.py，使用临时用户目录、Mock 与随机回环端口。它复验六个场景（均核验三项过程规则与六项业务验收在详情、JSON 与 HTML 报告中的一致性及变更失效），不重复累计原判据，另核对错版评价附件的两种任务下载。独立运行 Node 时可用 P3_PYTHON 指向虚拟环境解释器。
+- `node web/ir07b/offline.cjs` 直接打开单文件 HTML，检查 20 个场景（原 17 项过程规则场景 + 3 项六情境契约边界拒收场景）及两种真实下载。上述脚本使用临时浏览器上下文，关闭时移除下载。
+- [GitHub Actions 配置](../.github/workflows/ci_runner.yml) 分开运行核心与链接、Web、浏览器。仅在 GitHub 已启用 Actions、有可用运行器且发生匹配事件时执行。Gitee 镜像或本地仓库可运行同一入口，GitHub 配置不能证明 Gitee 已执行。
