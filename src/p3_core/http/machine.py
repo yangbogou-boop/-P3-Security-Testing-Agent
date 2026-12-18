@@ -9,6 +9,7 @@ from threading import Lock, RLock, get_ident
 import time
 
 from ..evidence import MemoryEvidence, Redactor, unique_id
+from ..execution_binding import capture_compact_execution_version
 from ..models import InvalidInput, number
 from .contract import HttpConfig, HttpCheck, IDENTITIES
 from .protocol import build_request, ResponseParser, evaluate, evidence_projection
@@ -76,6 +77,7 @@ class SimulationRun:
         self._cleanup_failed = False
         self._finalized = False
         self._seq = 0
+        self._execution_version = None
         try:
             self.evidence.open(self.run_id, self._redactor)
         except Exception:
@@ -207,6 +209,12 @@ class SimulationRun:
                     self.state, self.reason, self.conditions = 'STOPPED', 'INVALID_INPUT', ['INVALID_INPUT']
                 self._emit('preflight_rejected', reason='INVALID_INPUT')
                 return
+            if self._execution_version is None:
+                self._execution_version = capture_compact_execution_version(
+                    config=self._raw if isinstance(self._raw, dict) else None,
+                    run_id=self.run_id,
+                    provenance=self.provenance,
+                )
             self._raw = None
             with self._gate:
                 self.state = 'RUNNING'
@@ -468,6 +476,12 @@ class SimulationRun:
                                  assertion=s.assertion, status=s.status, headers_received=s.headers_received,
                                  transport_issue=self.reason if s.action_id and not s.processed else None,
                                  evidence_ids=list(s.evidence_ids)))
+            if self._execution_version is None:
+                self._execution_version = capture_compact_execution_version(
+                    config=self._raw if isinstance(self._raw, dict) else None,
+                    run_id=self.run_id,
+                    provenance=self.provenance,
+                )
             return self._redactor.clean(dict(run_id=self.run_id, mode=self.mode,
                 provenance=self.provenance, strategy_id=self.selection.strategy_id, planning_seconds=self.planning_seconds,
                 scope_digest=self.config.scope_digest if self.config else None,
@@ -476,7 +490,8 @@ class SimulationRun:
                 audit_gap=self._audit_gap, cleanup_failed=self._cleanup_failed, revoke_received=self._revoke_received,
                 revoke_effective_sequence=self._revoke_effective,
                 unperformed_approved_candidates=[] if not self.config else [c.check_id for c in self.config.candidates
-                  if not any(s.check == c and s.processed and s.authorization == 'ALLOW' for s in self._slots)]))
+                  if not any(s.check == c and s.processed and s.authorization == 'ALLOW' for s in self._slots)],
+                execution_version=self._execution_version))
 
     def finalize(self):
         with self._lock:
@@ -484,8 +499,10 @@ class SimulationRun:
             if not self._finalized:
                 self._cleanup()
                 self._finalized = True
+                rep = self.report()
                 try:
                     self.evidence.finish(dict(run_id=self.run_id, provenance=self.provenance,
-                                              counts=self.counts, audit_gap=self._audit_gap), self.report())
+                                              counts=self.counts, audit_gap=self._audit_gap,
+                                              execution_version=rep.get('execution_version')), rep)
                 except Exception: self._audit_gap = True
             return self.report()

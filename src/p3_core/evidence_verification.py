@@ -111,7 +111,7 @@ V1_MANIFEST_REQUIRED = frozenset(
         "events_bytes",
     )
 )
-V1_MANIFEST_OPTIONAL = frozenset(("audit_limit_bytes", "hash_scope", "evaluation_origin"))
+V1_MANIFEST_OPTIONAL = frozenset(("audit_limit_bytes", "hash_scope", "evaluation_origin", "execution_version"))
 
 V2_MARKERS = (
     "reviewed_counts",
@@ -523,7 +523,7 @@ def _verify_v1(report: dict, manifest: dict, events: list, result: dict) -> None
     allowed_manifest = V1_MANIFEST_REQUIRED | V1_MANIFEST_OPTIONAL
     if not V1_MANIFEST_REQUIRED <= set(manifest.keys()) or not set(manifest.keys()) <= allowed_manifest:
         err("INVALID_MANIFEST_SCHEMA", "Manifest keys do not conform to V1 contract.", "manifest.json")
-    allowed_report = V1_REPORT_FIELDS | {"evaluation_origin"}
+    allowed_report = V1_REPORT_FIELDS | {"evaluation_origin", "execution_version"}
     if not V1_REPORT_FIELDS <= set(report.keys()) or not set(report.keys()) <= allowed_report:
         err("INVALID_REPORT_SCHEMA", "Report keys do not conform to V1 contract.", "report.json")
 

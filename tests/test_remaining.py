@@ -190,6 +190,24 @@ class RemainingTests(unittest.TestCase):
             self.assertEqual(len(result['runs']),12)
             self.assertTrue(all(r['metrics']['cost']['actual_requests']==0 for r in result['runs']))
             self.assertEqual(len({r['report']['run_id'] for r in result['runs']}),12)
+            self.assertEqual(result['summary']['valid_pair_count'],6)
+            self.assertEqual(result['summary']['pairing_issues'],[])
+            self.assertNotEqual(result['decision'],'KEEP_FIXED_PENDING_REAL_EVIDENCE')
+            self.assertEqual(result['default_policy'],'fixed')
+            self.assertIn('decision_basis',result)
+            self.assertIn('empirical_winner',result)
+            self.assertEqual(result['order_balance_counts']['fixed_first'],3)
+            self.assertEqual(result['order_balance_counts']['dynamic_first'],3)
+            expected_rep={'fixed':'fixed-v1','dynamic':'evidence-priority-v1'}
+            by_pair={}
+            for r in result['runs']:
+                self.assertIn(r['strategy'],expected_rep)
+                self.assertEqual(r['report']['strategy_id'],expected_rep[r['strategy']])
+                self.assertIn('execution_binding',r)
+                self.assertTrue((Path(root)/r['report']['run_id']/'execution_binding.json').is_file())
+                by_pair.setdefault(r['pair_id'],set()).add(r['strategy'])
+            self.assertEqual(len(by_pair),6)
+            self.assertTrue(all(s=={'fixed','dynamic'} for s in by_pair.values()))
 
     def test_report_tamper_rejected(self):
         with tempfile.TemporaryDirectory() as root:

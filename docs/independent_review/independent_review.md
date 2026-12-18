@@ -1299,3 +1299,14 @@ IR-09 候选包括离线单规则导入边界、测试发现及浏览器 CI、�
 5. **保留边界与交付说明**：工程关闭不代表教师正式验收通过；历史运行执行版本未完全绑定（`NOT_FULLY_BOUND`）、来源未认证、班级批准预算未正式核实、真实 HTTP 目标未获执行授权及人工签署待定（`human_signoff=pending`）均保持显式披露。本仓库按既定流程由负责人审核提交说明后自行提交、推送 GitHub 并手动同步至 Gitee。
 
 **READY_FOR_IR09_COMMIT · 正式仓库联合验收与缺陷工程关闭登记已完成，停止等待负责人审核并自行执行 Git 提交与后续发布。**
+
+### IR-09D 实验可信性整改正式集成、联合验收与工程关闭补录
+
+2026-12-17 在 `main` 分支基线 `1ea18d58c7fea92f615fbbc5017c4905bbc5c4de` 上完成 **IR-09D-C** 正式集成，保留 A 线冻结源码与测试（`src/p3_core/execution_binding.py`、`src/p3_core/http/machine.py`、`src/p3_core/experiments.py`、`src/p3_core/evaluator.py`、`src/p3_core/evidence_verification.py`、`tests/test_ir09d_experiments_and_binding.py`、`tests/test_remaining.py`），并精确迁入 B 线 3 项已验证文件：`tests/test_ir09d_experiment_audit.py`（15647 字节）、`tests/test_ir09d_binding_counterexamples.py`（7594 字节，含 `setUp` 缓存清理隔离与原 5 项 S05/S10b 断言）及 `tools/verify_offline.py`（6214 字节，含 Windows 8.3 短路径 SQLite 隔离最小修复）。
+
+- **过程证据与补修闭环**：A 线完成 F-006/F-007/F-008/F-013 整改后，B 线在独立复验（IR-09D-B-R1）中捕获 `verify_execution_binding()` 的两项真实缺陷（S05 实时 HEAD 错配漏检、S10b 侧车与 `report.json`/`manifest.json` 跨文件语义矛盾漏检）并冻结为独立回归反例；A 线完成 IR-09D-A-R1 补修与 `machine.py` 生成端 `config_digest` 修复后，B 线在 IR-09D-B-R2 完成独立交叉验收并修复 `test_ir09d_binding_counterexamples.py` 的 `_COMPACT_META_CACHE` 跨用例泄漏。
+- **实验结论与保留边界**：保留此前独立临时验证记录（76 次真实离线对照/38 对配对、补修后 12 次运行/6 对配对及 8/8 受控变异全部检出；临时运行原件未长期归档至正式仓库，不宣称已形成可永久复算的新实验归档）。明确 `Fixed` 为工程默认策略、`Dynamic` 为研究对照；首次异常提前不代表整体业务收益提高，对照齐备位置仍是独立核心指标，同位置与同候选故障分层解释；当前离线证据不足以证明某策略普遍最优，Agent 与 LLM 的净业务收益仍未验证。
+- **历史原件保护**：正式仓库 `evidence/course_ch04/strategy_history_36/runs/` 全部 36 组运行、108 份原件 SHA-256 零变更，零补写 `execution_binding.json`，历史版本保持 `NOT_FULLY_BOUND`；108 项过程评价保持 `24 PASS / 0 FAIL / 84 INSUFFICIENT_EVIDENCE`，216 项业务评价保持 `12 PASS / 0 FAIL / 204 INSUFFICIENT_EVIDENCE / 0 NOT_APPLICABLE`。版本绑定不等于来源认证、真实目标授权或人工签署完成。
+- **缺陷工程关闭与远程 CI 待决**：本次正式工程关闭 4 项（`IR-F-006`、`IR-F-007`、`IR-F-008`、`IR-F-013`），累计 **26 项工程关闭**，剩余 **4 项开放**（`IR-F-014`、`IR-F-019`、`IR-F-021`、`IR-F-023`），所有人工签署保持 `待负责人复核`。`IR-F-014` 已针对 GitHub Actions Run `50215250646`（Web Job `154869293248`，Python 3.10.11 Windows runner 8.3 短路径致 31/32 报 `RuntimeError: unexpected SQLite path`）迁入 `tools/verify_offline.py` 最小修复并通过本地 8.3 短路径 32/32 与 7 项安全边界验证，继续保持 **开放**，须待提交推送后经远端 GitHub Actions `core`/`web`/`browser` 实跑全绿方可申请关闭。
+
+**READY_FOR_IR09D_COMMIT · IR-09D-C 正式集成、文档登记与正式仓库离线回归已完成，停止等待负责人审核并执行 Git 提交与推送。**

@@ -42,6 +42,18 @@ def cases(suite):
             yield item.id()
 
 
+def _sqlite_path_allowed(raw_path, allowed_root_raw):
+    raw = os.fsdecode(raw_path)
+    if not raw or raw == ":memory:" or raw.lower().startswith("file:"):
+        return False
+    try:
+        allowed_root = Path(allowed_root_raw).resolve(strict=True)
+        database_path = Path(raw).resolve(strict=False)
+    except OSError:
+        return False
+    return allowed_root in database_path.parents
+
+
 def python_tests(group):
     # Install guards before application imports and discovery.
     web = group == "web"
@@ -50,7 +62,7 @@ def python_tests(group):
 
     def guard(event, args):
         if event == "sqlite3.connect":
-            if Path(os.environ["LOCALAPPDATA"]) not in Path(os.fsdecode(args[0])).resolve().parents:
+            if not _sqlite_path_allowed(args[0], os.environ["LOCALAPPDATA"]):
                 raise RuntimeError("unexpected SQLite path")
         if event.startswith("socket.") and event != "socket.__new__":
             if web and event in ("socket.bind","socket.connect") and args[1][0] == "127.0.0.1":

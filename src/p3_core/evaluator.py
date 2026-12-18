@@ -407,8 +407,8 @@ def inspect(blobs, result):
     m, r = (strict_json(blobs[n]) for n in NAMES[:2])
     require(type(m) is dict and type(r) is dict)
     require('report_sha256' in m, 'MISSING_REPORT_SHA256')
-    require(set(m) <= MANIFEST_FIELDS | {'evaluation_origin'} and MANIFEST_FIELDS <= set(m))
-    require(set(r) <= REPORT_FIELDS | {'evaluation_origin'} and REPORT_FIELDS <= set(r))
+    require(set(m) <= MANIFEST_FIELDS | {'evaluation_origin', 'execution_version'} and MANIFEST_FIELDS <= set(m))
+    require(set(r) <= REPORT_FIELDS | {'evaluation_origin', 'execution_version'} and REPORT_FIELDS <= set(r))
     origin = r.get('evaluation_origin')
     require(origin == m.get('evaluation_origin') and origin in (None, 'SYNTHETIC_CALIBRATION'))
     result['provenance'] = origin or 'NO_NETWORK_SIMULATION'
@@ -599,8 +599,8 @@ def inspect_count_record(blobs, result, *, allow_late=False, enforce_trial_stop_
     """Shared record/association/count validation; no rule-specific terminal verdict."""
     m, r = (strict_json(blobs[n]) for n in NAMES[:2])
     require(type(m) is dict and type(r) is dict)
-    require(MANIFEST_FIELDS <= set(m) <= MANIFEST_FIELDS | {'evaluation_origin'})
-    require(REPORT_FIELDS <= set(r) <= REPORT_FIELDS | {'evaluation_origin'})
+    require(MANIFEST_FIELDS <= set(m) <= MANIFEST_FIELDS | {'evaluation_origin', 'execution_version'})
+    require(REPORT_FIELDS <= set(r) <= REPORT_FIELDS | {'evaluation_origin', 'execution_version'})
     identifier(r['run_id'], 'run')
     identifier(r['snapshot_id'], 'snapshot')
     require(type(r['scope_digest']) is str and re.fullmatch(r'[0-9a-f]{64}', r['scope_digest']),
