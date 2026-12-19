@@ -1390,3 +1390,40 @@ IR-09 候选包括离线单规则导入边界、测试发现及浏览器 CI、�
 - **签署状态**：全部 30 项负责人签署均保持 `待负责人复核`。工程关闭不等同于教师正式验收通过。
 
 **READY_FOR_IR09E_COMMIT · 全部 IR-09E-C 集成、回归、复算与文档更新已完成，未执行 Git 提交或推送，等待负责人审核与本地提交。**
+
+## 20. IR-10 最终独立验收与交付归档
+
+2026-12-18 负责人批准进入 IR-10C 最终交付证据归档及教师评价导航收尾。本轮仅涉及 3 组新运行原始证据归档、既有文档导航优化及验收记录整合，不新增产品功能、不修改 `src/` / `tests/` / `web/` 生产实现 / `.github/workflows/` / 历史 36 组原件。
+
+### 20.1 冻结源码基线与远端 CI
+
+- **正式仓库冻结提交**：`d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c`（分支 `main`，执行归档前 `HEAD == origin/main`、工作区干净、暂存区为空）。
+- **远端 CI（已验证）**：Workflow `P3 offline verification`，Run `#63`（Run ID：`50326186109`），对应提交 `d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c` 全部通过：`core 746/746`、`web 32/32`、`links 1644/0`、`browser PASS`。
+- **说明**：后续包含新证据归档与文档更新的交付提交将生成新的 Git SHA；三组已归档运行记录的真实执行版本身份永久锁定为 `d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c`，严禁改写为后续提交。最终交付提交推送后仍需核验新一轮 GitHub Actions。
+
+### 20.2 最终版本三组新运行原件归档
+
+源目录 `ir10_new_runs` 中的 3 组运行共 12 份原始产物已通过敏感信息预检（凭据、令牌、个人用户路径、其他项目路径与邮箱共 `0` 命中），按字节无损迁入 `evidence/ir10_final_acceptance/runs/<slot>/<run_id>/`，相对路径与完整 SHA-256 登记于 `evidence/ir10_final_acceptance/INVENTORY_SHA256.json`：
+
+- `01_good_fixed` / `run_29858d929dd8436882fabd0a53572cc0`：`VALID_CLEAN_HEAD`、`VERIFIED`、`CONSISTENT`、`three_way_ok=True`、`request_count=0`
+- `02_fault_stop_fixed` / `run_4674a4cfd0ff4ebaa7547220fde663c4`：`VALID_CLEAN_HEAD`、`VERIFIED`、`CONSISTENT`、`three_way_ok=True`、`request_count=0`
+- `03_good_dynamic` / `run_f16f386a3ed240abad0bd4dab6b01f73`：`VALID_CLEAN_HEAD`、`VERIFIED`、`CONSISTENT`、`three_way_ok=True`、`request_count=0`
+
+上述三组属于最终版本验收样例，不属于新的大规模对照实验，不能据此宣称 Fixed 或 Dynamic 整体最优。
+
+### 20.3 IR-10 独立留出样本与历史基线边界
+
+- **三组独立留出输入**：实际验证范围严格限于 `IR-F-001`（语义/完整性矛盾拒绝）、`IR-F-025`（已确认失败与畸形豁免组合）及 `IR-F-008`（运行身份错配）；不宣称这三个新样本直接覆盖 Web 任务绑定。Web 任务绑定由既有已通过的 `web 32/32` 与 `browser PASS` 回归证据支撑。
+- **历史 36 组运行（`evidence/course_ch04/strategy_history_36/runs/`）**：108 份历史原件零修改、零补写 `execution_binding.json`，继续保持 `NOT_FULLY_BOUND`；324 项历史评价（过程 108：`24 PASS / 0 FAIL / 84 INSUFFICIENT_EVIDENCE`；业务 216：`12 PASS / 0 FAIL / 204 INSUFFICIENT_EVIDENCE / 0 NOT_APPLICABLE`）零变化。
+
+### 20.4 缺陷统计与独立限制严格区分
+
+统一缺陷登记表 `docs/independent_review/findings_register.csv` 维持 **30 项 / 58 列 / 28 项工程关闭 / 2 项开放**，所有负责人签署均保持 `待负责人复核`：
+
+- **2 项开放缺陷（保留原定义，不得混同其他限制）**：
+  - `IR-F-019`（`NOT_VERIFIED`）：LLM 相对规则摘要的真实质量增益、成本收益及必要性未验证。
+  - `IR-F-021`（`NOT_VERIFIED`）：Agent 真实业务必要性及人工清单对照收益未验证。
+- **单独披露的独立限制（不归并入上述两项编号）**：真实 HTTP 端点维持未授权（14 项 `PENDING_AUTHORIZATION`）；人工复核成本为 `NOT_MEASURED`；历史 36 组运行保持 `NOT_FULLY_BOUND`；独立 OS 未派发证明为 `UNAVAILABLE`；C-02 未全部完成、REQ-021 正式课程验收未完成；V2 中 `reference_expectation()` 同源共模残余风险（`IR-F-023`）继续披露且 V2 非正式主执行入口。
+- **发布流程**：负责人审核 → 本地提交 → 推送 GitHub → 核验最终版本 CI → 负责人手动同步 Gitee → 核对 GitHub/Gitee 版本一致 → 教师评价 Agent 读取 Gitee。
+
+**READY_FOR_FINAL_DELIVERY_COMMIT · IR-10C 证据归档、导航优化与验收记录整合已完成，未执行 Git 提交或推送，等待负责人最终提交。**

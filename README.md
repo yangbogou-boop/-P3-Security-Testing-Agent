@@ -124,13 +124,16 @@ python -m p3_core.delivery verify $runDir
 
 # 5) 独立只读评价（只读三份文件；退出码 0 只表示评价完成，不等于 PASS）
 python -m p3_core.evaluator --run $runDir --all
+
+# 6) 六项业务验收情境评价（P3-R01 至 P3-R06，只读；可选 --scenario P3-R01 或 --format text）
+python -m p3_core.scenario_acceptance --run $runDir --all
 ```
 
 说明：
 
-- `$runDir` 指向本次模拟生成的真实 run 子目录；`offline --run`、`verify`、`evaluator --run` 均只读取该目录，不重放、不覆盖已有证据。
+- `$runDir` 指向本次模拟生成的真实 run 子目录；`offline --run`、`verify`、`evaluator --run`、`scenario_acceptance --run` 均只读取该目录，不重放、不覆盖已有证据。
 - 重复执行 `simulate` 会在同一 `$runRoot` 下新增唯一 run 子目录（`JsonlEvidence` 独占创建，UUID 冲突即失败），不会覆盖历史 run。
-- 三种操作含义不同：**模拟运行**产生新证据；**证据校验**只检查内部一致性；**只读评价**只读三份已有文件。
+- 三种操作含义不同：**模拟运行**产生新证据；**证据校验**只检查内部一致性；**只读评价**只读已有文件。
 - 退出码不表示安全验收；自动化调用需读取 JSON 的 `status` / `integrity`。
 - Python 3.9+，仅标准库。完整参数见[离线交付手册](docs/P3_offline_delivery.md)与[评价手册](docs/P3_minimal_evaluator.md)。
 
@@ -142,7 +145,8 @@ python -m p3_core.evaluator --run $runDir --all
 | 系统设计与 ADR | [设计与 ADR 索引](design/README.md)、[ADR-005](design/ADR_005_deterministic_strategy_comparison.md) | 架构决策与当前正文状态 |
 | 开发规则与运行手册 | [开发规则](AGENTS.md)、[离线交付手册](docs/P3_offline_delivery.md)、[评价手册](docs/P3_minimal_evaluator.md) | 入口、参数、退出码与边界 |
 | 测试与需求追踪 | [需求追踪](eval/P3_requirement_traceability.md)、[`tests/`](tests/) | 需求—设计—实现—验证映射 |
-| 实验及证据归档 | [实验与评价证据索引](eval/P3_experiment_evidence_index.md)、[36 次归档](evidence/course_ch04/strategy_history_36/README.md) | 批次、来源与限制 |
+| 实验及证据归档 | [实验与评价证据索引](eval/P3_experiment_evidence_index.md)、[36 次归档](evidence/course_ch04/strategy_history_36/README.md)、[IR-10 最终验收 3 组原件清单](evidence/ir10_final_acceptance/INVENTORY_SHA256.json) | 批次、来源、新旧执行版本绑定（历史 36 组 `NOT_FULLY_BOUND`，新 3 组绑定 `d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c`）与限制 |
+| 独立复审与缺陷台账 | [独立复审综合报告](docs/independent_review/independent_review.md)、[统一缺陷登记表](docs/independent_review/findings_register.csv) | 30 项缺陷台账（28 工程关闭 / 2 开放：`IR-F-019`、`IR-F-021`）、IR-10 验收记录与签署状态（均 `待负责人复核`） |
 | 课程交付与人工复核 | [课程交付索引](review/P3_course_delivery_index.md)、[ADR-005 接受记录](review/P3_adr005_acceptance_20261116.md) | 章节材料、复核状态与未完成事项 |
 
 ## 当前限制与后续工作

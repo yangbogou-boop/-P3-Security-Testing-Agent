@@ -20,6 +20,7 @@
 | 第四章：策略对照与个人工程取舍 | [实验分析](../eval/P3_engineering_experiment.md)、[ADR-005](../design/ADR_005_deterministic_strategy_comparison.md)、[追踪B](../eval/P3_requirement_traceability.md#任务链-bfixeddynamic) | [36次归档](../evidence/course_ch04/strategy_history_36/README.md)、[用户消息摘录](P3_fixed_decision_source_excerpt_20261116.md)、[来源核验](P3_fixed_decision_verification_20261116.md)、[正式接受记录](P3_adr005_acceptance_20261116.md)、[伙伴复现指南](P3_peer_reproduction_guide.md) | 2026-11-09暂时保留Fixed，Dynamic继续对照并保留重评条件；2026-11-16负责人接受归档及其限制，并有限范围接受ADR-005（仅离线模拟基线）；C-02未全部完成、REQ-021正式验收未完成，损坏原件未恢复 |
 | 评价Agent实际展示与校准 | [评价手册](../docs/P3_minimal_evaluator.md)、[实现](../src/p3_core/evaluator.py)、[校准测试](../tests/test_evaluator.py) | [追踪C](../eval/P3_requirement_traceability.md#任务链-c评价-agent)、[仓库内历史输出归档](../eval/P3_experiment_evidence_index.md#评价与兼容性输出归档)、[D7 负责人验收](P3_6b5d2_d7_owner_acceptance.md) | 2026-11-16 已将 11 月 4 日九次单规则、bundle 展示及 11 月 11 日兼容性记录按字节移交仓库内。历史 `human_signoff=pending` 与后续 D7 有限接受分别见原记录，退出码 0 仅为运行状态。 |
 | 参考自评与责任披露 | [自评手册](../docs/P3_self_assessment.md)、[AI使用与责任](P3_ai_usage_and_responsibility.md) | 冻结Rubric与证据输入按手册定位；个人项须真实人工依据 | 自评分不是课程成绩；本轮不更新分数、不代签、不冒充P1复现 |
+| 独立复审与 IR-10 最终验收 | [独立复审综合报告](../docs/independent_review/independent_review.md)、[统一缺陷登记表](../docs/independent_review/findings_register.csv) | [IR-10 最终验收 3 组原件清单](../evidence/ir10_final_acceptance/INVENTORY_SHA256.json)（绑定提交 `d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c`） | 30 项缺陷：28 工程关闭 / 2 开放（`IR-F-019` LLM 增益、`IR-F-021` 真实业务必要性）；全部负责人签署仍 `待负责人复核`。 |
 
 ## 人工复核与未完成事项
 

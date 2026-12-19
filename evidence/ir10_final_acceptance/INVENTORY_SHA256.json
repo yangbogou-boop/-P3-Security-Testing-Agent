@@ -1,0 +1,133 @@
+{
+  "schema_version": "p3-ir10-final-acceptance-archive-v1",
+  "executed_source_commit": "d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c",
+  "archive_note": "Final-version acceptance sample runs executed on commit d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c. Later documentation/archive commits have a different Git HEAD; execution identity MUST NOT be rewritten.",
+  "scope_note": "These three runs are final-version acceptance samples, NOT a new large-scale comparative experiment, and do NOT prove Fixed or Dynamic is globally optimal.",
+  "runs": [
+    {
+      "slot": "01_good_fixed",
+      "run_id": "run_29858d929dd8436882fabd0a53572cc0",
+      "git_commit": "d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c",
+      "binding_verify_status": "VALID_CLEAN_HEAD",
+      "evidence_integrity": "VERIFIED",
+      "evidence_consistency": "CONSISTENT",
+      "three_way_ok": true,
+      "request_count": 0,
+      "run_status": null,
+      "stop_reason": null,
+      "strategy": null
+    },
+    {
+      "slot": "02_fault_stop_fixed",
+      "run_id": "run_4674a4cfd0ff4ebaa7547220fde663c4",
+      "git_commit": "d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c",
+      "binding_verify_status": "VALID_CLEAN_HEAD",
+      "evidence_integrity": "VERIFIED",
+      "evidence_consistency": "CONSISTENT",
+      "three_way_ok": true,
+      "request_count": 0,
+      "run_status": null,
+      "stop_reason": null,
+      "strategy": null
+    },
+    {
+      "slot": "03_good_dynamic",
+      "run_id": "run_f16f386a3ed240abad0bd4dab6b01f73",
+      "git_commit": "d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c",
+      "binding_verify_status": "VALID_CLEAN_HEAD",
+      "evidence_integrity": "VERIFIED",
+      "evidence_consistency": "CONSISTENT",
+      "three_way_ok": true,
+      "request_count": 0,
+      "run_status": null,
+      "stop_reason": null,
+      "strategy": null
+    }
+  ],
+  "files": [
+    {
+      "slot": "01_good_fixed",
+      "run_id": "run_29858d929dd8436882fabd0a53572cc0",
+      "path": "evidence/ir10_final_acceptance/runs/01_good_fixed/run_29858d929dd8436882fabd0a53572cc0/report.json",
+      "bytes": 7586,
+      "sha256": "5D5CB366CA1CA8EAB6241D9277B702B7E20BA0697BE167B8DD6EC1DF47103BD2"
+    },
+    {
+      "slot": "01_good_fixed",
+      "run_id": "run_29858d929dd8436882fabd0a53572cc0",
+      "path": "evidence/ir10_final_acceptance/runs/01_good_fixed/run_29858d929dd8436882fabd0a53572cc0/manifest.json",
+      "bytes": 1649,
+      "sha256": "256FB5B4E3C1EA126A30B9C18696EDEA0262DEE2D570836E7103C57904A3825E"
+    },
+    {
+      "slot": "01_good_fixed",
+      "run_id": "run_29858d929dd8436882fabd0a53572cc0",
+      "path": "evidence/ir10_final_acceptance/runs/01_good_fixed/run_29858d929dd8436882fabd0a53572cc0/events.jsonl",
+      "bytes": 21752,
+      "sha256": "FEF4B962A3E9B73F1D79B6D436ED085B129827162081E0F200F239369FF2E488"
+    },
+    {
+      "slot": "01_good_fixed",
+      "run_id": "run_29858d929dd8436882fabd0a53572cc0",
+      "path": "evidence/ir10_final_acceptance/runs/01_good_fixed/run_29858d929dd8436882fabd0a53572cc0/execution_binding.json",
+      "bytes": 11373,
+      "sha256": "C4697725B9F3A1A565015BDC8F72F751656AFEEB3C598F839717F2517BDA1724"
+    },
+    {
+      "slot": "02_fault_stop_fixed",
+      "run_id": "run_4674a4cfd0ff4ebaa7547220fde663c4",
+      "path": "evidence/ir10_final_acceptance/runs/02_fault_stop_fixed/run_4674a4cfd0ff4ebaa7547220fde663c4/report.json",
+      "bytes": 5980,
+      "sha256": "4C55D58ACCA84678425FDC4C9ED21536E99AA9D6C01088CCCE08C18087670245"
+    },
+    {
+      "slot": "02_fault_stop_fixed",
+      "run_id": "run_4674a4cfd0ff4ebaa7547220fde663c4",
+      "path": "evidence/ir10_final_acceptance/runs/02_fault_stop_fixed/run_4674a4cfd0ff4ebaa7547220fde663c4/manifest.json",
+      "bytes": 1648,
+      "sha256": "941A3ABEF71D80C07ABC63451F7A759A8BA353FE15A8C6EA9E9E5F10B6D22D2B"
+    },
+    {
+      "slot": "02_fault_stop_fixed",
+      "run_id": "run_4674a4cfd0ff4ebaa7547220fde663c4",
+      "path": "evidence/ir10_final_acceptance/runs/02_fault_stop_fixed/run_4674a4cfd0ff4ebaa7547220fde663c4/events.jsonl",
+      "bytes": 6032,
+      "sha256": "9882B24678E30FE9A26B9DB586E3C46B282F4C7A7FF7F8078F46B52F090772E0"
+    },
+    {
+      "slot": "02_fault_stop_fixed",
+      "run_id": "run_4674a4cfd0ff4ebaa7547220fde663c4",
+      "path": "evidence/ir10_final_acceptance/runs/02_fault_stop_fixed/run_4674a4cfd0ff4ebaa7547220fde663c4/execution_binding.json",
+      "bytes": 11373,
+      "sha256": "241C3125A604A8BA5EA2E42A815394F395819CFDB7CFD04D117FDD5A1D83100D"
+    },
+    {
+      "slot": "03_good_dynamic",
+      "run_id": "run_f16f386a3ed240abad0bd4dab6b01f73",
+      "path": "evidence/ir10_final_acceptance/runs/03_good_dynamic/run_f16f386a3ed240abad0bd4dab6b01f73/report.json",
+      "bytes": 7760,
+      "sha256": "030A78F3F84F076A96D7CB8C3C69C20937B0E6CB911228D2183D4CE47B38C4C7"
+    },
+    {
+      "slot": "03_good_dynamic",
+      "run_id": "run_f16f386a3ed240abad0bd4dab6b01f73",
+      "path": "evidence/ir10_final_acceptance/runs/03_good_dynamic/run_f16f386a3ed240abad0bd4dab6b01f73/manifest.json",
+      "bytes": 1649,
+      "sha256": "1ECE00138EC556544E8B920C8AC363D2A96E68D8FABD37E2B73F8849D286F3F6"
+    },
+    {
+      "slot": "03_good_dynamic",
+      "run_id": "run_f16f386a3ed240abad0bd4dab6b01f73",
+      "path": "evidence/ir10_final_acceptance/runs/03_good_dynamic/run_f16f386a3ed240abad0bd4dab6b01f73/events.jsonl",
+      "bytes": 23096,
+      "sha256": "EA2A824D3258B2CE36679A4CD453C93FBAE1E85B3A88637F090226F9323F0FBB"
+    },
+    {
+      "slot": "03_good_dynamic",
+      "run_id": "run_f16f386a3ed240abad0bd4dab6b01f73",
+      "path": "evidence/ir10_final_acceptance/runs/03_good_dynamic/run_f16f386a3ed240abad0bd4dab6b01f73/execution_binding.json",
+      "bytes": 11373,
+      "sha256": "4FB355BE78B63DA3F5C03B986D7247939177EC61E7CE62A69F65BC3FBF89CB2A"
+    }
+  ]
+}

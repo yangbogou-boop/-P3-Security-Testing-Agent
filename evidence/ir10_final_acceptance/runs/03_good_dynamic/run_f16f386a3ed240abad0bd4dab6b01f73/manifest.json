@@ -1,0 +1,42 @@
+{
+  "run_id": "run_f16f386a3ed240abad0bd4dab6b01f73",
+  "provenance": "NO_NETWORK_SIMULATION",
+  "counts": {
+    "plan_count": 6,
+    "attempt_count": 6,
+    "request_count": 0,
+    "model_request_count": 6
+  },
+  "audit_gap": false,
+  "execution_version": {
+    "schema_version": "p3-execution-version-v1",
+    "binding_status": "BOUND_CLEAN_HEAD",
+    "git_commit": "d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c",
+    "git_branch": null,
+    "git_dirty": false,
+    "source_manifest_sha256": "932043ab7bc6858fc341e8a144d1717dc7762fb213a8797814715b323bb73b5d",
+    "source_file_count": 42,
+    "config_digest": "1f2d24e52105c5558b4948880d4da4392462a9b7e30de53ddb14eee40b72f226",
+    "versions": {
+      "contract_version": "p3-http-v1",
+      "matrix_version": "p3-matrix-v1",
+      "candidate_version": "six-v1",
+      "fixture_version": "synthetic-v1",
+      "budget_version": "trial-v1",
+      "process_evaluator_version": null,
+      "scenario_evaluator_version": "1.0"
+    },
+    "python_version": "3.9.12 (main, Apr  4 2022, 05:22:27) [MSC v.1916 64 bit (AMD64)]",
+    "platform": "win32",
+    "run_id": "run_f16f386a3ed240abad0bd4dab6b01f73",
+    "provenance": "NO_NETWORK_SIMULATION",
+    "source_authenticated": false,
+    "approval_verified": false,
+    "human_signoff": "pending"
+  },
+  "audit_limit_bytes": 1048576,
+  "report_sha256": "42fa3276754a97e28a9af6274361ac7d5f758e19cf8006274eb6a477c41abd06",
+  "events_sha256": "ea2a824d3258b2ce36679a4cd453c93fbae1e85b3a88637f090226f9323f0fbb",
+  "events_bytes": 23096,
+  "hash_scope": "first events_bytes bytes; later terminal rejections may append"
+}

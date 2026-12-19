@@ -14,7 +14,7 @@
 |---|---|---|
 | 授权控制与未批准候选拒绝 | [任务链 A](../eval/P3_requirement_traceability.md#任务链-a授权拒绝)：需求、设计、Controller／HTTP 模型及具体测试 | [第三章两批原件](../eval/P3_experiment_evidence_index.md#仓库内实验与原件)，保留首次失败和修复后 R01 |
 | Fixed／Dynamic 对照与取舍 | [任务链 B](../eval/P3_requirement_traceability.md#任务链-bfixeddynamic)：策略、实验分析、用户决定及重评条件 | [ADR 与设计导航](../design/README.md)、[第四章证据](../eval/P3_experiment_evidence_index.md#仓库内实验与原件) |
-| 评价 Agent 的实现、输出和复核 | [任务链 C](../eval/P3_requirement_traceability.md#任务链-c评价-agent)：规则、只读设计、实现与校准 | [历史输出归档](../eval/P3_experiment_evidence_index.md#评价与兼容性输出归档)，区分产品输入与评价输出 |
+| 评价 Agent 的实现、输出和复核 | [任务链 C](../eval/P3_requirement_traceability.md#任务链-c评价-agent)：规则、只读设计、实现与校准 | [历史输出归档](../eval/P3_experiment_evidence_index.md#评价与兼容性输出归档)、[六项业务情境入口](../src/p3_core/scenario_acceptance.py)（`python -m p3_core.scenario_acceptance --run <dir> --all`） |
 | 课程交付及人工审核 | [课程交付索引](../review/P3_course_delivery_index.md)：章节、材料、复核与未完成事项 | 不把文件存在、可访问、有来源和人工批准合并为一个状态 |
 
 2026-11-09 用户决定暂时保留 Fixed 为默认，Dynamic 继续作为对照；2026-11-16 建立[历史消息摘录](../review/P3_fixed_decision_source_excerpt_20261116.md)与[核验记录](../review/P3_fixed_decision_verification_20261116.md)，项目负责人同日接受该归档及其限制，并[正式接受 ADR-005 的有限范围内部工程决定](../review/P3_adr005_acceptance_20261116.md)。损坏原件未恢复；该接受不代表 C-02 完成、REQ-021 正式验收、教师批准或真实 HTTP 授权。
@@ -59,6 +59,8 @@
 - 第三章评价Agent历史输出（2026-11-04）已归档为[eval_20261104_evaluator](../evidence/course_ch03/eval_20261104_evaluator/README.md)，含九次单规则、bundle、执行记录、校准输入与历史输入副本；逐件摘要见[移交清单](../evidence/course_ch03/eval_20261104_evaluator/INVENTORY_SHA256.json)。九次退出码0不等于九次全部PASS。
 - 整改兼容性（2026-11-11）已归档为[eval_20261111_compat](../evidence/course_ch03/eval_20261111_compat/INVENTORY_SHA256.json)；两版复用同一baseline产品输入，不是两次独立复现。
 - C-3C历史测试日志（2026-10-22）已归档为[c3c_supervisor_20261022](../evidence/course_ch03/c3c_supervisor_20261022/INVENTORY_SHA256.json)；258项为阶段历史数量，执行版本为`3199b3f + 当时工作区增量`，不是当前HEAD重新执行。
+- IR-10 最终版本验收样例（3 组共 12 份原件，实际执行于源码提交 `d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c`）归档于[IR-10 验收归档清单](../evidence/ir10_final_acceptance/INVENTORY_SHA256.json)（与历史 36 组 `NOT_FULLY_BOUND` 分离；非新大规模对照实验）。
+- 独立复审与缺陷台账：[独立复审综合报告](independent_review/independent_review.md)（含第 20 节 IR-10 验收记录）、[统一缺陷登记表](independent_review/findings_register.csv)（30 项：28 工程关闭 / 2 开放：`IR-F-019`、`IR-F-021`；全部 `待负责人复核`）。
 
 ## 审查（Review）与历史报告（Historical Report）
 
