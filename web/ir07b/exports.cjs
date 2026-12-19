@@ -1,4 +1,4 @@
-// node exports.cjs normal|defects|integration|live. Set P3_PYTHON, PLAYWRIGHT_CORE and CHROME_PATH as needed.
+// node exports.cjs normal|defects|integration|live. Set STA_PYTHON (legacy P3_PYTHON), PLAYWRIGHT_CORE and CHROME_PATH as needed.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -28,7 +28,10 @@ async function main() {
   assert(['normal','defects','integration','live'].includes(mode));
   // Only live uses TCP. All modes use disposable SQLite and a private control pipe.
   const target = live ? [path.join(__dirname,'live.py')] : [path.join(__dirname,'regression.py'),'bridge'];
-  const agent = spawn(process.env.P3_PYTHON || 'python',
+  if (process.env.STA_PYTHON && process.env.P3_PYTHON && process.env.STA_PYTHON !== process.env.P3_PYTHON) {
+    throw Error('Conflicting STA_PYTHON and P3_PYTHON');
+  }
+  const agent = spawn(process.env.STA_PYTHON || process.env.P3_PYTHON || 'python',
     ['-I','-B','-X','utf8',...target],
     {windowsHide:true,stdio:['pipe','pipe','inherit']});
   const done = new Promise(resolve => agent.once('close', resolve));

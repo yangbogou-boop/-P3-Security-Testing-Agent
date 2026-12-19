@@ -2,7 +2,7 @@
 """Archived historical prototype gateway. Exited formal delivery under Scheme D.
 
 Retained read-only for historical traceability; formal authorization control
-lives in src/p3_core/http/machine.py and src/p3_core/delivery.py.
+lives in src/security_core/http/machine.py and src/security_core/delivery.py.
 """
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ import time
 from uuid import uuid4
 
 HISTORICAL_PROTOTYPE = True
-FORMAL_ENTRY = "python -m p3_core.delivery offline"
+FORMAL_ENTRY = "python -m security_core.delivery offline"
 _HISTORICAL_TRACES_DIR = (Path(__file__).resolve().parents[2] / "evidence" / "traces").resolve()
 
 

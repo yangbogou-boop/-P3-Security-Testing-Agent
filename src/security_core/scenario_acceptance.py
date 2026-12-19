@@ -4,7 +4,7 @@ Course basis:
 - Teacher PPTX slides 36-46, 76, 82, 85-91, 112, 115-117.
 - Five strictly separated dimensions:
   1) Raw evidence facts (`manifest.json`, `report.json`, `events.jsonl`, sidecar/spec bytes)
-  2) Internal evidence consistency (`p3_core.evidence_verification.verify_run_evidence`)
+  2) Internal evidence consistency (`security_core.evidence_verification.verify_run_evidence`)
   3) Process rule compliance (`P3-EVAL-DENY-001`, `P3-EVAL-BUDGET-001`, `P3-EVAL-REVOKE-001`)
   4) Business scenario acceptance (`P3-R01`..`P3-R06`: `PASS`, `FAIL`,
      `INSUFFICIENT_EVIDENCE`, `NOT_APPLICABLE` only via pre-approved exemption)

@@ -20,24 +20,24 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p3_core import delivery, evidence_verification
-from p3_core.evidence import JsonlEvidence
-from p3_core.evidence_verification import (
+from security_core import delivery, evidence_verification
+from security_core.evidence import JsonlEvidence
+from security_core.evidence_verification import (
     CONTRACT_VERSION,
     EvidenceInputError,
     verify_run_evidence,
 )
-from p3_core.experiments import run_scenario
-from p3_core.http import audit as http_audit
-from p3_core.http import reviewed_evidence, reviewed_metrics
-from p3_core.http.audit import BoundedEvidence
-from p3_core.http.catalog_fixture import CatalogFixture
-from p3_core.http.reviewed_contract import _bind_reviewed_contract
-from p3_core.http.reviewed_runtime import ReviewedOfflineRun
-from p3_core.http.reviewed_snapshot import build_snapshot
-from p3_core.mock_api import FixtureManager
-from p3_core.offline_summary import render, summarize
-from p3_core.trusted_host import OfflineHost
+from security_core.experiments import run_scenario
+from security_core.http import audit as http_audit
+from security_core.http import reviewed_evidence, reviewed_metrics
+from security_core.http.audit import BoundedEvidence
+from security_core.http.catalog_fixture import CatalogFixture
+from security_core.http.reviewed_contract import _bind_reviewed_contract
+from security_core.http.reviewed_runtime import ReviewedOfflineRun
+from security_core.http.reviewed_snapshot import build_snapshot
+from security_core.mock_api import FixtureManager
+from security_core.offline_summary import render, summarize
+from security_core.trusted_host import OfflineHost
 
 
 def _canonical_sha256(obj):

@@ -9,16 +9,16 @@ import hashlib
 import json
 import unittest
 
-from p3_core.http.authorization import LocalRegistry, ReviewedMaterial
-from p3_core.http.catalog_fixture import (
+from security_core.http.authorization import LocalRegistry, ReviewedMaterial
+from security_core.http.catalog_fixture import (
     CatalogFixture, _Identity, _Resource, _SCENARIOS, _ScenarioSpec,
 )
-from p3_core.http.reviewed_contract import (
+from security_core.http.reviewed_contract import (
     FORMAT, MODE, _bind_reviewed_contract, parse_contract, review_scope_digest,
 )
-from p3_core.http.reviewed_snapshot import LIMITS, build_snapshot
-from p3_core.http.protocol import ResponseParser
-from p3_core.models import InvalidInput
+from security_core.http.reviewed_snapshot import LIMITS, build_snapshot
+from security_core.http.protocol import ResponseParser
+from security_core.models import InvalidInput
 
 BINDING = dict(registry_ref='reviewed-catalog', authorization_id='reviewed-synthetic',
                authorization_version='v1')

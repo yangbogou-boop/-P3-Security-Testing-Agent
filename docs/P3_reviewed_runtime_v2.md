@@ -8,12 +8,12 @@
 
 | 模块 | 职责 |
 |---|---|
-| [reviewed_fixture.py](../src/p3_core/http/reviewed_fixture.py) | `FixturePort` 协议、规范化夹具内容摘要 |
-| [catalog_fixture.py](../src/p3_core/http/catalog_fixture.py) | 两套独立合成业务：文档（documents）、目录（directories） |
-| [reviewed_snapshot.py](../src/p3_core/http/reviewed_snapshot.py) | 不可变私有审核快照 `ReviewedRunSnapshot` 与宿主侧八项核验 |
-| [reviewed_protocol.py](../src/p3_core/http/reviewed_protocol.py) | 契约驱动 GET 构造、关联校验、封闭结构判定、证据投影 |
-| [reviewed_runtime.py](../src/p3_core/http/reviewed_runtime.py) | `ReviewedOfflineRun`：门禁、交付账本、状态机、计数 |
-| [trusted_host.py](../src/p3_core/trusted_host.py) | `build_reviewed_offline_run(...)`：库级隔离验证装配入口（非正式交付 CLI，V2 未替代 V1） |
+| [reviewed_fixture.py](../src/security_core/http/reviewed_fixture.py) | `FixturePort` 协议、规范化夹具内容摘要 |
+| [catalog_fixture.py](../src/security_core/http/catalog_fixture.py) | 两套独立合成业务：文档（documents）、目录（directories） |
+| [reviewed_snapshot.py](../src/security_core/http/reviewed_snapshot.py) | 不可变私有审核快照 `ReviewedRunSnapshot` 与宿主侧八项核验 |
+| [reviewed_protocol.py](../src/security_core/http/reviewed_protocol.py) | 契约驱动 GET 构造、关联校验、封闭结构判定、证据投影 |
+| [reviewed_runtime.py](../src/security_core/http/reviewed_runtime.py) | `ReviewedOfflineRun`：门禁、交付账本、状态机、计数 |
+| [trusted_host.py](../src/security_core/trusted_host.py) | `build_reviewed_offline_run(...)`：库级隔离验证装配入口（非正式交付 CLI，V2 未替代 V1） |
 
 复用（只读导入）V1 中与业务无关的构件：`ResponseParser`、`Observation`、`Verdict`、`PreparedRequest`、`BoundedEvidence`、`LocalRegistry`、`ReviewedMaterial`、`strict_json`、`digest`。**不**复用 `build_request`、`evaluate`、`IDENTITIES`、`base_checks()` 授权路径。
 

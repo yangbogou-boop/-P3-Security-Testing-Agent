@@ -2,12 +2,12 @@
 import os
 import unittest
 
-from p3_core.http.protocol import Observation
-from p3_core.http.reviewed_protocol import (
+from security_core.http.protocol import Observation
+from security_core.http.reviewed_protocol import (
     build_request_v2, correlate_v2, evaluate_v2, parse_response_v2, projection_v2,
 )
-from p3_core.http.reviewed_snapshot import CandidateSpec
-from p3_core.models import InvalidInput
+from security_core.http.reviewed_snapshot import CandidateSpec
+from security_core.models import InvalidInput
 
 try:
     from tests.test_catalog_fixture import reviewed_snapshot
@@ -142,7 +142,7 @@ class ReviewedProtocolTests(unittest.TestCase):
         self.assertNotIn('owner_id', projection['response_fields'])
 
     def test_v2_protocol_avoids_v1_business_names(self):
-        path = os.path.join(HERE, 'src', 'p3_core', 'http', 'reviewed_protocol.py')
+        path = os.path.join(HERE, 'src', 'security_core', 'http', 'reviewed_protocol.py')
         with open(path, encoding='utf-8') as stream:
             source = stream.read()
         code = source.split('"""', 2)[-1]

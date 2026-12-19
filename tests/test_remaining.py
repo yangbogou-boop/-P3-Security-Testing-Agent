@@ -9,20 +9,20 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from p3_core.experiments import configuration, synthetic_registry, run_scenario, compare_strategies
-from p3_core.delivery import main, integration_plan
-from p3_core.http.audit import verify_run, BoundedEvidence, inspect_dispatch_prefix
-from p3_core.http.contract import HttpConfig
-from p3_core.http.live import AuthorizedHttpRun, FixtureBinding, InstanceStatus, _SocketTransport, credential_binding_digest
-from p3_core.http.machine import SimulationRun
-from p3_core.http.protocol import build_request, ResponseParser
-from p3_core.http.strategies import EvidenceSelection, FixedSelection
-from p3_core.http.transport import MemoryTransport
-from p3_core.mock_api import FixtureManager, Mode
-from p3_core.mock_api.adapter import ServiceAdapter
-from p3_core.mock_api.service import AuthorizedService
-from p3_core.models import InvalidInput
-from p3_core.evidence import MemoryEvidence
+from security_core.experiments import configuration, synthetic_registry, run_scenario, compare_strategies
+from security_core.delivery import main, integration_plan
+from security_core.http.audit import verify_run, BoundedEvidence, inspect_dispatch_prefix
+from security_core.http.contract import HttpConfig
+from security_core.http.live import AuthorizedHttpRun, FixtureBinding, InstanceStatus, _SocketTransport, credential_binding_digest
+from security_core.http.machine import SimulationRun
+from security_core.http.protocol import build_request, ResponseParser
+from security_core.http.strategies import EvidenceSelection, FixedSelection
+from security_core.http.transport import MemoryTransport
+from security_core.mock_api import FixtureManager, Mode
+from security_core.mock_api.adapter import ServiceAdapter
+from security_core.mock_api.service import AuthorizedService
+from security_core.models import InvalidInput
+from security_core.evidence import MemoryEvidence
 
 
 class RemainingTests(unittest.TestCase):
@@ -253,9 +253,9 @@ class RemainingTests(unittest.TestCase):
             def recv(self,size): return b'unit-response'
             def close(self): self.closed=True
         fake=FakeSocket()
-        with patch('p3_core.http.live.socket.socket',return_value=fake) as factory:
+        with patch('security_core.http.live.socket.socket',return_value=fake) as factory:
             self.assertEqual(t.connect(('127.0.0.1',8765)),'CONNECTED')
-            with patch('p3_core.http.live.select.select',return_value=([],[fake],[])):
+            with patch('security_core.http.live.select.select',return_value=([],[fake],[])):
                 self.assertEqual(t.connected(),('127.0.0.1',8765))
             self.assertEqual(t.send(request.wire,0),3)
             with self.assertRaises(InvalidInput): t.send(b'changed',0)

@@ -12,8 +12,8 @@
 
 | 文件 | 变更 |
 | --- | --- |
-| [mock_api/__init__.py](../src/p3_core/mock_api/__init__.py) | 新增纯业务模块导出，未提供网络入口 |
-| [mock_api/core.py](../src/p3_core/mock_api/core.py) | 新增 FixtureManager、不可变 Fixture、四种互斥 Mode、MockRequest／MockResponse 和固定错误码 |
+| [mock_api/__init__.py](../src/security_core/mock_api/__init__.py) | 新增纯业务模块导出，未提供网络入口 |
+| [mock_api/core.py](../src/security_core/mock_api/core.py) | 新增 FixtureManager、不可变 Fixture、四种互斥 Mode、MockRequest／MockResponse 和固定错误码 |
 | [test_mock_api.py](../tests/test_mock_api.py) | 新增 24 项 unittest，纯业务矩阵、模式隔离、重置、泄漏防护和 HTTP 模型兼容性 |
 | [README](../README.md) | 补充 C-1 当前状态、命令及限制 |
 | 本报告 | 测试事实、接口、C-2 待办与授权门槛 |

@@ -20,8 +20,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p3_core.evaluator import APPROVED_BUDGET_SCHEMA, REVOCATION_WITNESS_SCHEMA
-from p3_core.scenario_acceptance import (
+from security_core.evaluator import APPROVED_BUDGET_SCHEMA, REVOCATION_WITNESS_SCHEMA
+from security_core.scenario_acceptance import (
     APPROVED_EXEMPTIONS_SCHEMA,
     EXPECTED_TRUTH_SCHEMA,
     SCENARIO_IDS,

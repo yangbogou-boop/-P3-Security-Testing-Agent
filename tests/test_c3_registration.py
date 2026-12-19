@@ -5,15 +5,15 @@ import tempfile
 import unittest
 from pathlib import Path
 from test_c3_supervisor import FakePort, summary, ACTION
-from p3_core.supervision import RunBinding, Supervisor
-from p3_core.coordination import EvidenceCoordinator, check_sidecar
-from p3_core.evidence import JsonlEvidence
-from p3_core.mock_api import Mode
-from p3_core.models import InvalidInput
-from p3_core.experiments import configuration, synthetic_registry
-from p3_core.http.machine import SimulationRun
-from p3_core.http.transport import MemoryTransport
-from p3_core.mock_api import FixtureManager
+from security_core.supervision import RunBinding, Supervisor
+from security_core.coordination import EvidenceCoordinator, check_sidecar
+from security_core.evidence import JsonlEvidence
+from security_core.mock_api import Mode
+from security_core.models import InvalidInput
+from security_core.experiments import configuration, synthetic_registry
+from security_core.http.machine import SimulationRun
+from security_core.http.transport import MemoryTransport
+from security_core.mock_api import FixtureManager
 from unittest.mock import patch
 import socket
 

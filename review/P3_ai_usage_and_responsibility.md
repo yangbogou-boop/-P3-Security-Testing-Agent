@@ -61,7 +61,7 @@
 | 活动 | 已有记录支持的辅助内容 | 当前可核查出处 |
 | --- | --- | --- |
 | 需求与设计整理 | 辅助澄清需求、GWT、文档组织、V2 范围绑定评审 | [RC2](../brief/P3_specification_v1.0-rc2.md)、[范围设计](P3_reviewed_scope_binding_design_review.md) |
-| 实现辅助与测试编写 | V2 离线证据校验、指标实现，以及相应断言和离线回归测试 | [证据设计](P3_reviewed_evidence_v2_design_review.md)、[指标实现](../src/p3_core/http/reviewed_metrics.py)、[指标测试](../tests/test_reviewed_metrics.py) |
+| 实现辅助与测试编写 | V2 离线证据校验、指标实现，以及相应断言和离线回归测试 | [证据设计](P3_reviewed_evidence_v2_design_review.md)、[指标实现](../src/security_core/http/reviewed_metrics.py)、[指标测试](../tests/test_reviewed_metrics.py) |
 | 自动化执行 | 既有 Windows 受守卫测试及历史 CLI 评价展示，由 Codex 辅助执行 | [评价原始记录](../evidence/course_ch03/eval_20261104_evaluator/README.md)、[F2 验收记录](P3_reviewed_metrics_v1_acceptance.md) |
 | 独立审核辅助与 F1/F2 整改 | 两轮 NEEDS_FIX、针对已知反例的修正、第三轮技术复验；实验与现场人工复核仍分别登记 | [F1/F2 验收历史](P3_reviewed_metrics_v1_acceptance.md)、[F2 归档](https://chatgpt.com/library?file_id=libfile_41409366e0988191b974741848a9d4f6&account_id=personal) |
 | 资料归档及课程材料整理 | 辅助生成索引、校准口径表和本轮 22 项证据矩阵；旧原件保持原样 | [证据索引](../eval/P3_experiment_evidence_index.md)、[验收矩阵](../eval/P3_acceptance_matrix_6b4.md) |

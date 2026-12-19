@@ -10,7 +10,7 @@ V1 评价器对此 fail-closed：实测三条规则（DENY/BUDGET/REVOKE）对 V
 
 ## 2. 校验器
 
-[reviewed_evidence.py](../src/p3_core/http/reviewed_evidence.py) 只读取 `manifest.json` / `report.json` / `events.jsonl`：
+[reviewed_evidence.py](../src/security_core/http/reviewed_evidence.py) 只读取 `manifest.json` / `report.json` / `events.jsonl`：
 
 - 不导入 `ReviewedOfflineRun`，不调用夹具 `handle`，不执行任何候选检查；
 - 不复用运行器的计数计算过程（只复用 `evaluator` 的安全读取与严格 JSON 原语）；

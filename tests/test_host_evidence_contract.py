@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from p3_core.coordination import check_sidecar
-from p3_core.http.audit import BoundedEvidence, verify_run
-from p3_core.trusted_host import OfflineHost
+from security_core.coordination import check_sidecar
+from security_core.http.audit import BoundedEvidence, verify_run
+from security_core.trusted_host import OfflineHost
 
 
 class HostEvidenceContractTests(unittest.TestCase):

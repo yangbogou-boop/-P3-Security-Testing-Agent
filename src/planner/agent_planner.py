@@ -9,7 +9,7 @@ from pathlib import Path
 import time
 
 HISTORICAL_PROTOTYPE = True
-FORMAL_ENTRY = "python -m p3_core.delivery offline"
+FORMAL_ENTRY = "python -m security_core.delivery offline"
 _HISTORICAL_TRACES_DIR = (Path(__file__).resolve().parents[2] / "evidence" / "traces").resolve()
 
 

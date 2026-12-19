@@ -1,13 +1,13 @@
-﻿import contextlib
+import contextlib
 import io
 from pathlib import Path
 import socket
 import tempfile
 import unittest
 from unittest.mock import patch
-from p3_core.delivery import main
-from p3_core.experiments import run_scenario
-from p3_core.offline_summary import summarize, render
+from security_core.delivery import main
+from security_core.experiments import run_scenario
+from security_core.offline_summary import summarize, render
 
 
 class OfflineSummaryTests(unittest.TestCase):
@@ -66,11 +66,11 @@ class OfflineSummaryTests(unittest.TestCase):
             self.assertEqual(summarize(path)['status'], 'INSUFFICIENT_EVIDENCE')
 
     def test_no_valid_checks_and_unknown(self):
-        from p3_core.evidence import JsonlEvidence
-        from p3_core.experiments import configuration, synthetic_registry
-        from p3_core.http.audit import BoundedEvidence
-        from p3_core.http.machine import SimulationRun
-        from p3_core.mock_api import FixtureManager, Mode
+        from security_core.evidence import JsonlEvidence
+        from security_core.experiments import configuration, synthetic_registry
+        from security_core.http.audit import BoundedEvidence
+        from security_core.http.machine import SimulationRun
+        from security_core.mock_api import FixtureManager, Mode
 
         class EmptyPlanner:
             @staticmethod
@@ -117,7 +117,7 @@ class OfflineSummaryTests(unittest.TestCase):
 
     def test_unsafe_output_before_runner(self):
         for value in ('https://example.invalid/x','//host/share','../escape'):
-            with patch('p3_core.delivery.run_scenario',side_effect=AssertionError('NO_RUN')):
+            with patch('security_core.delivery.run_scenario',side_effect=AssertionError('NO_RUN')):
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(main(['offline','--output',value]),2)
 
@@ -142,13 +142,13 @@ class OfflineSummaryTests(unittest.TestCase):
 
     def test_read_command_never_runs_product(self):
         path,_=self.run_case()
-        with patch('p3_core.delivery.run_scenario',side_effect=AssertionError('NO_RUN')):
+        with patch('security_core.delivery.run_scenario',side_effect=AssertionError('NO_RUN')):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(main(['offline','--run',str(path)]),0)
 
     def test_public_verification_boundary_and_no_dead_helpers(self):
-        import p3_core.offline_summary as osum
-        from p3_core.evidence_verification import verify_run_evidence, verify_run_evidence_with_report
+        import security_core.offline_summary as osum
+        from security_core.evidence_verification import verify_run_evidence, verify_run_evidence_with_report
 
         self.assertFalse(hasattr(osum, '_verify_internal'))
         self.assertFalse(hasattr(osum, '_looks_reviewed'))
@@ -178,12 +178,12 @@ class ReviewedSummaryTests(unittest.TestCase):
             self.addCleanup(guard.stop)
 
     def reviewed_case(self):
-        from p3_core.evidence import JsonlEvidence
-        from p3_core.http.audit import BoundedEvidence
-        from p3_core.http.catalog_fixture import CatalogFixture
-        from p3_core.http.reviewed_contract import _bind_reviewed_contract
-        from p3_core.http.reviewed_runtime import ReviewedOfflineRun
-        from p3_core.http.reviewed_snapshot import build_snapshot
+        from security_core.evidence import JsonlEvidence
+        from security_core.http.audit import BoundedEvidence
+        from security_core.http.catalog_fixture import CatalogFixture
+        from security_core.http.reviewed_contract import _bind_reviewed_contract
+        from security_core.http.reviewed_runtime import ReviewedOfflineRun
+        from security_core.http.reviewed_snapshot import build_snapshot
         try:
             from tests.test_catalog_fixture import make_contract_document, reviewed_inputs
         except Exception:  # pragma: no cover

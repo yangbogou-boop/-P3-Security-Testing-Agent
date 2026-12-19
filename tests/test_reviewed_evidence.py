@@ -13,14 +13,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from p3_core.evidence import JsonlEvidence
-from p3_core.http import reviewed_evidence
-from p3_core.http.audit import BoundedEvidence
-from p3_core.http.catalog_fixture import CatalogFixture
-from p3_core.http.reviewed_contract import _bind_reviewed_contract
-from p3_core.http.reviewed_runtime import COUNTER_KEYS, ReviewedOfflineRun
-from p3_core.http.reviewed_snapshot import build_snapshot
-from p3_core.offline_summary import summarize
+from security_core.evidence import JsonlEvidence
+from security_core.http import reviewed_evidence
+from security_core.http.audit import BoundedEvidence
+from security_core.http.catalog_fixture import CatalogFixture
+from security_core.http.reviewed_contract import _bind_reviewed_contract
+from security_core.http.reviewed_runtime import COUNTER_KEYS, ReviewedOfflineRun
+from security_core.http.reviewed_snapshot import build_snapshot
+from security_core.offline_summary import summarize
 
 try:
     from tests.test_catalog_fixture import make_contract_document, reviewed_inputs

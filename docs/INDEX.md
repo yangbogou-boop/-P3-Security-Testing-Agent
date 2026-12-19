@@ -1,4 +1,4 @@
-# P3 项目文档索引
+# 面向软件验收的授权安全测试与证据复核 Agent · 项目文档索引
 
 这是唯一的仓库级文档导航入口；[项目总体说明](../README.md)介绍产品，[开发规则](../AGENTS.md)约束开发。下列专项索引只负责各自范围，不替代规范、ADR 正文、原始证据或人工批准。
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | 授权控制与未批准候选拒绝 | [任务链 A](../eval/P3_requirement_traceability.md#任务链-a授权拒绝)：需求、设计、Controller／HTTP 模型及具体测试 | [第三章两批原件](../eval/P3_experiment_evidence_index.md#仓库内实验与原件)，保留首次失败和修复后 R01 |
 | Fixed／Dynamic 对照与取舍 | [任务链 B](../eval/P3_requirement_traceability.md#任务链-bfixeddynamic)：策略、实验分析、用户决定及重评条件 | [ADR 与设计导航](../design/README.md)、[第四章证据](../eval/P3_experiment_evidence_index.md#仓库内实验与原件) |
-| 评价 Agent 的实现、输出和复核 | [任务链 C](../eval/P3_requirement_traceability.md#任务链-c评价-agent)：规则、只读设计、实现与校准 | [历史输出归档](../eval/P3_experiment_evidence_index.md#评价与兼容性输出归档)、[六项业务情境入口](../src/p3_core/scenario_acceptance.py)（`python -m p3_core.scenario_acceptance --run <dir> --all`） |
+| 评价 Agent 的实现、输出和复核 | [任务链 C](../eval/P3_requirement_traceability.md#任务链-c评价-agent)：规则、只读设计、实现与校准 | [历史输出归档](../eval/P3_experiment_evidence_index.md#评价与兼容性输出归档)、[六项业务情境入口](../src/security_core/scenario_acceptance.py)（`python -m security_core.scenario_acceptance --run <dir> --all`） |
 | 课程交付及人工审核 | [课程交付索引](../review/P3_course_delivery_index.md)：章节、材料、复核与未完成事项 | 不把文件存在、可访问、有来源和人工批准合并为一个状态 |
 
 2026-11-09 用户决定暂时保留 Fixed 为默认，Dynamic 继续作为对照；2026-11-16 建立[历史消息摘录](../review/P3_fixed_decision_source_excerpt_20261116.md)与[核验记录](../review/P3_fixed_decision_verification_20261116.md)，项目负责人同日接受该归档及其限制，并[正式接受 ADR-005 的有限范围内部工程决定](../review/P3_adr005_acceptance_20261116.md)。损坏原件未恢复；该接受不代表 C-02 完成、REQ-021 正式验收、教师批准或真实 HTTP 授权。
@@ -22,7 +22,7 @@
 ## 规格与授权（Specification）
 
 - [RC2 工程候选基线](../brief/P3_specification_v1.0-rc2.md)定义需求、计数、终态和证据；[授权边界](../brief/P3_authorization_boundary.md)定义执行条件；[工程治理](../brief/P3_decision_governance.md)说明审批及责任。背景见[问题框架](../brief/P3_problem_frame.md)。
-- [HTTP 契约草案](../brief/P3_http_contract_draft.md)描述合成接口、权限矩阵和 schema，离线实现见 [HttpConfig](../src/p3_core/http/contract.py)。
+- [HTTP 契约草案](../brief/P3_http_contract_draft.md)描述合成接口、权限矩阵和 schema，离线实现见 [HttpConfig](../src/security_core/http/contract.py)。
 - [RC1](../brief/P3_specification_v1.0-rc1.md)为历史快照，活动要求采用 RC2。正式课程与实际目标许可按治理材料核验。
 
 ## 决策（ADR）与架构（Architecture Design）
@@ -36,8 +36,8 @@
 ## 开发规则（Harness）与运行手册（Runbook）
 
 - [AGENTS.md](../AGENTS.md)是当前开发规则，含安全约束、模块定位及验证命令。[Project Harness 草案](P3_project_harness.md)解释开发 Agent 与产品权限分工，其中“未发现 AGENTS.md”及 278 项测试属于 2026-10-28 快照。
-- [离线交付手册](P3_offline_delivery.md)提供正式离线主线（V1 `delivery offline`，默认 Fixed、无 LLM）及研究/校验子命令参数、退出码、证据、重置与恢复，入口为 [delivery.py](../src/p3_core/delivery.py)。环境为 Python 3.9+ 与标准库。旧 `python -m p3_core` 为历史兼容入口，`src/main.py` 及配套目录已退出正式入口（历史原件只读保留）；[V2 说明](P3_reviewed_runtime_v2.md)暂缓正式替代，仅作兼容读取与库级隔离验证。
-- [独立评价手册](P3_minimal_evaluator.md)说明 [evaluator.py](../src/p3_core/evaluator.py)的 DENY、BUDGET、REVOKE 规则与校准。[参考自评手册](P3_self_assessment.md)说明冻结的 `P3-SELF-ASSESSMENT-001 v0.1` 与人工条件（仅作教学参考，不承担正式发布或独立评价职责）。
+- [离线交付手册](P3_offline_delivery.md)提供正式离线主线（V1 `delivery offline`，默认 Fixed、无 LLM）及研究/校验子命令参数、退出码、证据、重置与恢复，入口为 [delivery.py](../src/security_core/delivery.py)。环境为 Python 3.9+ 与标准库。旧 `python -m security_core` 为历史兼容入口，`src/main.py` 及配套目录已退出正式入口（历史原件只读保留）；[V2 说明](P3_reviewed_runtime_v2.md)暂缓正式替代，仅作兼容读取与库级隔离验证。
+- [独立评价手册](P3_minimal_evaluator.md)说明 [evaluator.py](../src/security_core/evaluator.py)的 DENY、BUDGET、REVOKE 规则与校准。[参考自评手册](P3_self_assessment.md)说明冻结的 `P3-SELF-ASSESSMENT-001 v0.1` 与人工条件（仅作教学参考，不承担正式发布或独立评价职责）。
 - [伙伴复现指南](../review/P3_peer_reproduction_guide.md)按版本定位输入与证据。伙伴执行需独立记录。
 
 ## 验收与追踪（Evaluation）
@@ -45,8 +45,8 @@
 | 验证目标 | 规范与评价 | 实现和测试 | 记录 |
 |---|---|---|---|
 | 需求与场景覆盖 | [GWT](../eval/P3_GWT_scenarios.md)前半为活动场景，末段为旧扫描原型 | [需求追踪](../eval/P3_requirement_traceability.md)包含实现和测试映射 | [早期离线验证](../eval/P3_offline_core_validation.md)、[C-3D 演示计划](../eval/P3_c3d_offline_demo_plan.md)，258 项属于 C-3C |
-| 授权拒绝与留痕 | [第三章评价卡](../eval/P3_evaluation_observability_card.md) | [Controller](../src/p3_core/controller.py)、[HTTP 模型](../src/p3_core/http/machine.py)、[证据契约测试](../tests/test_host_evidence_contract.py)、[评价器测试](../tests/test_evaluator.py) | 下文两次运行，保留首次失败与修复后结果 |
-| Fixed／Dynamic 比较 | [第四章实验分析](../eval/P3_engineering_experiment.md) | [实验入口](../src/p3_core/experiments.py)、[策略回归](../tests/test_remaining.py) | [36 次历史汇总](../eval/P3_offline_strategy_results.json)、[归档索引](../evidence/course_ch04/strategy_history_36/README.md) |
+| 授权拒绝与留痕 | [第三章评价卡](../eval/P3_evaluation_observability_card.md) | [Controller](../src/security_core/controller.py)、[HTTP 模型](../src/security_core/http/machine.py)、[证据契约测试](../tests/test_host_evidence_contract.py)、[评价器测试](../tests/test_evaluator.py) | 下文两次运行，保留首次失败与修复后结果 |
+| Fixed／Dynamic 比较 | [第四章实验分析](../eval/P3_engineering_experiment.md) | [实验入口](../src/security_core/experiments.py)、[策略回归](../tests/test_remaining.py) | [36 次历史汇总](../eval/P3_offline_strategy_results.json)、[归档索引](../evidence/course_ch04/strategy_history_36/README.md) |
 | HTTP 验收准备 | [验收计划](../eval/P3_http_acceptance_plan.md)、[许可核验卡](../eval/P3_c3_authorization_checklist.md) | [HTTP 核心回归](../tests/test_http_core.py)、[C-3 预检回归](../tests/test_c3_preflight.py) | [真实状态](../eval/P3_http_integration_status.json)，与离线回归分别记录 |
 
 ## 原始证据（Evidence）

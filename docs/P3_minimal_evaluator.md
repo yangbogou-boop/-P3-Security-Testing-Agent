@@ -30,7 +30,7 @@ status_counts 只是规则结果计数，不是安全评分；overall_verdict �
 
 对应 [RC2](../brief/P3_specification_v1.0-rc2.md) 的 P3-REQ-007、008、014～017，以及 [GWT-N03、GWT-A02](../eval/P3_GWT_scenarios.md) 中未批准候选被拒绝的离线子场景。不是这些需求或 GWT 全部变体的验收。
 
-复用 [verify_run](../src/p3_core/http/audit.py) 的原有完整性函数，保持其实现和产品行为不变。新模块另行执行有界读取、严格 JSON 解析、封闭字段检查、完整事件覆盖、连续序号、关联和计数核对，再调用 `verify_run`，最后复读三份文件检查读取期间变化。哈希一致不等于独立可信来源；不从 README、产品 `conclusion` 或人工填写的批准标记推导评价结论。
+复用 [verify_run](../src/security_core/http/audit.py) 的原有完整性函数，保持其实现和产品行为不变。新模块另行执行有界读取、严格 JSON 解析、封闭字段检查、完整事件覆盖、连续序号、关联和计数核对，再调用 `verify_run`，最后复读三份文件检查读取期间变化。哈希一致不等于独立可信来源；不从 README、产品 `conclusion` 或人工填写的批准标记推导评价结论。
 
 输入是一个客户端 run 目录，仅读取其中 `manifest.json`、`report.json`、`events.jsonl`。第一版接受 `http-local-simulation` / `NO_NETWORK_SIMULATION`、无审计缺口、完整 `COMPLETED` 记录，全部登记项已处理且只有一个目标拒绝。未知事件类型、停止中的运行、多个目标或不完整记录返回证据不足，不作自动豁免。
 

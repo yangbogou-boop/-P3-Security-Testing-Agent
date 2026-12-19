@@ -19,7 +19,7 @@ from ir07b import regression as t
 from local_app import create_app
 from model_clients import CompatibleChatClient
 from model_storage import DemoState
-from p3_core.scenario_acceptance import (
+from security_core.scenario_acceptance import (
     APPROVED_EXEMPTIONS_SCHEMA,
     SCENARIO_BUNDLE_SCHEMA_VERSION,
     SCENARIO_IDS,
@@ -27,7 +27,7 @@ from p3_core.scenario_acceptance import (
     evaluate_scenario,
     evaluate_scenarios,
 )
-from p3_core.evaluator import APPROVED_BUDGET_SCHEMA
+from security_core.evaluator import APPROVED_BUDGET_SCHEMA
 from task_snapshot import fingerprint
 
 

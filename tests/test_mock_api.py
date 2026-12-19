@@ -10,12 +10,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p3_core.evidence import JsonlEvidence, unique_id
-from p3_core.http.contract import HttpConfig, base_checks
-from p3_core.http.machine import SimulationRun
-from p3_core.http.protocol import ResponseParser, build_request, evaluate
-from p3_core.http.transport import MemoryTransport
-from p3_core.mock_api import FixtureManager, MockRequest, Mode, RequestRejected
+from security_core.evidence import JsonlEvidence, unique_id
+from security_core.http.contract import HttpConfig, base_checks
+from security_core.http.machine import SimulationRun
+from security_core.http.protocol import ResponseParser, build_request, evaluate
+from security_core.http.transport import MemoryTransport
+from security_core.mock_api import FixtureManager, MockRequest, Mode, RequestRejected
 from test_http_core import config, registry, Clock
 
 

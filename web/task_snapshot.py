@@ -7,13 +7,13 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from p3_core.evidence_verification import EvidenceInputError, verify_run_evidence
-from p3_core.evaluator import (
+from security_core.evidence_verification import EvidenceInputError, verify_run_evidence
+from security_core.evaluator import (
     APPROVED_BUDGET_SCHEMA,
     REVOCATION_WITNESS_SCHEMA,
     evaluate_all,
 )
-from p3_core.scenario_acceptance import (
+from security_core.scenario_acceptance import (
     APPROVED_EXEMPTIONS_SCHEMA,
     EXPECTED_TRUTH_SCHEMA,
     SCENARIO_BUNDLE_SCHEMA_VERSION as SCENARIO_BUNDLE_SCHEMA,

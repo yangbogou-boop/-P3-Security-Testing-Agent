@@ -43,8 +43,8 @@
 2026-11-16 只读审核（4B）覆盖以下材料：
 
 - [ADR-005](../design/ADR_005_deterministic_strategy_comparison.md)
-- [strategies.py](../src/p3_core/http/strategies.py)
-- [machine.py](../src/p3_core/http/machine.py)
+- [strategies.py](../src/security_core/http/strategies.py)
+- [machine.py](../src/security_core/http/machine.py)
 - [test_remaining.py](../tests/test_remaining.py)
 - [P3_offline_strategy_results.json](../eval/P3_offline_strategy_results.json)
 - [P3_engineering_experiment.md](../eval/P3_engineering_experiment.md)

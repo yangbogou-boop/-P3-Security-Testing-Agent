@@ -123,7 +123,7 @@ def render(summary):
     status = summary.get('status', 'INSUFFICIENT_EVIDENCE')
     trusted = status in TRUSTED_DISPLAY_STATUSES and isinstance(summary.get('report'), dict)
     r = summary['report'] if trusted else {}
-    lines = ['P3 offline summary', 'Status: ' + str(status),
+    lines = ['Security Testing Agent offline summary', 'Status: ' + str(status),
              'Evidence directory: ' + value(summary.get('evidence_directory')),
              'Source/provenance: ' + str(summary.get('provenance', 'unknown')),
              'Integrity: ' + value(summary.get('integrity')),

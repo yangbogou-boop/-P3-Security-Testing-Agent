@@ -12,9 +12,9 @@
 
 ## 2. 方案、入口与共同条件
 
-- [FixedSelection](../src/p3_core/http/strategies.py)：fixed-v1，按批准候选登记顺序，先合法对照、再负向检查。
+- [FixedSelection](../src/security_core/http/strategies.py)：fixed-v1，按批准候选登记顺序，先合法对照、再负向检查。
 - EvidenceSelection：evidence-priority-v1，优先负向；MISSING_CONTROL 时补对应合法对照。确认缺陷后仍完成其他有价值检查，不剪枝，不扩大权限。
-- [experiments.py](../src/p3_core/experiments.py) 的 run_scenario／compare_strategies；已有 [delivery CLI](../src/p3_core/delivery.py) 提供 simulate／compare，使用 MemoryTransport、合成 Fixture 和仅供 SimulationRun 的合成登记。合成材料不是目标许可。
+- [experiments.py](../src/security_core/experiments.py) 的 run_scenario／compare_strategies；已有 [delivery CLI](../src/security_core/delivery.py) 提供 simulate／compare，使用 MemoryTransport、合成 Fixture 和仅供 SimulationRun 的合成登记。合成材料不是目标许可。
 - 历史原组结果：[36 次 JSON](P3_offline_strategy_results.json)。本轮静态复算：[派生统计与逐文件哈希](P3_strategy_recalculation.json)，kind 明确为非新实验。
 
 36 条 experiment_contract 全部相同：six-v1 六项候选，三项合法对照＋三项权限负向检查；p3-matrix-v1；synthetic-v1；目标为完成六项和必要对照；8 项／90 秒／并发 1；每次新建等价的隔离 Fixture、实例、凭据及合成授权绑定。实例 ID／scope digest 应不同，不是复用同一个实例。数字预算仍为试跑口径，未声称教师冻结。

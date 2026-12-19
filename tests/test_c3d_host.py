@@ -8,9 +8,9 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from p3_core.trusted_host import OfflineHost
-from p3_core.models import InvalidInput
-from p3_core.mock_api import Mode, FixtureManager
+from security_core.trusted_host import OfflineHost
+from security_core.models import InvalidInput
+from security_core.mock_api import Mode, FixtureManager
 
 
 class HostTests(unittest.TestCase):

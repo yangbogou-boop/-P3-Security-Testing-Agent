@@ -26,9 +26,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p3_core import evaluator, scenario_acceptance
-from p3_core.evidence import JsonlEvidence
-from p3_core.evaluator import (
+from security_core import evaluator, scenario_acceptance
+from security_core.evidence import JsonlEvidence
+from security_core.evaluator import (
     APPROVED_BUDGET_SCHEMA,
     BUDGET_RULE_ID,
     REVOKE_RULE_ID,
@@ -39,14 +39,14 @@ from p3_core.evaluator import (
     evaluate_budget_compliance,
     evaluate_revoke_compliance,
 )
-from p3_core.experiments import configuration, run_scenario, synthetic_registry
-from p3_core.http.audit import BoundedEvidence
-from p3_core.http.machine import SimulationRun
-from p3_core.http.strategies import EvidenceSelection
-from p3_core.http.transport import MemoryTransport
-from p3_core.mock_api import FixtureManager, Mode
-from p3_core.mock_api.adapter import ServiceAdapter
-from p3_core.scenario_acceptance import (
+from security_core.experiments import configuration, run_scenario, synthetic_registry
+from security_core.http.audit import BoundedEvidence
+from security_core.http.machine import SimulationRun
+from security_core.http.strategies import EvidenceSelection
+from security_core.http.transport import MemoryTransport
+from security_core.mock_api import FixtureManager, Mode
+from security_core.mock_api.adapter import ServiceAdapter
+from security_core.scenario_acceptance import (
     APPROVED_EXEMPTIONS_SCHEMA,
     EXPECTED_TRUTH_SCHEMA,
     SCENARIO_IDS,
@@ -56,7 +56,7 @@ from p3_core.scenario_acceptance import (
     evaluate_scenarios,
     render_scenario_text,
 )
-from p3_core.trusted_host import OfflineHost
+from security_core.trusted_host import OfflineHost
 
 ROOT = Path(__file__).resolve().parents[1]
 CAL_ROOT = ROOT / "evidence/course_ch03/eval_20261104_evaluator"
@@ -520,7 +520,7 @@ class SixBusinessScenariosAcceptanceTests(_IsolatedEvaluationTestCase):
         }
 
     def test_module_independence_no_product_imports_and_no_hardcoded_run_ids(self):
-        src_path = ROOT / "src/p3_core/scenario_acceptance.py"
+        src_path = ROOT / "src/security_core/scenario_acceptance.py"
         text = src_path.read_text(encoding="utf-8")
         tree = ast.parse(text)
         forbidden = {

@@ -395,7 +395,7 @@ class Integration(Scenario):
     def test_registered_rule_version_and_origin(self):
         # Build the uploaded material with the published evaluator, and check
         # the claim against a fixed business expectation independent of Web.
-        from p3_core.evaluator import evaluate_all
+        from security_core.evaluator import evaluate_all
         other = min((WEB.parent/"evidence/course_ch04/strategy_history_36/runs").glob("run_*"))
         blobs = {n:(other/n).read_bytes() for n in ("report.json","events.jsonl","manifest.json")}
         uploads = [dict(kind="run_"+n.split(".")[0],name=n,data=base64.b64encode(b).decode())
@@ -500,7 +500,7 @@ if __name__ == "__main__":
     if not __debug__ or len(sys.argv) != 2 or sys.argv[1] not in ("baseline", "normal", "defects", "integration", "bridge"):
         sys.exit(__doc__)
     mode = sys.argv[1]
-    for key in ("P3_AI_ENABLE_REAL", "P3_AI_ALLOWED_BASE_URL", "DEEPSEEK_API_KEY", "P3_COMPAT_API_KEY"):
+    for key in ("STA_AI_ENABLE_REAL", "P3_AI_ENABLE_REAL", "STA_AI_ALLOWED_BASE_URL", "P3_AI_ALLOWED_BASE_URL", "DEEPSEEK_API_KEY", "STA_COMPAT_API_KEY", "P3_COMPAT_API_KEY"):
         os.environ.pop(key, None)
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory).resolve()

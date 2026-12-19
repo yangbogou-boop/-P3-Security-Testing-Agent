@@ -10,14 +10,14 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from p3_core.evidence import JsonlEvidence, MemoryEvidence
-from p3_core.models import InvalidInput
-from p3_core.http.contract import HttpConfig, HttpCheck, base_checks, matrix_expectation
-from p3_core.http.authorization import ReviewedMaterial, LocalRegistry
-from p3_core.http.protocol import build_request, ResponseParser, evaluate
-from p3_core.http.machine import SimulationRun
-from p3_core.http.transport import MemoryTransport
-from p3_core.http.recovery import inspect_model_prefix
+from security_core.evidence import JsonlEvidence, MemoryEvidence
+from security_core.models import InvalidInput
+from security_core.http.contract import HttpConfig, HttpCheck, base_checks, matrix_expectation
+from security_core.http.authorization import ReviewedMaterial, LocalRegistry
+from security_core.http.protocol import build_request, ResponseParser, evaluate
+from security_core.http.machine import SimulationRun
+from security_core.http.transport import MemoryTransport
+from security_core.http.recovery import inspect_model_prefix
 
 
 def config():

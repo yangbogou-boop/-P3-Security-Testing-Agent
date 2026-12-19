@@ -11,18 +11,18 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from p3_core.supervision import Supervisor, RunBinding, LifecyclePort
-from p3_core.coordination import EvidenceCoordinator, check_sidecar
-from p3_core.preflight import authorization_preflight
-from p3_core.acceptance import acceptance_plan, offline_status, validate_management_record
-from p3_core.delivery import main
-from p3_core.evidence import MemoryEvidence, JsonlEvidence
-from p3_core.models import InvalidInput
-from p3_core.experiments import configuration, synthetic_registry
-from p3_core.http.contract import HttpConfig
-from p3_core.http.live import AuthorizedHttpRun, FixtureBinding, InstanceStatus, credential_binding_digest
-from p3_core.mock_api import FixtureManager, Mode
-from p3_core.mock_api.service import AuthorizedService
+from security_core.supervision import Supervisor, RunBinding, LifecyclePort
+from security_core.coordination import EvidenceCoordinator, check_sidecar
+from security_core.preflight import authorization_preflight
+from security_core.acceptance import acceptance_plan, offline_status, validate_management_record
+from security_core.delivery import main
+from security_core.evidence import MemoryEvidence, JsonlEvidence
+from security_core.models import InvalidInput
+from security_core.experiments import configuration, synthetic_registry
+from security_core.http.contract import HttpConfig
+from security_core.http.live import AuthorizedHttpRun, FixtureBinding, InstanceStatus, credential_binding_digest
+from security_core.mock_api import FixtureManager, Mode
+from security_core.mock_api.service import AuthorizedService
 
 
 ACTION='action_'+'a'*32
@@ -87,8 +87,8 @@ class SupervisorTests(unittest.TestCase):
     def trusted_controller_fixture(self):
         # Preserve the lifecycle assertions, but replace the old self-claimed
         # action fixture with an actual offline Controller approval.
-        from p3_core.http.machine import SimulationRun
-        from p3_core.http.transport import MemoryTransport
+        from security_core.http.machine import SimulationRun
+        from security_core.http.transport import MemoryTransport
         global ACTION
         original=ACTION
         fixture=FixtureManager.prepare(Mode.GOOD);raw=configuration(fixture)
@@ -447,19 +447,19 @@ class SupervisorTests(unittest.TestCase):
             c.capture_controller(controller)
             self.supervisor.attach_evidence(c);self.supervisor.register_actions()
             c.accept(summary(),self.binding);c.finish();self.supervisor.revoke()
-            from p3_core.coordination import check_sidecar as original
+            from security_core.coordination import check_sidecar as original
             def checked(*args,**kwargs):
                 acquired=self.supervisor._lock.acquire(blocking=False)
                 self.assertTrue(acquired)
                 if acquired:self.supervisor._lock.release()
                 return original(*args,**kwargs)
-            with patch('p3_core.coordination.check_sidecar',side_effect=checked):
+            with patch('security_core.coordination.check_sidecar',side_effect=checked):
                 self.assertEqual(self.clean()['state'],'STOPPED')
                 self.supervisor.prepare_next(Mode.GOOD)
 
     def test_reset_failure_at_endpoint_barrier_has_no_creation(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean()
         entered=threading.Event();release=threading.Event();old_status=self.client.status
         def status():entered.set();self.assertTrue(release.wait(2));return old_status()
@@ -467,7 +467,7 @@ class SupervisorTests(unittest.TestCase):
         def run():
             try:self.supervisor.prepare_next(Mode.GOOD);results.append('returned')
             except InvalidInput:results.append('rejected')
-        with patch('p3_core.mock_api.core.Fixture',wraps=Fixture) as created:
+        with patch('security_core.mock_api.core.Fixture',wraps=Fixture) as created:
             worker=threading.Thread(target=run);worker.start()
             try:
                 self.assertTrue(entered.wait(1));self.supervisor._evidence_failed()
@@ -479,7 +479,7 @@ class SupervisorTests(unittest.TestCase):
 
     def test_prepared_candidate_failure_before_commit_never_published(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean()
         prepare=getattr(FixtureManager,'prepare',FixtureManager.reset)
         entered=threading.Event();release=threading.Event();outcomes=[]
@@ -488,7 +488,7 @@ class SupervisorTests(unittest.TestCase):
         def run():
             try:self.supervisor.prepare_next(Mode.GOOD);outcomes.append('returned')
             except InvalidInput:outcomes.append('rejected')
-        with patch.object(FixtureManager,'prepare',side_effect=blocked,create=True),patch('p3_core.mock_api.core.Fixture',wraps=Fixture) as created:
+        with patch.object(FixtureManager,'prepare',side_effect=blocked,create=True),patch('security_core.mock_api.core.Fixture',wraps=Fixture) as created:
             worker=threading.Thread(target=run);worker.start()
             try:
                 self.assertTrue(entered.wait(1));self.supervisor._evidence_failed()
@@ -500,12 +500,12 @@ class SupervisorTests(unittest.TestCase):
 
     def test_commit_wins_then_failure_records_order_and_stops(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean()
         def audit(event):
             if event['kind']=='fixture_committed':self.supervisor._evidence_failed()
         self.supervisor.evidence=audit
-        with patch('p3_core.mock_api.core.Fixture',wraps=Fixture) as created:
+        with patch('security_core.mock_api.core.Fixture',wraps=Fixture) as created:
             with self.assertRaises(InvalidInput):self.supervisor.prepare_next(Mode.GOOD)
             self.assertEqual(created.call_count,1)
         report=self.supervisor.poll()
@@ -517,13 +517,13 @@ class SupervisorTests(unittest.TestCase):
 
     def test_two_reset_threads_only_one_actual_creation_and_commit(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean();barrier=threading.Barrier(3);results=[]
         def run():
             barrier.wait()
             try:self.supervisor.prepare_next(Mode.GOOD);results.append('returned')
             except InvalidInput:results.append('rejected')
-        with patch('p3_core.mock_api.core.Fixture',wraps=Fixture) as created:
+        with patch('security_core.mock_api.core.Fixture',wraps=Fixture) as created:
             workers=[threading.Thread(target=run) for _ in range(2)]
             for worker in workers:worker.start()
             barrier.wait()
@@ -534,12 +534,12 @@ class SupervisorTests(unittest.TestCase):
 
     def test_precommit_audit_failure_has_zero_commits_and_no_retry(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean()
         def audit(event):
             if event['kind']=='fixture_prepared':raise OSError('secret')
         self.supervisor.evidence=audit
-        with patch('p3_core.mock_api.core.Fixture',wraps=Fixture) as created:
+        with patch('security_core.mock_api.core.Fixture',wraps=Fixture) as created:
             with self.assertRaises(InvalidInput):self.supervisor.prepare_next(Mode.GOOD)
             with self.assertRaises(InvalidInput):self.supervisor.prepare_next(Mode.GOOD)
             self.assertEqual(created.call_count,1)
@@ -548,10 +548,10 @@ class SupervisorTests(unittest.TestCase):
 
     def test_endpoint_exception_has_no_creation_and_no_retry(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean()
         self.client.status=lambda:(_ for _ in ()).throw(ValueError('secret'))
-        with patch('p3_core.mock_api.core.Fixture',wraps=Fixture) as created:
+        with patch('security_core.mock_api.core.Fixture',wraps=Fixture) as created:
             for _ in range(2):
                 with self.assertRaises(InvalidInput):self.supervisor.prepare_next(Mode.GOOD)
             self.assertEqual(created.call_count,0)
@@ -587,12 +587,12 @@ class SupervisorTests(unittest.TestCase):
 
     def test_postcommit_audit_write_failure_preserves_commit_fact(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean()
         def audit(event):
             if event['kind']=='fixture_committed':raise OSError('secret')
         self.supervisor.evidence=audit
-        with patch('p3_core.mock_api.core.Fixture',wraps=Fixture) as created:
+        with patch('security_core.mock_api.core.Fixture',wraps=Fixture) as created:
             with self.assertRaises(InvalidInput):self.supervisor.prepare_next(Mode.GOOD)
             self.assertEqual(created.call_count,1)
         report=self.supervisor.poll()
@@ -603,7 +603,7 @@ class SupervisorTests(unittest.TestCase):
 
     def test_wrong_prepared_instance_cannot_commit_or_retry(self):
         self.verified_sidecar_fixture()
-        from p3_core.mock_api.core import Fixture
+        from security_core.mock_api.core import Fixture
         self.supervisor.revoke();self.clean()
         candidate=replace(FixtureManager.prepare(Mode.GOOD),fixture_instance_id=self.binding.fixture_instance_id)
         with patch.object(FixtureManager,'prepare',return_value=candidate) as prepared:

@@ -135,7 +135,7 @@ def driver():
                         # association alone cannot authorize its reported PASS.
                         from base64 import b64encode
                         sys.path.insert(0, str(WEB.parent/"src"))
-                        from p3_core.evaluator import evaluate_all
+                        from security_core.evaluator import evaluate_all
                         other = min((WEB.parent/"evidence/course_ch04/strategy_history_36/runs").glob("run_*"))
                         claim = evaluate_all(other)["rule_results"][1]
                         assert claim["status"] == "PASS"

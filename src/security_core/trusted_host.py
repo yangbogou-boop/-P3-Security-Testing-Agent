@@ -265,7 +265,7 @@ def build_reviewed_offline_run(review, fixture, *, registry, now,
     """Library-only isolated verification entry for a deferred V2 reviewed offline run.
 
     Under Scheme D, V2 has NOT formally replaced the V1 offline mainline
-    (`python -m p3_core.delivery offline`). This factory is retained for isolated
+    (`python -m security_core.delivery offline`). This factory is retained for isolated
     library verification and compatibility only: it verifies the reviewed contract,
     material origin, registry scope, fixture identity/version/content digest,
     reviewed matrix and response rules before assembling a `ReviewedOfflineRun`.

@@ -1,4 +1,4 @@
-"""P3 Demo private state and Windows current-user credential storage."""
+"""Security Testing Agent private state and Windows current-user credential storage."""
 import ctypes
 from ctypes import wintypes
 import json
@@ -7,8 +7,41 @@ from pathlib import Path
 import re
 import tempfile
 
-KEY_VARIABLES = {"deepseek": "DEEPSEEK_API_KEY", "compatible": "P3_COMPAT_API_KEY"}
+# Unified new prefix is STA_*; legacy P3_* names are read-only fallback aliases.
+KEY_VARIABLES = {"deepseek": ("DEEPSEEK_API_KEY",), "compatible": ("STA_COMPAT_API_KEY", "P3_COMPAT_API_KEY")}
+ENV_AI_ENABLE_REAL = ("STA_AI_ENABLE_REAL", "P3_AI_ENABLE_REAL")
+ENV_AI_ALLOWED_BASE_URL = ("STA_AI_ALLOWED_BASE_URL", "P3_AI_ALLOWED_BASE_URL")
 KEY_LIKE = re.compile(r"(?i)(?:sk-|api[-_]?key[-_])[a-z0-9_-]{16,}")
+
+
+def resolve_env(primary, legacy=None, *, default=None, environ=None):
+    """Resolve a unified STA_* variable with optional legacy P3_* fallback.
+
+    Returns (value, conflict).
+    - Only primary set -> (primary_value, False)
+    - Only legacy set -> (legacy_value, False)
+    - Both set and equal -> (primary_value, False)
+    - Both set and different -> (None, True)  # conservative deny
+    - Neither set -> (default, False)
+    """
+    env = os.environ if environ is None else environ
+    has_primary = primary in env
+    has_legacy = legacy is not None and legacy in env
+    if has_primary and has_legacy:
+        if env[primary] == env[legacy]:
+            return env[primary], False
+        return None, True
+    if has_primary:
+        return env[primary], False
+    if has_legacy:
+        return env[legacy], False
+    return default, False
+
+
+def _resolve_pair(names, *, default=None):
+    if len(names) == 1:
+        return os.environ.get(names[0], default), False
+    return resolve_env(names[0], names[1], default=default)
 
 
 def state_root():
@@ -124,14 +157,22 @@ class DemoState:
             return "address_mismatch", None
         if status == "unreadable":
             return status, None
-        # DEMO-4 environment credentials remain an explicit opt-in, bound to the approved URL.
-        if os.environ.get("P3_AI_ENABLE_REAL") == "1":
+        # Environment credentials remain an explicit opt-in, bound to the approved URL.
+        # Conflict between STA_* and legacy P3_* conservatively denies real access.
+        enable_val, enable_conflict = _resolve_pair(ENV_AI_ENABLE_REAL)
+        url_val, url_conflict = _resolve_pair(ENV_AI_ALLOWED_BASE_URL, default="")
+        if enable_conflict or url_conflict:
+            return "missing", None
+        if enable_val == "1":
             try:
-                approved_url = normalize_url(os.environ.get("P3_AI_ALLOWED_BASE_URL", ""))
+                approved_url = normalize_url(url_val or "")
             except ValueError:
                 return "missing", None
             if base_url and approved_url == base_url:
-                key = os.environ.get(KEY_VARIABLES[provider], "").strip()
+                raw_key, key_conflict = _resolve_pair(KEY_VARIABLES[provider], default="")
+                if key_conflict:
+                    return "missing", None
+                key = (raw_key or "").strip()
                 if key_valid(key):
                     return "environment", key
         return "missing", None
@@ -139,12 +180,14 @@ class DemoState:
     def contains_secret(self, value):
         if KEY_LIKE.search(value):
             return True
-        for provider, variable in KEY_VARIABLES.items():
+        enable_val, enable_conflict = _resolve_pair(ENV_AI_ENABLE_REAL)
+        for provider, variables in KEY_VARIABLES.items():
             _, payload = self.stored_key(provider)
             if payload and payload["key"] in value:
                 return True
-            if os.environ.get("P3_AI_ENABLE_REAL") == "1":
-                key = os.environ.get(variable, "")
-                if key_valid(key) and key in value:
-                    return True
+            if not enable_conflict and enable_val == "1":
+                for variable in variables:
+                    key = os.environ.get(variable, "")
+                    if key_valid(key) and key in value:
+                        return True
         return False

@@ -6,7 +6,7 @@
 
 现有 SimulationRun 已包含独立候选匹配、三计数、终态、撤权 gate、单 I/O 所有者和响应判定。ServiceAdapter 是不监听的纯字节接口。AuthorizedService 则强制真实许可，不适合通过模拟许可调用；本轮不修改或调用其 start、serve_once、连接处理。EvidenceCoordinator 的 capture_controller 只接受精确 SimulationRun 类型，核对可信登记与落盘映射。Supervisor 已要求 sidecar VERIFIED 才能正式提交 Fixture。
 
-新增 [trusted_host.py](../src/p3_core/trusted_host.py) 仅负责协调，使用现有固定六项配置、明确 synthetic 的离线 registry 和 FixtureManager。没有创建第二套 Controller、Supervisor 或许可系统。它不接受任意 URL、凭据、registry 或真实执行模式。
+新增 [trusted_host.py](../src/security_core/trusted_host.py) 仅负责协调，使用现有固定六项配置、明确 synthetic 的离线 registry 和 FixtureManager。没有创建第二套 Controller、Supervisor 或许可系统。它不接受任意 URL、凭据、registry 或真实执行模式。
 
 数据流：新 Fixture → SimulationRun.start → 固定 RunBinding → Supervisor 双端观察适配器 → Controller.step 准备批准动作 → capture_controller → Controller.step 推进 MemoryTransport 派发 → 完整内存请求交给 ServiceAdapter → 模拟服务端摘要交付协调器 → 原解析器及判定器 → 撤权和单所有者清理 → 客户端 finalize → sidecar finish／独立核验 → Supervisor.poll → 证据允许时 prepare_next → 有限离线报告。
 

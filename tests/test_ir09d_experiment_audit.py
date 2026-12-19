@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from p3_core.experiments import compare_strategies, run_scenario
+from security_core.experiments import compare_strategies, run_scenario
 
 ROOT = Path(__file__).resolve().parents[1]
 CH04_ARCHIVE = ROOT / "evidence" / "course_ch04" / "strategy_history_36" / "archive_manifest.json"

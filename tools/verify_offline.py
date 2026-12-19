@@ -80,7 +80,7 @@ def python_tests(group):
         if web:
             # Use the Python branch of the original dual-mode IR-07 test.
             # Full JS execution is mandatory in the separate browser group.
-            os.environ["P3_WEB_PYTHON_ONLY"] = "1"
+            os.environ["STA_WEB_PYTHON_ONLY"] = "1"
             from model_clients import CompatibleChatClient
             stack.enter_context(patch.object(CompatibleChatClient, "evaluate",
                                               side_effect=AssertionError("real model disabled")))
@@ -110,7 +110,7 @@ def main():
     os.chdir(ROOT)
     if not __debug__:
         raise RuntimeError("do not use optimized Python for verification")
-    for name in ("DEEPSEEK_API_KEY","P3_COMPAT_API_KEY","P3_AI_ENABLE_REAL","P3_AI_ALLOWED_BASE_URL"):
+    for name in ("DEEPSEEK_API_KEY","STA_COMPAT_API_KEY","P3_COMPAT_API_KEY","STA_AI_ENABLE_REAL","P3_AI_ENABLE_REAL","STA_AI_ALLOWED_BASE_URL","P3_AI_ALLOWED_BASE_URL"):
         os.environ.pop(name,None)
     python = [sys.executable, "-I", "-B", "-X", "utf8"]
     with tempfile.TemporaryDirectory() as directory:
@@ -130,7 +130,8 @@ def main():
             if not chrome.is_file():
                 raise RuntimeError("Chrome unavailable. Set CHROME_PATH. Browser verification NOT RUN")
             os.environ["CHROME_PATH"] = str(chrome.resolve())
-            os.environ["P3_PYTHON"] = sys.executable
+            os.environ["STA_PYTHON"] = sys.executable
+            os.environ.pop("P3_PYTHON", None)
             for mode in ("normal","defects","integration","live"):
                 subprocess.run([node,"web/ir07b/exports.cjs",mode], check=True)
             subprocess.run([node,"web/ir07b/offline.cjs"], check=True)

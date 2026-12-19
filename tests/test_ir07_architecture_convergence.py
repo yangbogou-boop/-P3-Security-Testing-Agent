@@ -21,20 +21,20 @@ import time
 import unittest
 from unittest.mock import patch
 
-from p3_core import delivery
-from p3_core import __main__ as legacy_cli
-from p3_core import evaluator
-from p3_core import planner
-from p3_core import self_assessment
-from p3_core import trusted_host
-from p3_core.evidence import JsonlEvidence
-from p3_core.http import reviewed_evidence, strategies
-from p3_core.http.audit import BoundedEvidence
-from p3_core.http.catalog_fixture import CatalogFixture
-from p3_core.http.reviewed_contract import _bind_reviewed_contract
-from p3_core.http.reviewed_runtime import ReviewedOfflineRun
-from p3_core.http.reviewed_snapshot import build_snapshot
-from p3_core.models import InvalidInput
+from security_core import delivery
+from security_core import __main__ as legacy_cli
+from security_core import evaluator
+from security_core import planner
+from security_core import self_assessment
+from security_core import trusted_host
+from security_core.evidence import JsonlEvidence
+from security_core.http import reviewed_evidence, strategies
+from security_core.http.audit import BoundedEvidence
+from security_core.http.catalog_fixture import CatalogFixture
+from security_core.http.reviewed_contract import _bind_reviewed_contract
+from security_core.http.reviewed_runtime import ReviewedOfflineRun
+from security_core.http.reviewed_snapshot import build_snapshot
+from security_core.models import InvalidInput
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -141,7 +141,7 @@ class ArchitectureConvergenceTests(unittest.TestCase):
 
     def test_formal_codebase_has_no_imports_of_archived_historical_prototypes(self):
         forbidden = {"controller.gateway", "planner.agent_planner", "controller", "planner"}
-        checked_files = list((SRC_ROOT / "p3_core").rglob("*.py")) + list((REPO_ROOT / "web").glob("*.py"))
+        checked_files = list((SRC_ROOT / "security_core").rglob("*.py")) + list((REPO_ROOT / "web").glob("*.py"))
         self.assertGreater(len(checked_files), 30)
         for py_file in checked_files:
             tree = ast.parse(py_file.read_text(encoding="utf-8-sig"), filename=str(py_file))

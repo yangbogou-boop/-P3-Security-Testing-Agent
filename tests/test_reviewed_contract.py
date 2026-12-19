@@ -5,12 +5,12 @@ import hashlib
 import json
 import unittest
 
-from p3_core.http.authorization import LocalRegistry, ReviewedMaterial
-from p3_core.http.contract import HttpConfig
-from p3_core.http.reviewed_contract import (
+from security_core.http.authorization import LocalRegistry, ReviewedMaterial
+from security_core.http.contract import HttpConfig
+from security_core.http.reviewed_contract import (
     FORMAT, MAX_BYTES, MODE, _bind_reviewed_contract, parse_contract, review_scope_digest,
 )
-from p3_core.models import InvalidInput
+from security_core.models import InvalidInput
 
 
 def encode(value):

@@ -5,7 +5,7 @@ Entry classification:
 - Read-only inspection / governance: `verify`, `validate`, `network-plan`, `supervisor-plan`,
   `integration-status`, `authorization-preflight`, `evidence-check`.
 - Research / experiment comparison: `simulate`, `compare` (Dynamic retained for research only).
-Independent read-only evaluation uses `python -m p3_core.evaluator`.
+Independent read-only evaluation uses `python -m security_core.evaluator`.
 No command activates a listener, live Executor, or LLM service.
 """
 import argparse

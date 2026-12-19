@@ -56,10 +56,10 @@
 
 新增 8 个文件：
 
-- [supervision.py](../src/p3_core/supervision.py)：不可重开的监督状态机与可信宿主接口。
-- [coordination.py](../src/p3_core/coordination.py)：有界独立 sidecar、关联／缺失检查、失败回调。
-- [preflight.py](../src/p3_core/preflight.py)：只读材料诊断，始终不授予执行权。
-- [acceptance.py](../src/p3_core/acceptance.py)：14 项计划与人工结果格式。
+- [supervision.py](../src/security_core/supervision.py)：不可重开的监督状态机与可信宿主接口。
+- [coordination.py](../src/security_core/coordination.py)：有界独立 sidecar、关联／缺失检查、失败回调。
+- [preflight.py](../src/security_core/preflight.py)：只读材料诊断，始终不授予执行权。
+- [acceptance.py](../src/security_core/acceptance.py)：14 项计划与人工结果格式。
 - [test_c3_supervisor.py](../tests/test_c3_supervisor.py)：35 项确定性无网络测试。
 - [生命周期设计](../design/P3_supervisor_lifecycle.md)：状态、锁、接口、取舍与失败规则。
 - [机器清单](../eval/P3_c3_acceptance_manifest.json)：14 项稳定名称、范围、前置、离线关联、证据要求、判定与待授权状态。

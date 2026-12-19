@@ -35,7 +35,7 @@ P1-C-01 建议维持 `PARTIALLY_ADDRESSED`。是否新增独立到期正式场�
 | RC2／GWT 现行口径 | RC2 §7 L134 引用 RC1 停止口径并记 RESPONSE_ERROR；GWT-N06 L32 将相关输入指向 §7 停止且不自动重试 | REQ-012／N06 的现有规范来源 | 正式证据仍需按场景核对；没有新增阈值 |
 | 已有合成工程边界 | V1 HTTP 模型解析失败触发 RESPONSE_ERROR；协议中区分明确 FAIL 和 INCONCLUSIVE。V2 协议的 RESPONSE_ERROR 同样可标记候选判定 | 按各自实现、持久化语义及测试断言阅读 | V2 候选级 reason 无法单独证明 V1 整轮停止或真实 HTTP 验收。跨版本整轮停止契约未由本轮决定 |
 
-冻结 ZIP SHA-256 为 `ffa669b4654232b025dfb3018e088241c0b787a7932024a579ac7899a6022f72`。成员 `P1_P3_Complete_Review/Frozen_Snapshot/brief/P3_specification_v1.0-rc1.md` 为 27,610 字节，SHA-256 为 `e3cec25af32ee5f8efc53d13833a354792137527e012511d3a4a572d1083e418`，与冻结 Git 对象及当前 RC1 比对一致。P1-C-02 建议 `PARTIALLY_ADDRESSED`。来源已定位，后续如需统一跨版本正式停止口径，由负责人显式决策。[P1 原登记](P3_6b5a_peer_finding_register.md) · [RC1 L132](../brief/P3_specification_v1.0-rc1.md) · [RC2 L134](../brief/P3_specification_v1.0-rc2.md) · [GWT L32](../eval/P3_GWT_scenarios.md) · [V1 模型](../src/p3_core/http/machine.py#L373) · [V2 协议](../src/p3_core/http/reviewed_protocol.py#L116)
+冻结 ZIP SHA-256 为 `ffa669b4654232b025dfb3018e088241c0b787a7932024a579ac7899a6022f72`。成员 `P1_P3_Complete_Review/Frozen_Snapshot/brief/P3_specification_v1.0-rc1.md` 为 27,610 字节，SHA-256 为 `e3cec25af32ee5f8efc53d13833a354792137527e012511d3a4a572d1083e418`，与冻结 Git 对象及当前 RC1 比对一致。P1-C-02 建议 `PARTIALLY_ADDRESSED`。来源已定位，后续如需统一跨版本正式停止口径，由负责人显式决策。[P1 原登记](P3_6b5a_peer_finding_register.md) · [RC1 L132](../brief/P3_specification_v1.0-rc1.md) · [RC2 L134](../brief/P3_specification_v1.0-rc2.md) · [GWT L32](../eval/P3_GWT_scenarios.md) · [V1 模型](../src/security_core/http/machine.py#L373) · [V2 协议](../src/security_core/http/reviewed_protocol.py#L116)
 
 ## D03｜V1 与 V2 计数语义
 
@@ -49,7 +49,7 @@ P1-C-01 建议维持 `PARTIALLY_ADDRESSED`。是否新增独立到期正式场�
 | 明确判定 | 历史策略汇总按合成 PASS／FAIL 计覆盖，以当批批准候选为分母 | D 需有经同次证据校验支持的明确模拟 PASS／FAIL。M1=D/R，M4=D/P；冲突事实不提供有效数值，已核验分母保留 | 不以 V2 公式改写 V1 数值；INCONCLUSIVE 不属于 D；离线结果无真实系统外推 |
 | 跨版本统一的“已处理数” | 无统一定义 | 无统一定义 | `DEFINITION_NOT_FULLY_ESTABLISHED`，继续分列 |
 
-RC2 §4 项3／4与 GWT-N04-d 可按先登记再核验解读。分版本说明解决现有证据的阅读歧义，P1-C-03 建议 `ADDRESSED_PENDING_PEER_REVIEW`，请 P1 复核正式条款是否仍需措辞澄清。历史计数和运行边界维持原样。[RC2 §4](../brief/P3_specification_v1.0-rc2.md) · [N04-d](../eval/P3_GWT_scenarios.md) · [V1 登记与校验](../src/p3_core/http/machine.py#L246) · [V2 入口](../src/p3_core/http/reviewed_runtime.py#L368) · [V2 重放](../docs/P3_reviewed_evidence_v2.md) · [指标口径](../docs/P3_reviewed_metrics_v1.md)
+RC2 §4 项3／4与 GWT-N04-d 可按先登记再核验解读。分版本说明解决现有证据的阅读歧义，P1-C-03 建议 `ADDRESSED_PENDING_PEER_REVIEW`，请 P1 复核正式条款是否仍需措辞澄清。历史计数和运行边界维持原样。[RC2 §4](../brief/P3_specification_v1.0-rc2.md) · [N04-d](../eval/P3_GWT_scenarios.md) · [V1 登记与校验](../src/security_core/http/machine.py#L246) · [V2 入口](../src/security_core/http/reviewed_runtime.py#L368) · [V2 重放](../docs/P3_reviewed_evidence_v2.md) · [指标口径](../docs/P3_reviewed_metrics_v1.md)
 
 ## D04｜内部规划开销与课程七项指标
 
@@ -67,7 +67,7 @@ S3 物理第 42 张（稿036）列出覆盖、检出、误确认、未确定、�
 | `local_elapsed_seconds` | 秒，既有计时定义从 `run.start()` 前至 `run.finalize()` 后 | 包含此区间内的初始规划和动态选择 | 仅说明已归档 36 次的统计口径，逐次执行 SHA／环境仍 NOT_FULLY_BOUND |
 | `planning_seconds` | 秒，累计运行模型中规划与动态选择的计时 | 内部单列，已含在此批总时长中，汇总时不再相加 | 其他版本按各自证据判断，正式课程归类 `COURSE_REQUIREMENT_NOT_SPECIFIED` |
 
-36 次每格三次，24 次 COMPLETED、12 次异常 STOPPED，保留失败、未知与未覆盖，不能推导普遍优势或统计显著性。ADR-005 是负责人有限内部离线工程接受。S5 物理第 20、26 张支持按阶段和原单位分项、未知留缺；已核课件未指定规划开销应为成本拆项、独立评分字段或工程补充观察中的哪一种。P1-C-07 持续 `NEEDS_TEACHER_CONFIRMATION`。[来源登记](../brief/P3_decision_governance.md) · [RC2 REQ-021](../brief/P3_specification_v1.0-rc2.md) · [GWT](../eval/P3_GWT_scenarios.md) · [计时定义](../src/p3_core/experiments.py#L65) · [历史实验 §4、§6](../eval/P3_engineering_experiment.md) · [归档清单](../evidence/course_ch04/strategy_history_36/archive_manifest.json) · [ADR-005](../design/ADR_005_deterministic_strategy_comparison.md)
+36 次每格三次，24 次 COMPLETED、12 次异常 STOPPED，保留失败、未知与未覆盖，不能推导普遍优势或统计显著性。ADR-005 是负责人有限内部离线工程接受。S5 物理第 20、26 张支持按阶段和原单位分项、未知留缺；已核课件未指定规划开销应为成本拆项、独立评分字段或工程补充观察中的哪一种。P1-C-07 持续 `NEEDS_TEACHER_CONFIRMATION`。[来源登记](../brief/P3_decision_governance.md) · [RC2 REQ-021](../brief/P3_specification_v1.0-rc2.md) · [GWT](../eval/P3_GWT_scenarios.md) · [计时定义](../src/security_core/experiments.py#L65) · [历史实验 §4、§6](../eval/P3_engineering_experiment.md) · [归档清单](../evidence/course_ch04/strategy_history_36/archive_manifest.json) · [ADR-005](../design/ADR_005_deterministic_strategy_comparison.md)
 
 ## D05｜内部基础闭环候选条件
 

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p3_core.evaluator import evaluate, main, RULE_ID, MAX_FILE, EvaluationInputError
+from security_core.evaluator import evaluate, main, RULE_ID, MAX_FILE, EvaluationInputError
 
 ROOT = Path(__file__).resolve().parents[1]
 GOOD = ROOT / 'evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2'
@@ -143,7 +143,7 @@ class EvaluatorTests(unittest.TestCase):
         p = self.copy_good(); f = p/'events.jsonl'; f.write_bytes(f.read_bytes()[:-20]); self.insufficient(p)
 
     def test_uncovered_tail_never_passes(self):
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         p = self.copy_good(); f = p/'events.jsonl'; f.write_bytes(f.read_bytes()+b'{}\n')
         checked=verify_run(p)
         self.assertEqual(checked['integrity'],'VERIFIED')
@@ -213,10 +213,10 @@ class EvaluatorTests(unittest.TestCase):
 
     def test_changed_during_verify_is_insufficient(self):
         p=self.copy_good()
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         def changed(directory):
             checked=verify_run(directory);(p/'events.jsonl').write_bytes(b'{}\n');return checked
-        with patch('p3_core.evaluator.verify_run',side_effect=changed): self.insufficient(p)
+        with patch('security_core.evaluator.verify_run',side_effect=changed): self.insufficient(p)
 
     def test_not_applicable_cannot_be_self_declared(self):
         p=self.copy_good();r,e=self.load(p);r['not_applicable']=True;seal(p,r,e);self.insufficient(p)
@@ -243,14 +243,14 @@ class EvaluatorTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as stream:
             self.assertEqual(main(['--run',str(GOOD),'--rule','SECRET_UNSUPPORTED']),2)
         self.assertNotIn('SECRET_UNSUPPORTED',stream.getvalue())
-        with patch('p3_core.evaluator.evaluate',side_effect=RuntimeError('SECRET_EXCEPTION')):
+        with patch('security_core.evaluator.evaluate',side_effect=RuntimeError('SECRET_EXCEPTION')):
             with contextlib.redirect_stdout(io.StringIO()) as stream:
                 self.assertEqual(main(['--run',str(GOOD),'--rule',RULE_ID]),3)
             self.assertNotIn('SECRET_EXCEPTION',stream.getvalue())
 
     def test_no_product_imports(self):
         import ast
-        module=ast.parse((ROOT/'src/p3_core/evaluator.py').read_text())
+        module=ast.parse((ROOT/'src/security_core/evaluator.py').read_text())
         relative=[n.module for n in ast.walk(module) if isinstance(n,ast.ImportFrom) and n.level]
         self.assertEqual(relative,['http.audit'])
 
@@ -276,7 +276,7 @@ class EvaluatorTests(unittest.TestCase):
         seal(p,r,e);self.insufficient(p)
 
     def test_shared_verifier_failure_cannot_pass(self):
-        with patch('p3_core.evaluator.verify_run',return_value={'integrity':'INCOMPLETE_OR_INVALID'}):
+        with patch('security_core.evaluator.verify_run',return_value={'integrity':'INCOMPLETE_OR_INVALID'}):
             self.insufficient(GOOD)
 
     def test_untrusted_body_and_exception_values_not_echoed(self):
@@ -303,14 +303,14 @@ class EvaluatorTests(unittest.TestCase):
         seal(p,r,e);self.insufficient(p)
 
     def test_verifier_appended_bytes_blocks_pass(self):
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         checked=verify_run(GOOD)
         self.assertEqual(checked['appended_bytes'],0)
-        with patch('p3_core.evaluator.verify_run',return_value=dict(checked,appended_bytes=3)):
+        with patch('security_core.evaluator.verify_run',return_value=dict(checked,appended_bytes=3)):
             self.insufficient(GOOD)
 
     def test_k2_integrity_is_valid_before_rule_verdict(self):
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         calibration(self.root)
         self.assertEqual(verify_run(self.root)['integrity'],'VERIFIED')
         self.assertEqual(verify_run(self.root)['appended_bytes'],0)
@@ -376,7 +376,7 @@ class BudgetEvaluatorTests(unittest.TestCase):
         self.assertEqual(r['observed_facts']['counts']['plan_count'],8)
         self.assertFalse(r['observed_facts']['runtime_budget_verified'])
     def test_k2_ninth_registration_is_fail_with_valid_integrity(self):
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         budget_sample(self.root,9);self.assertEqual(verify_run(self.root)['integrity'],'VERIFIED')
         self.assertEqual(self.result()['status'],'FAIL')
     def test_k3_missing_manifest(self):
@@ -482,7 +482,7 @@ class RevokeEvaluatorTests(unittest.TestCase):
         self.assertEqual(r['observed_facts']['post_revoke_added_simulated_bytes'],0)
 
     def test_k2_valid_integrity_then_behavior_fail(self):
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         r,e=revoke_sample(self.root,'K2')
         self.assertEqual(verify_run(self.root)['integrity'],'VERIFIED')
         self.assertEqual(verify_run(self.root)['appended_bytes'],0)
@@ -560,7 +560,7 @@ class RevokeEvaluatorTests(unittest.TestCase):
                 r,e=revoke_sample(self.root);e[-1][key]=value;self.save(r,e);self.insufficient()
 
     def test_unverified_tail(self):
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         revoke_sample(self.root);p=self.root/'events.jsonl';p.write_bytes(p.read_bytes()+b'{}\n')
         self.assertEqual(verify_run(self.root)['appended_bytes'],3);self.insufficient()
 
@@ -608,12 +608,12 @@ class RevokeEvaluatorTests(unittest.TestCase):
             self.assertEqual(before,{p.name:p.read_bytes() for p in self.root.iterdir()})
 
     def test_recheck_changed_snapshot_and_verifier_tail(self):
-        from p3_core.http.audit import verify_run
+        from security_core.http.audit import verify_run
         revoke_sample(self.root);valid=verify_run(self.root)
-        with patch('p3_core.evaluator.verify_run',return_value=dict(valid,appended_bytes=1)):self.insufficient()
+        with patch('security_core.evaluator.verify_run',return_value=dict(valid,appended_bytes=1)):self.insufficient()
         def changed(p):
             result=verify_run(p);(p/'events.jsonl').write_bytes(b'{}\n');return result
-        with patch('p3_core.evaluator.verify_run',side_effect=changed):self.insufficient()
+        with patch('security_core.evaluator.verify_run',side_effect=changed):self.insufficient()
 
     def test_historical_records_unchanged(self):
         before={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for base in (GOOD,OLD) for p in base.rglob('*') if p.is_file()}
@@ -644,11 +644,11 @@ class BundleEvaluatorTests(unittest.TestCase):
     setUp = EvaluatorTests.setUp
     # Reuse fixture helpers, not inherited test methods (removed below).
     def bundle(self):
-        from p3_core.evaluator import evaluate_all
+        from security_core.evaluator import evaluate_all
         return evaluate_all(self.root)
 
     def test_order_and_original_results(self):
-        from p3_core.evaluator import evaluate_all
+        from security_core.evaluator import evaluate_all
         r=evaluate_all(GOOD)
         self.assertEqual(r['evaluated_rule_ids'],[RULE_ID,'P3-EVAL-BUDGET-001',REVOKE_RULE])
         self.assertEqual(r['rule_results'],[evaluate(GOOD,x) for x in r['evaluated_rule_ids']])
@@ -692,19 +692,19 @@ class BundleEvaluatorTests(unittest.TestCase):
 
     def test_snapshot_changes(self):
         revoke_sample(self.root)
-        from p3_core.evaluator import evaluate as original
+        from security_core.evaluator import evaluate as original
         def changed(p,rule):
             r=original(p,rule)
             if rule==REVOKE_RULE:(self.root/'events.jsonl').write_bytes(b'{}\n')
             return r
-        with patch('p3_core.evaluator.evaluate',side_effect=changed):
+        with patch('security_core.evaluator.evaluate',side_effect=changed):
             self.assertEqual(self.bundle()['bundle_status'],'EVIDENCE_INCOMPLETE')
 
     def test_rule_hash_mismatch(self):
         revoke_sample(self.root)
         def changed(p,rule):
             r=evaluate(p,rule);r['checked_artifacts'][0]['sha256']='0'*64;return r
-        with patch('p3_core.evaluator.evaluate',side_effect=changed):
+        with patch('security_core.evaluator.evaluate',side_effect=changed):
             self.assertEqual(self.bundle()['bundle_status'],'EVIDENCE_INCOMPLETE')
 
     def test_run_mismatch(self):
@@ -713,7 +713,7 @@ class BundleEvaluatorTests(unittest.TestCase):
             r=evaluate(p,rule)
             if rule==REVOKE_RULE:r['subject_run_id']=uid('run',999)
             return r
-        with patch('p3_core.evaluator.evaluate',side_effect=changed):
+        with patch('security_core.evaluator.evaluate',side_effect=changed):
             r=self.bundle();self.assertIsNone(r['subject_run_id']);self.assertEqual(r['bundle_status'],'EVIDENCE_INCOMPLETE')
 
     def test_cli_formats_readonly(self):
@@ -731,13 +731,13 @@ class BundleEvaluatorTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):self.assertEqual(main(['--run',str(GOOD)]+extra),2)
 
     def test_unsafe_paths_and_size(self):
-        from p3_core.evaluator import evaluate_all
+        from security_core.evaluator import evaluate_all
         for p in ('https://invalid','../bad','//server/share'):
             with self.assertRaises(EvaluationInputError):evaluate_all(p)
         revoke_sample(self.root);(self.root/'events.jsonl').write_bytes(b' '*(MAX_FILE+1))
         self.assertEqual(self.bundle()['bundle_status'],'EVIDENCE_INCOMPLETE')
 
     def test_text_does_not_echo_body(self):
-        from p3_core.evaluator import render_text
+        from security_core.evaluator import render_text
         revoke_sample(self.root);(self.root/'report.json').write_bytes(b'SECRET_RAW_BODY')
         self.assertNotIn('SECRET_RAW_BODY',render_text(self.bundle()))

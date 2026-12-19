@@ -2,7 +2,7 @@
 import hashlib
 from unittest.mock import patch
 
-from p3_core.http import reviewed_evidence, reviewed_metrics
+from security_core.http import reviewed_evidence, reviewed_metrics
 from test_reviewed_evidence import DOCUMENTS, Harness, V1_EVIDENCE
 
 

@@ -1,8 +1,8 @@
-# 面向软件验收阶段的黑盒授权安全测试 Agent
+# 面向软件验收的授权安全测试与证据复核 Agent
 
-P3 面向软件验收阶段的**黑盒 HTTP JSON API 安全检查**：提供受独立授权控制的离线模拟执行，以及基于已有证据的只读评价。项目强调**声明目标、授权边界、确定性策略、Controller 强制控制与证据留痕**。
+**Security Testing Agent（离线模拟版）**面向软件验收阶段的**黑盒 HTTP JSON API 安全检查**：提供受独立授权控制的离线模拟执行，以及基于已有证据的只读评价。项目强调**声明目标、授权边界、确定性策略、Controller 强制控制与证据留痕**。
 
-当前交付范围为**离线模拟与只读评价**；真实 HTTP 组件已存在但尚未获得执行授权，P3 **未在真实系统上执行安全测试**。
+当前交付范围为**离线模拟与只读评价**；真实 HTTP 组件已存在但尚未获得执行授权，本项目**未在真实系统上执行安全测试**。
 
 [项目文档索引](docs/INDEX.md)是仓库级唯一总入口，本页只提供概要导航。
 
@@ -12,7 +12,7 @@ P3 面向软件验收阶段的**黑盒 HTTP JSON API 安全检查**：提供受�
 
 以上总览和下方 Mock 示例来自迁移前独立展示版本的实拍，界面导航随版本有所变化。[Mock 分析截图](web/assets/mock-analysis.png)
 
-打开 [静态页面](web/index.html) 可离线查看、导入多批证据、回放历史运行并导出摘要。启动本机服务后，可管理评价对象与任务、通过 SQLite 保存材料及结果，并可选使用 Mock 或已获授权的单模型接口辅助解读。Web 平台作为证据管理与展示组件，**不属于核心离线执行链路**；核心离线流程不依赖任何 LLM 服务。独立评价与模型分析分别展示。任务分析限于已关联的 P3 离线运行。
+打开 [静态页面](web/index.html) 可离线查看、导入多批证据、回放历史运行并导出摘要。启动本机服务后，可管理评价对象与任务、通过 SQLite 保存材料及结果，并可选使用 Mock 或已获授权的单模型接口辅助解读。Web 平台作为证据管理与展示组件，**不属于核心离线执行链路**；核心离线流程不依赖任何 LLM 服务。独立评价与模型分析分别展示。任务分析限于已关联的离线运行。
 
 从仓库根目录在 PowerShell 执行以下命令。第一行用于首次安装 Web 依赖。
 
@@ -46,18 +46,18 @@ python .\web\start_demo.py --setup
 
 | 能力 | 当前状态 | 说明与入口 |
 |---|---|---|
-| 授权边界与候选校验 | 已实现（离线证据） | 未登记候选返回 `DENY / NOT_APPROVED_CANDIDATE`，不派发；见 [machine.py](src/p3_core/http/machine.py) |
+| 授权边界与候选校验 | 已实现（离线证据） | 未登记候选返回 `DENY / NOT_APPROVED_CANDIDATE`，不派发；见 [machine.py](src/security_core/http/machine.py) |
 | Planner / Controller 分离 | 已实现（同进程模块分离） | Planner 只提出候选；授权、预算与停止由 Controller 侧独立判定；**不宣称物理隔离** |
-| 固定与动态确定性策略 | 已实现；参见 ADR-005 | `FixedSelection` 为基于简单性与可解释性的工程默认（非实验最优声明）；`EvidenceSelection` 保留为研究对照；见 [strategies.py](src/p3_core/http/strategies.py) |
-| V1 离线模拟主线 | 唯一正式离线主线 | `python -m p3_core.delivery offline`：`MemoryTransport` + 合成夹具，无需 LLM；`execution=NOT_EXECUTED`、`request_count=0` |
+| 固定与动态确定性策略 | 已实现；参见 ADR-005 | `FixedSelection` 为基于简单性与可解释性的工程默认（非实验最优声明）；`EvidenceSelection` 保留为研究对照；见 [strategies.py](src/security_core/http/strategies.py) |
+| V1 离线模拟主线 | 唯一正式离线主线 | `python -m security_core.delivery offline`：`MemoryTransport` + 合成夹具，无需 LLM；`execution=NOT_EXECUTED`、`request_count=0` |
 | V2 审核契约框架 | 暂缓正式替代（库级保留） | 保留兼容只读核验与库级隔离验证，未替代 V1 主线；见 [V2 说明](docs/P3_reviewed_runtime_v2.md) |
 | 审计事件与证据验证 | 已实现 | `events.jsonl` / `manifest.json` / `report.json`；`delivery verify` 校验内部一致性 |
-| 只读评价 Agent | 已实现 | DENY / BUDGET / REVOKE 三条规则；见 [evaluator.py](src/p3_core/evaluator.py) |
-| 参考自评分 | 教学参考 | `python -m p3_core.self_assessment` 仅作教学参考，不承担正式发布、独立业务评价或人工签署 |
-| 历史原型与兼容入口 | 已区分／退出交付 | `python -m p3_core` 保留为早期无 HTTP 兼容入口；`src/main.py` 及其网关/规划原型已退出正式入口，[evidence/traces/](evidence/traces/) 历史原件只读保留 |
+| 只读评价 Agent | 已实现 | DENY / BUDGET / REVOKE 三条规则；见 [evaluator.py](src/security_core/evaluator.py) |
+| 参考自评分 | 教学参考 | `python -m security_core.self_assessment` 仅作教学参考，不承担正式发布、独立业务评价或人工签署 |
+| 历史原型与兼容入口 | 已区分／退出交付 | `python -m security_core` 保留为早期无 HTTP 兼容入口；`src/main.py` 及其网关/规划原型已退出正式入口，[evidence/traces/](evidence/traces/) 历史原件只读保留 |
 | 真实 HTTP 验收准备 | 设计、代码与状态清单已就绪；**未授权** | 14 项仍为 `PENDING_AUTHORIZATION`；见 [状态清单](eval/P3_http_integration_status.json) |
 
-> 单元测试与模拟验证不等于真实运行验收。P3 不声称已完成真实目标的安全测试，也不把 `PASS` 扩大为整体系统安全结论。
+> 单元测试与模拟验证不等于真实运行验收。本项目不声称已完成真实目标的安全测试，也不把 `PASS` 扩大为整体系统安全结论。
 
 ## 系统架构
 
@@ -75,15 +75,15 @@ flowchart LR
 
 | 模块 | 职责 |
 |---|---|
-| [contract.py](src/p3_core/http/contract.py) | 接口契约、候选检查与配置校验 |
-| [strategies.py](src/p3_core/http/strategies.py) | 固定／动态确定性选择（只选不授权） |
-| [machine.py](src/p3_core/http/machine.py) | 受控 HTTP 模型：授权、预算、计数、撤权与停止 |
-| [protocol.py](src/p3_core/http/protocol.py) | 响应判定与证据投影 |
-| [audit.py](src/p3_core/http/audit.py) | 证据完整性与关联校验 |
-| [experiments.py](src/p3_core/experiments.py) | 离线场景与固定／动态对照 |
-| [delivery.py](src/p3_core/delivery.py) | 离线交付 CLI 入口 |
-| [evaluator.py](src/p3_core/evaluator.py) | 独立只读评价 Agent |
-| [planner.py](src/p3_core/planner.py)、[controller.py](src/p3_core/controller.py) | 早期离线核心：原 Planner 与独立授权／预算／停止 |
+| [contract.py](src/security_core/http/contract.py) | 接口契约、候选检查与配置校验 |
+| [strategies.py](src/security_core/http/strategies.py) | 固定／动态确定性选择（只选不授权） |
+| [machine.py](src/security_core/http/machine.py) | 受控 HTTP 模型：授权、预算、计数、撤权与停止 |
+| [protocol.py](src/security_core/http/protocol.py) | 响应判定与证据投影 |
+| [audit.py](src/security_core/http/audit.py) | 证据完整性与关联校验 |
+| [experiments.py](src/security_core/experiments.py) | 离线场景与固定／动态对照 |
+| [delivery.py](src/security_core/delivery.py) | 离线交付 CLI 入口 |
+| [evaluator.py](src/security_core/evaluator.py) | 独立只读评价 Agent |
+| [planner.py](src/security_core/planner.py)、[controller.py](src/security_core/controller.py) | 早期离线核心：原 Planner 与独立授权／预算／停止 |
 
 ## 当前工程进度
 
@@ -109,24 +109,24 @@ $env:PYTHONDONTWRITEBYTECODE = '1'
 python -m unittest discover -s tests -v
 
 # 1) 正式推荐离线主线（V1 + Fixed 工程默认，无 LLM、无网络）
-$runRoot = Join-Path $env:TEMP "p3-review-runs"
-python -m p3_core.delivery offline --mode good --output $runRoot
+$runRoot = Join-Path $env:TEMP "security-testing-agent-runs"
+python -m security_core.delivery offline --mode good --output $runRoot
 
 # 2) 研究模拟入口（可选 fixed/dynamic 与内存故障，返回 JSON 便于定位 run_id）
-$sim = python -m p3_core.delivery simulate --mode good --strategy fixed --output $runRoot | ConvertFrom-Json
+$sim = python -m security_core.delivery simulate --mode good --strategy fixed --output $runRoot | ConvertFrom-Json
 $runDir = Join-Path $runRoot $sim.report.run_id
 
 # 3) 读取该 run 生成可读摘要（只读，不重放）
-python -m p3_core.delivery offline --run $runDir
+python -m security_core.delivery offline --run $runDir
 
 # 4) 校验该 run 的证据内部一致性（只读，不证明来源可信或批准真实）
-python -m p3_core.delivery verify $runDir
+python -m security_core.delivery verify $runDir
 
 # 5) 独立只读评价（只读三份文件；退出码 0 只表示评价完成，不等于 PASS）
-python -m p3_core.evaluator --run $runDir --all
+python -m security_core.evaluator --run $runDir --all
 
 # 6) 六项业务验收情境评价（P3-R01 至 P3-R06，只读；可选 --scenario P3-R01 或 --format text）
-python -m p3_core.scenario_acceptance --run $runDir --all
+python -m security_core.scenario_acceptance --run $runDir --all
 ```
 
 说明：

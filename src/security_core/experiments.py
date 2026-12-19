@@ -304,7 +304,7 @@ def run_scenario(
     binding = None
     if write_binding:
         binding = capture_execution_binding(
-            command=command or 'p3_core.experiments.run_scenario',
+            command=command or 'security_core.experiments.run_scenario',
             argv=argv,
             config=raw,
             experiment_contract=experiment_contract,
@@ -671,7 +671,7 @@ def compare_strategies(
                     fault_candidate_id=fc_id,
                     fault_position=1,
                     write_binding=bool(record_binding),
-                    command='p3_core.experiments.compare_strategies',
+                    command='security_core.experiments.compare_strategies',
                 )
                 row['trial'] = trial + 1
                 row['pair_id'] = pair_id

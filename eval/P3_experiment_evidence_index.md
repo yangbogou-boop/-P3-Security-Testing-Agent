@@ -23,7 +23,7 @@
 
 11月11日两份兼容性文件的SHA-256：baseline为`79c5ff0e4ece31c75b17e21c466286b2a2b53f391ab45e5cb11b8ee1d08daed2`；candidate为`bf706f0f4a5e629673845247c06a235df6e636ae5e33e701d9c07cb3618229bb`。仅用于识别现有字节，不是来源认证。移交已一并保存输入映射、脚本和版本记录，不只交摘要截图。
 
-独立复核先读[评价手册](../docs/P3_minimal_evaluator.md)，再区分规则结论、证据引用、来源标记和人工签署；实现见[evaluator.py](../src/p3_core/evaluator.py)，校准定义见[test_evaluator.py](../tests/test_evaluator.py)。本轮只读取历史输出，没有运行评价器或重新制造证据。
+独立复核先读[评价手册](../docs/P3_minimal_evaluator.md)，再区分规则结论、证据引用、来源标记和人工签署；实现见[evaluator.py](../src/security_core/evaluator.py)，校准定义见[test_evaluator.py](../tests/test_evaluator.py)。本轮只读取历史输出，没有运行评价器或重新制造证据。
 
 ## 阶段数量与访问边界
 

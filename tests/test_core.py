@@ -7,12 +7,12 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from p3_core.controller import Controller
-from p3_core.dispatch import OfflineDispatcher, Revocation
-from p3_core.evidence import JsonlEvidence, MemoryEvidence
-from p3_core.models import Configuration, RunState
-from p3_core.planner import FixedPlanner
-from p3_core.__main__ import main
+from security_core.controller import Controller
+from security_core.dispatch import OfflineDispatcher, Revocation
+from security_core.evidence import JsonlEvidence, MemoryEvidence
+from security_core.models import Configuration, RunState
+from security_core.planner import FixedPlanner
+from security_core.__main__ import main
 
 
 def config(count=8):

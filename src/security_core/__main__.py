@@ -1,7 +1,7 @@
 """[Historical / Compatibility Entry] Early no-HTTP Controller validation.
 
-Usage: python -m p3_core --config examples/offline.json --output <new-run-root>
-Not the recommended offline mainline; use `python -m p3_core.delivery offline`.
+Usage: python -m security_core --config examples/offline.json --output <new-run-root>
+Not the recommended offline mainline; use `python -m security_core.delivery offline`.
 """
 import argparse
 import json
@@ -14,7 +14,7 @@ from .evidence import JsonlEvidence
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="[Historical / Compatibility] Early P3 offline control validation (no HTTP; not the recommended mainline)"
+        description="[Historical / Compatibility] Early Security Testing Agent offline control validation (no HTTP; not the recommended mainline)"
     )
     parser.add_argument("--config", required=True)
     parser.add_argument("--output", required=True)

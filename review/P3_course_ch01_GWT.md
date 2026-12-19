@@ -25,8 +25,8 @@
 
 ## 当前实现与测试对照
 
-- [controller.py](../src/p3_core/controller.py)：`run()`启动并处理计划；`_authorize()`首先查找endpoint，未找到返回UNREGISTERED_ENDPOINT；`_attempt()`记录拒绝，只在没有拒绝原因时调用派发器。
-- [models.py](../src/p3_core/models.py)：CheckResult初始执行／结论为NOT_EXECUTED／INCONCLUSIVE；该拒绝路径保留这两个值。
+- [controller.py](../src/security_core/controller.py)：`run()`启动并处理计划；`_authorize()`首先查找endpoint，未找到返回UNREGISTERED_ENDPOINT；`_attempt()`记录拒绝，只在没有拒绝原因时调用派发器。
+- [models.py](../src/security_core/models.py)：CheckResult初始执行／结论为NOT_EXECUTED／INCONCLUSIVE；该拒绝路径保留这两个值。
 - [test_core.py](../tests/test_core.py)：主要核对 `CoreTests.test_structured_unauthorized_plan_items_are_denied_and_counted`。其第一个子情境仅改变endpoint_id；原测试断言计数（含offline_dispatch_count=0）、DENY、INCONCLUSIVE及COMPLETED。
 - 原测试没有单独断言本例的execution、dispatcher.calls和具体拒绝原因。本作业不声称它覆盖所有Then；本轮用独立内存核验补查上述输出，不修改产品或原测试。实际验证结果见下方记录。
 

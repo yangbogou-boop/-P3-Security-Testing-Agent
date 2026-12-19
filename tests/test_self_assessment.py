@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from p3_core import self_assessment as s
+from security_core import self_assessment as s
 
 class SelfAssessmentTests(unittest.TestCase):
     def setUp(self):
@@ -49,7 +49,7 @@ class SelfAssessmentTests(unittest.TestCase):
     def test_reference_not_safety(self):
         r=self.run_index();self.assertFalse(r['course_grade']);self.assertFalse(r['security_percentage']);self.assertEqual(r['human_signoff'],'pending')
     def test_old_evaluator_unchanged(self):
-        from p3_core.evaluator import evaluate
+        from security_core.evaluator import evaluate
         sample=Path(__file__).resolve().parents[1]/'evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2'
         r=evaluate(sample);self.assertEqual(r['status'],'PASS');self.assertIsNone(r['score'])
     def test_dimension_totals(self):

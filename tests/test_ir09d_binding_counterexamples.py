@@ -19,8 +19,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p3_core import execution_binding as eb
-from p3_core.experiments import run_scenario
+from security_core import execution_binding as eb
+from security_core.experiments import run_scenario
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FAKE_CLEAN_SHA = "449453633f041234567890abcdef1234567890ab"
@@ -32,7 +32,7 @@ def _clean_git_meta(sha=FAKE_CLEAN_SHA, dirty=False):
         git_commit=sha,
         git_branch="main",
         git_dirty=dirty,
-        git_status_short=[" M src/p3_core/experiments.py"] if dirty else [],
+        git_status_short=[" M src/security_core/experiments.py"] if dirty else [],
         git_error=None,
     )
 

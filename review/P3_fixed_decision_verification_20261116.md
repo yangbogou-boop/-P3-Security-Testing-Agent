@@ -53,7 +53,7 @@
 
 原话重评条件：更复杂的检查依赖、可信的实际运行与人工成本数据，或可复现证据显示Dynamic明确收益时重新比较。不能将这些条件扩成新的网络执行许可。
 
-间接一致性材料：[ADR-005](../design/ADR_005_deterministic_strategy_comparison.md)的Decision/Rationale/Reconsideration；[工程实验报告](../eval/P3_engineering_experiment.md)第7节；外部`P3_Ch04_cost_and_decision_draft.md`明确标为2026-11-04草稿。它们支持推荐背景，但不证明本人当时逐项亲自测量。只读检查[delivery.py](../src/p3_core/delivery.py)第36行CLI默认fixed及[experiments.py](../src/p3_core/experiments.py)第49行参数默认fixed，确认目前工程默认与暂时保留的表述一致；没有运行或修改代码。
+间接一致性材料：[ADR-005](../design/ADR_005_deterministic_strategy_comparison.md)的Decision/Rationale/Reconsideration；[工程实验报告](../eval/P3_engineering_experiment.md)第7节；外部`P3_Ch04_cost_and_decision_draft.md`明确标为2026-11-04草稿。它们支持推荐背景，但不证明本人当时逐项亲自测量。只读检查[delivery.py](../src/security_core/delivery.py)第36行CLI默认fixed及[experiments.py](../src/security_core/experiments.py)第49行参数默认fixed，确认目前工程默认与暂时保留的表述一致；没有运行或修改代码。
 
 ADR-005仍为**Proposed**。历史用户消息明确要求不自动改为Accepted，当前任务也没有授权更改。个人策略取舍已找到直接陈述；正式ADR接受、独立人审、教师验收、目标许可是不同事项，不因本次归档自动完成。
 

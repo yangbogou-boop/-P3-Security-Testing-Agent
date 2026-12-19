@@ -6,7 +6,7 @@
 
 本轮仅新增五个文件，所有 82 个原有文件哈希保持一致：
 
-- [trusted_host.py](../src/p3_core/trusted_host.py)：最小离线宿主、单次执行入口、内存传输与生命周期适配器、模块命令行。
+- [trusted_host.py](../src/security_core/trusted_host.py)：最小离线宿主、单次执行入口、内存传输与生命周期适配器、模块命令行。
 - [test_c3d_host.py](../tests/test_c3d_host.py)：20 项确定性无网络测试。
 - [集成设计](../design/P3_c3d_trusted_host_integration.md)：数据流、职责、接口与未派发证明限制。
 - [演示计划](../eval/P3_c3d_offline_demo_plan.md)：九组场景与运行方式、需求映射。

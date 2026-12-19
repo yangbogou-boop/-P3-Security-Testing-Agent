@@ -1,10 +1,10 @@
-# P3 Agent Demo · 本地证据浏览与辅助分析
+# Security Testing Agent（离线模拟版）· 本地证据浏览与辅助分析
 
-本目录为 P3 的**离线证据管理与展示组件**，不属于核心离线执行链路；核心离线模拟与独立评价不依赖本平台或任何 LLM 服务。AI 辅助解释为**可选接口**，Mock 输出仅供接口与功能验证，不作为真实模型效果或业务收益依据。
+本目录为**面向软件验收的授权安全测试与证据复核 Agent（Security Testing Agent）**的**离线证据管理与展示组件**，不属于核心离线执行链路；核心离线模拟与独立评价不依赖本平台或任何 LLM 服务。AI 辅助解释为**可选接口**，Mock 输出仅供接口与功能验证，不作为真实模型效果或业务收益依据。
 
 ## 启动
 
-双击 **Start-P3-Demo.cmd**，等待浏览器打开 http://127.0.0.1:8765/。在启动窗口按 Ctrl+C 停止。服务只监听 127.0.0.1。
+双击 **Start-Security-Testing-Agent.cmd**（旧入口 `Start-P3-Demo.cmd` 保留转发兼容），等待浏览器打开 http://127.0.0.1:8765/。在启动窗口按 Ctrl+C 停止。服务只监听 127.0.0.1。
 
 也可用 PowerShell 从本目录启动。仅在首次缺少虚拟环境时运行第一行，安装步骤从官方 PyPI 获取依赖。
 
@@ -42,7 +42,7 @@ AI 支持运行解读、证据不足解释、原评价依据、中文分析报�
 
 真实模型接口要求可返回结构化 JSON 的 Chat Completions。[DeepSeek 接入说明](https://api-docs.deepseek.com/) · [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata)
 
-内置证据来自冻结的历史快照。[data_provenance.json](data_provenance.json)记录版本与指纹，文件路径相对于 [P3 仓库根](../README.md)。
+内置证据来自冻结的历史快照。[data_provenance.json](data_provenance.json)记录版本与指纹，文件路径相对于 [仓库根](../README.md)。
 
 ## 评价对象与任务
 
@@ -52,7 +52,7 @@ AI 支持运行解读、证据不足解释、原评价依据、中文分析报�
 
 已核对的历史离线运行只可关联本地教学模拟对象。关联比对归档三件套的字节指纹及 Run ID，一条运行固定到首次关联对象和版本。无法证明身份的材料仍可作为用户提供的附件，页面不会把它当作已匹配的运行结果。独立评价只在核对所属运行后进入原规则视图。
 
-SQLite 位于本机用户数据目录 %LOCALAPPDATA%/P3-Agent-Web，与 Windows DPAPI 凭据文件分开。整合版使用独立的本机状态目录，首次启动使用 Mock 默认设置。重启可恢复对象、任务、材料、独立评价来源、分析结果和任务状态历史。归档不删除附件或原始证据。材料齐备仅表示已达到输入要求。当前 AI 分析沿用已关联 P3 运行的脱敏数据契约，不分析任意材料正文。没有关联运行的任务可进行材料整理和人工复核。任务完成仅代表已取得本次证据分析结果。
+SQLite 位于本机用户数据目录 %LOCALAPPDATA%/P3-Agent-Web（本轮兼容保留原路径，不迁移实际数据库），与 Windows DPAPI 凭据文件分开。整合版使用独立的本机状态目录，首次启动使用 Mock 默认设置。重启可恢复对象、任务、材料、独立评价来源、分析结果和任务状态历史。归档不删除附件或原始证据。材料齐备仅表示已达到输入要求。当前 AI 分析沿用已关联离线运行的脱敏数据契约，不分析任意材料正文。没有关联运行的任务可进行材料整理和人工复核。任务完成仅代表已取得本次证据分析结果。
 
 “任务历史”可查看状态、材料和模型结果，并导出带对象、版本、任务 ID、范围和材料来源的 JSON 或 HTML。当前分析使用单套模型设置，任务结果写入槽位 A。DEMO-6B 双模型配置、同任务双模型运行及并排比较尚未实现。独立规则状态仍由原证据决定。
 
@@ -70,7 +70,7 @@ Mock 仅供接口与功能验证，不作为真实模型效果或业务收益依
 
 依据 [评价契约](../docs/P3_minimal_evaluator.md)，Web 将 p3-evaluation-v1 下显式的 1.x 主次版本作为只读兼容范围（次版本为 0 或不带前导零的一至三位数）。这是浏览器读取策略。跨主版本、缺失或残缺版本均提示原因并拒绝关联。1.x 中未经复算的记录只表示材料自述。普通 JSON 在 reported_rule_evaluation 保留所报状态，evaluation_trust 为 UNVERIFIED_CLAIM，recorded_rule_evaluation 为空。普通 HTML 同步标明限制。未绑定任务的导入规则不提交给分析服务。
 
-任务详情、预览、恢复与任务下载仍要求本机服务根据登记原件重新核验，过程规则（`p3-evaluation-v1` / `p3-evaluation-bundle-v1`）必须与当前核心评价器实际版本、工件、引用、观察和限制一致；六项教师业务验收情境（`p3-scenario-acceptance-v1` / `p3-scenario-acceptance-bundle-v1`，`P3-R01` 至 `P3-R06`）由服务端直接调用核心 `p3_core.scenario_acceptance.evaluate_scenarios` 基于锁定原件及可选登记外部业务依据独立生成，与三项过程规则分别管理、分别展示并同步输出到任务 JSON 与 HTML 报告。离线过程规则导入入口不接受六项业务验收契约文件。内部一致性不能证明真实来源、批准或验收；任务 `COMPLETED` 不能推导业务验收全部通过；`overall_verdict` 恒为空、`human_signoff` 恒为 `pending`。旧分析缺少绑定或缺少业务评价快照时保留原库并按兼容策略隐藏无依据正文。请保留仓库中 src、web 与 evidence 的相对布局。
+任务详情、预览、恢复与任务下载仍要求本机服务根据登记原件重新核验，过程规则（`p3-evaluation-v1` / `p3-evaluation-bundle-v1`）必须与当前核心评价器实际版本、工件、引用、观察和限制一致；六项教师业务验收情境（`p3-scenario-acceptance-v1` / `p3-scenario-acceptance-bundle-v1`，`P3-R01` 至 `P3-R06`）由服务端直接调用核心 `security_core.scenario_acceptance.evaluate_scenarios` 基于锁定原件及可选登记外部业务依据独立生成，与三项过程规则分别管理、分别展示并同步输出到任务 JSON 与 HTML 报告。离线过程规则导入入口不接受六项业务验收契约文件。内部一致性不能证明真实来源、批准或验收；任务 `COMPLETED` 不能推导业务验收全部通过；`overall_verdict` 恒为空、`human_signoff` 恒为 `pending`。旧分析缺少绑定或缺少业务评价快照时保留原库并按兼容策略隐藏无依据正文。请保留仓库中 src、web 与 evidence 的相对布局。
 
 ## 本地验证与 CI
 
@@ -86,9 +86,9 @@ $env:PLAYWRIGHT_CORE = (Resolve-Path ../p3-browser-deps/node_modules/playwright-
 python -I -B tools/verify_offline.py browser
 ```
 
-浏览器组另需 Node 22 和已安装的 Chrome。默认查找 Windows 标准安装位置，其他位置设置 CHROME_PATH 为可执行文件路径。PLAYWRIGHT_CORE 可覆盖本地模块位置。统一入口将 P3_PYTHON 设为当前解释器。所有依赖就绪后执行 `python -I -B tools/verify_offline.py all`。缺套件、低于基线、重复、跳过、异常及缺少浏览器均以非零退出。单组成功只代表该组。
+浏览器组另需 Node 22 和已安装的 Chrome。默认查找 Windows 标准安装位置，其他位置设置 CHROME_PATH 为可执行文件路径。PLAYWRIGHT_CORE 可覆盖本地模块位置。统一入口将 `STA_PYTHON`（兼容旧 `P3_PYTHON`）设为当前解释器。环境变量统一使用新前缀 `STA_*`，旧 `P3_*` 仅作兼容回退；新旧并存且冲突时保守拒绝，不扩大权限。所有依赖就绪后执行 `python -I -B tools/verify_offline.py all`。缺套件、低于基线、重复、跳过、异常及缺少浏览器均以非零退出。单组成功只代表该组。
 
 - Python 正式发现为核心 686 项（含 IR-09A 新增 16 项及关键模块/判据完整性校验）、Web 31 项（含六项业务验收与 F-003 契约边界 6 项）。Web 组强制 IR-07 双模式测试走 Python 路径，无需 Node。直接执行 `python -I -B -X utf8 web/ir07b/regression.py defects` 可定位原反例，baseline、normal、integration 同为子集。
-- `node web/ir07b/exports.cjs integration` 使用进程内服务，normal、defects 分别检查正常和缺陷路径。live 复用下载断言，经 [本机驱动](ir07b/live.py) 两次运行正式 start_demo.py，使用临时用户目录、Mock 与随机回环端口。它复验六个场景（均核验三项过程规则与六项业务验收在详情、JSON 与 HTML 报告中的一致性及变更失效），不重复累计原判据，另核对错版评价附件的两种任务下载。独立运行 Node 时可用 P3_PYTHON 指向虚拟环境解释器。
+- `node web/ir07b/exports.cjs integration` 使用进程内服务，normal、defects 分别检查正常和缺陷路径。live 复用下载断言，经 [本机驱动](ir07b/live.py) 两次运行正式 start_demo.py，使用临时用户目录、Mock 与随机回环端口。它复验六个场景（均核验三项过程规则与六项业务验收在详情、JSON 与 HTML 报告中的一致性及变更失效），不重复累计原判据，另核对错版评价附件的两种任务下载。独立运行 Node 时可用 `STA_PYTHON`（或旧 `P3_PYTHON`）指向虚拟环境解释器。
 - `node web/ir07b/offline.cjs` 直接打开单文件 HTML，检查 20 个场景（原 17 项过程规则场景 + 3 项六情境契约边界拒收场景）及两种真实下载。上述脚本使用临时浏览器上下文，关闭时移除下载。
 - [GitHub Actions 配置](../.github/workflows/ci_runner.yml) 分开运行核心与链接、Web、浏览器。仅在 GitHub 已启用 Actions、有可用运行器且发生匹配事件时执行。Gitee 镜像或本地仓库可运行同一入口，GitHub 配置不能证明 Gitee 已执行。

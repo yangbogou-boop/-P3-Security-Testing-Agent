@@ -1,15 +1,15 @@
-# P3 开发 Agent 工作规则
+# Security Testing Agent 开发 Agent 工作规则
 
-P3 是面向软件验收阶段的黑盒授权安全测试 Agent；当前推荐产品为有限离线模拟与独立只读证据评价。
+面向软件验收的授权安全测试与证据复核 Agent（英文名称：Security Testing Agent，版本定位：离线模拟版）；当前推荐产品为有限离线模拟与独立只读证据评价。
 
 ## 开发导航与模块定位
 
 从[项目文档索引](docs/INDEX.md)查找当前规格、设计、验收与历史记录。
 
-- `src/p3_core/planner.py`、`controller.py`：原离线 Planner 与独立授权、预算、停止；`dispatch.py`、`evidence.py`：假派发与审计。拒绝审计优先查看这些模块及 `tests/test_core.py`。
-- `src/p3_core/http/machine.py`、`protocol.py`、`audit.py`：受控 HTTP 模型状态机、响应判定、完整性核验；对应 `tests/test_http_core.py`。`http/strategies.py` 为固定／动态选择。
-- `src/p3_core/mock_api/`、`trusted_host.py`、`supervision.py`、`coordination.py`：合成夹具、离线宿主、生命周期及证据协调。`http/live.py`、`mock_api/service.py` 含真实传输组件，代码存在不构成执行许可。
-- `src/p3_core/delivery.py`、`offline_summary.py`：推荐产品入口和可读摘要；`evaluator.py`：独立只读评价入口，对应 `tests/test_evaluator.py`。
+- `src/security_core/planner.py`、`controller.py`：原离线 Planner 与独立授权、预算、停止；`dispatch.py`、`evidence.py`：假派发与审计。拒绝审计优先查看这些模块及 `tests/test_core.py`。
+- `src/security_core/http/machine.py`、`protocol.py`、`audit.py`：受控 HTTP 模型状态机、响应判定、完整性核验；对应 `tests/test_http_core.py`。`http/strategies.py` 为固定／动态选择。
+- `src/security_core/mock_api/`、`trusted_host.py`、`supervision.py`、`coordination.py`：合成夹具、离线宿主、生命周期及证据协调。`http/live.py`、`mock_api/service.py` 含真实传输组件，代码存在不构成执行许可。
+- `src/security_core/delivery.py`、`offline_summary.py`：推荐产品入口和可读摘要；`evaluator.py`：独立只读评价入口，对应 `tests/test_evaluator.py`。
 - `tests/` 为回归；`evidence/` 与历史 `Evidence/` 为原件；`docs/`、`review/` 为运行和解释材料。`src/main.py`、`src/planner/`、`src/controller/` 是历史原型，不作为推荐入口。
 
 - [Web 平台](web/README.md)位于 web/，用于离线证据浏览、回放、本机任务管理和单模型辅助分析。核心执行与独立评价沿用原入口。Web 开发使用 Mock 和已有离线证据验证。设置、凭据、数据库和真实模型记录留在本机。
@@ -28,18 +28,18 @@ P3 是面向软件验收阶段的黑盒授权安全测试 Agent；当前推荐�
 $env:PYTHONPATH = 'src'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 python -m unittest discover -s tests -v
-python -m p3_core.delivery --help
-python -m p3_core.evaluator --help
+python -m security_core.delivery --help
+python -m security_core.evaluator --help
 python tools/check_doc_links.py
 ```
 
-推荐产品入口 `python -m p3_core.delivery` 需要子命令，例如：
+推荐产品入口 `python -m security_core.delivery` 需要子命令，例如：
 
 ```text
-python -m p3_core.delivery offline --mode good --output <新的本地输出目录>
-python -m p3_core.delivery offline --run <已有客户端run目录>
-python -m p3_core.evaluator --run <已有客户端run目录> --all
-python -m p3_core.evaluator --run <已有客户端run目录> --rule P3-EVAL-DENY-001
+python -m security_core.delivery offline --mode good --output <新的本地输出目录>
+python -m security_core.delivery offline --run <已有客户端run目录>
+python -m security_core.evaluator --run <已有客户端run目录> --all
+python -m security_core.evaluator --run <已有客户端run目录> --rule P3-EVAL-DENY-001
 ```
 
 占位路径须替换；`--output` 与 `--run` 二选一，评价器 `--all` 与 `--rule` 互斥。命令完成不等于评价 PASS 或课程验收。运行前确认当次任务允许测试／模拟。普通 unittest 命令不自动证明发现阶段已全局阻断网络；要求全程无网络时，必须在导入／发现前安装并核对保护，不仅依赖测试 setUp。
@@ -48,4 +48,4 @@ python -m p3_core.evaluator --run <已有客户端run目录> --rule P3-EVAL-DENY
 
 遇未知改动、授权冲突、证据缺口或安全不变量冲突时停止受影响操作并报告。失败先只读定位，再在授权范围内修复；不用强制重置、清空工作区、删除证据或降低测试断言掩盖失败。未知发送不重放，终态不重开。产品8项／90秒／并发1是试跑值，不是开发 Agent 预算或已冻结课程标准。
 
-P3由负责人单人承担人工责任，教师允许单人完成的信息由负责人确认；P1是外部对抗组，Codex是AI辅助工具。不得虚构内部成员、轮换、个人操作或签署。AI辅助与本人核验分别记录。本文件是长期开发规则，不把某次作业的只读限制扩展为永久禁止开发或验证。
+本项目由负责人单人承担人工责任，教师允许单人完成的信息由负责人确认；P1是外部对抗组（教师原始引用），Codex是AI辅助工具。不得虚构内部成员、轮换、个人操作或签署。AI辅助与本人核验分别记录。本文件是长期开发规则，不把某次作业的只读限制扩展为永久禁止开发或验证。

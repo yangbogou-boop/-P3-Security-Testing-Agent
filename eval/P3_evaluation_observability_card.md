@@ -73,7 +73,7 @@
 
 客户端、协调 sidecar、生命周期各有独立目录及实际产生的 JSONL／Manifest／报告，见 Host 返回的 evidence_directories。sidecar 文件检查得到 CONSISTENT_OFFLINE_SIDECAR／SOURCE_UNVERIFIED；运行中 OFFLINE_VERIFIED 依赖当次内存中的可信 Controller 登记根，不意味着离线文件自证主体来源或真实许可。不能把 sidecar 通过替代客户端 verify_run 的失败。
 
-根因静态定位：[OfflineHost](../src/p3_core/trusted_host.py)直接使用 JsonlEvidence；[SimulationRun.finalize](../src/p3_core/http/machine.py)未加入 report_sha256；[verify_run](../src/p3_core/http/audit.py)要求该字段，BoundedEvidence 才在现有另一条路径中生成它。JSONL 哈希正确不足以补成缺失的报告绑定。后验文件清单哈希也不是产品原始 Manifest，更不是来源签名。
+根因静态定位：[OfflineHost](../src/security_core/trusted_host.py)直接使用 JsonlEvidence；[SimulationRun.finalize](../src/security_core/http/machine.py)未加入 report_sha256；[verify_run](../src/security_core/http/audit.py)要求该字段，BoundedEvidence 才在现有另一条路径中生成它。JSONL 哈希正确不足以补成缺失的报告绑定。后验文件清单哈希也不是产品原始 Manifest，更不是来源签名。
 
 ## E. 课程对照与有限结论
 

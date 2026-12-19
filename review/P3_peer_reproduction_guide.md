@@ -14,7 +14,7 @@
 
 ## 执行前确认
 
-伙伴和负责人确认此次离线复现范围，审查现有 [CLI](../src/p3_core/delivery.py)、[模拟入口](../src/p3_core/experiments.py)及下方命令；不运行不明脚本，不启用 live/service。授权仅限内存模拟，不能把 synthetic_registry 当作真实许可。所有来源文件和旧证据只读。
+伙伴和负责人确认此次离线复现范围，审查现有 [CLI](../src/security_core/delivery.py)、[模拟入口](../src/security_core/experiments.py)及下方命令；不运行不明脚本，不启用 live/service。授权仅限内存模拟，不能把 synthetic_registry 当作真实许可。所有来源文件和旧证据只读。
 
 以下是静态核对现有接口后的**待实际验证命令草案**。在指定版本仓库根目录 PowerShell 中运行。新证据目录使用 GUID；命令中的审计钩子在项目导入前拒绝 socket、DNS、外部执行及动态库加载，是进程内保护，不是系统级隔离。发现阻断或异常保留日志并停止，不自动更换版本或移除保护。
 

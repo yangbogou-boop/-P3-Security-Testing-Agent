@@ -168,13 +168,20 @@ def collect_git_metadata(repo_root: Path) -> dict:
 
 
 def collect_source_manifest(repo_root: Path, source_files=None) -> dict:
-    src_root = repo_root / "src" / "p3_core"
+    src_root = repo_root / "src" / "security_core"
+    legacy_root = repo_root / "src" / "p3_core"
     entries = []
     if source_files is not None:
         targets = [Path(p) for p in source_files]
     elif src_root.is_dir():
         targets = sorted(
             p for p in src_root.rglob("*.py")
+            if "__pycache__" not in p.parts
+        )
+    elif legacy_root.is_dir():
+        # Historical checkout / archived repo compatibility (pre-NAMING-01).
+        targets = sorted(
+            p for p in legacy_root.rglob("*.py")
             if "__pycache__" not in p.parts
         )
     else:
@@ -337,7 +344,7 @@ def capture_compact_execution_version(
     """Compact per-run execution version record embedded in report.json / manifest.json.
 
     Always queries live Git and source metadata for each new run so that
-    tracked edits outside ``src/p3_core/``, untracked files, staging changes,
+    tracked edits outside ``src/security_core/``, untracked files, staging changes,
     or branch/HEAD switches can never inherit a stale ``BOUND_CLEAN_HEAD``
     status from a prior run in the same process.
     """

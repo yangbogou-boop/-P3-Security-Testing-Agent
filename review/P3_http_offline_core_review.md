@@ -12,13 +12,13 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| [http/__init__.py](../src/p3_core/http/__init__.py) | 无网络 HTTP 模块边界声明 |
-| [contract.py](../src/p3_core/http/contract.py) | 独立 http-local schema、不可变六项候选、有限端点／身份／权限矩阵、范围摘要 |
-| [authorization.py](../src/p3_core/http/authorization.py) | 可信操作者材料接口、权属／委托和目录核验、不可变许可快照；默认拒绝合成许可 |
-| [protocol.py](../src/p3_core/http/protocol.py) | 精确 GET 构造、有界 HTTP/1.1／UTF-8 JSON 解析、独立模拟判定 |
-| [machine.py](../src/p3_core/http/machine.py) | 单 I/O 所有者 SimulationRun、短 gate、登记／尝试、首写模型计数、预算／撤权、必要对照与有限报告 |
-| [transport.py](../src/p3_core/http/transport.py) | 仅内存假传输，无 socket 后端；记录长度和偏移，不记录请求字节 |
-| [recovery.py](../src/p3_core/http/recovery.py) | 模拟审计前缀检查，缺发送后记录时标未知、禁止自动重放 |
+| [http/__init__.py](../src/security_core/http/__init__.py) | 无网络 HTTP 模块边界声明 |
+| [contract.py](../src/security_core/http/contract.py) | 独立 http-local schema、不可变六项候选、有限端点／身份／权限矩阵、范围摘要 |
+| [authorization.py](../src/security_core/http/authorization.py) | 可信操作者材料接口、权属／委托和目录核验、不可变许可快照；默认拒绝合成许可 |
+| [protocol.py](../src/security_core/http/protocol.py) | 精确 GET 构造、有界 HTTP/1.1／UTF-8 JSON 解析、独立模拟判定 |
+| [machine.py](../src/security_core/http/machine.py) | 单 I/O 所有者 SimulationRun、短 gate、登记／尝试、首写模型计数、预算／撤权、必要对照与有限报告 |
+| [transport.py](../src/security_core/http/transport.py) | 仅内存假传输，无 socket 后端；记录长度和偏移，不记录请求字节 |
+| [recovery.py](../src/security_core/http/recovery.py) | 模拟审计前缀检查，缺发送后记录时标未知、禁止自动重放 |
 | [test_http_core.py](../tests/test_http_core.py) | 新增 54 项 unittest，含测试专用许可与 Good／Known Bad 响应构造 |
 | [README](../README.md) | 区分离线核心、无网络 HTTP 模型与待实现真实功能 |
 | [ADR-004](../design/ADR_004_http_dispatch_and_cancellation.md) | 当前 Accepted，保留历史 Proposed 和原比较，注明只确认技术路线 |

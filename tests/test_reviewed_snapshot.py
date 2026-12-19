@@ -2,12 +2,12 @@
 import json
 import unittest
 
-from p3_core.http.catalog_fixture import CatalogFixture
-from p3_core.http.reviewed_fixture import FixturePort
-from p3_core.http.reviewed_snapshot import (
+from security_core.http.catalog_fixture import CatalogFixture
+from security_core.http.reviewed_fixture import FixturePort
+from security_core.http.reviewed_snapshot import (
     LIMITS, CandidateSpec, ReviewedRunSnapshot, build_snapshot,
 )
-from p3_core.models import InvalidInput
+from security_core.models import InvalidInput
 
 try:
     from tests.test_catalog_fixture import (
@@ -39,7 +39,7 @@ def bound(document_mutator=None, fixture=None):
     if document_mutator is not None:
         document_mutator(document)
     binding, review, registry = reviewed_inputs(document, fixture.instance_id())
-    from p3_core.http.reviewed_contract import _bind_reviewed_contract
+    from security_core.http.reviewed_contract import _bind_reviewed_contract
     return fixture, _bind_reviewed_contract(review, registry=registry, now=10, **binding)
 
 
@@ -200,7 +200,7 @@ class ReviewedSnapshotTests(unittest.TestCase):
         fixture = _MalformedRecordsFixture('documents')
         document = make_contract_document('documents', fixture)
         binding, review, registry = reviewed_inputs(document, fixture.instance_id())
-        from p3_core.http.reviewed_contract import _bind_reviewed_contract
+        from security_core.http.reviewed_contract import _bind_reviewed_contract
         bound_contract = _bind_reviewed_contract(review, registry=registry, now=10, **binding)
         with self.assertRaises(InvalidInput):
             build_snapshot(bound_contract, fixture)

@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p3_core.execution_binding import (
+from security_core.execution_binding import (
     BINDING_FILENAME,
     EXECUTION_BINDING_SCHEMA,
     capture_compact_execution_version,
@@ -22,14 +22,14 @@ from p3_core.execution_binding import (
     verify_execution_binding,
     write_execution_binding,
 )
-from p3_core.experiments import (
+from security_core.experiments import (
     DEFAULT_POLICY,
     DEFAULT_POLICY_BASIS,
     compare_strategies,
     run_scenario,
     summarize_strategy_comparison,
 )
-from p3_core.http.audit import verify_run
+from security_core.http.audit import verify_run
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -448,8 +448,8 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         include_execution_version: bool = True,
     ):
         repo = self.root / f"repo_{name}"
-        (repo / "src" / "p3_core").mkdir(parents=True)
-        (repo / "src" / "p3_core" / "mod.py").write_text(source_text, encoding="utf-8")
+        (repo / "src" / "security_core").mkdir(parents=True)
+        (repo / "src" / "security_core" / "mod.py").write_text(source_text, encoding="utf-8")
         (repo / ".git" / "refs" / "heads").mkdir(parents=True)
         (repo / ".git" / "HEAD").write_text(f"ref: refs/heads/{branch}\n", encoding="utf-8")
         (repo / ".git" / "refs" / "heads" / branch).write_text(head_sha + "\n", encoding="utf-8")
@@ -464,7 +464,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         rdir = self.root / f"run_{name}"
         rdir.mkdir(parents=True)
         fake_git = self._make_fake_git_runner(head_sha=head_sha, branch=branch, status_out=status_out)
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git):
             ev = capture_compact_execution_version(
                 repo_root=repo,
                 config=cfg,
@@ -497,7 +497,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
         # 1) Live repo Git SHA matches -> VALID_CLEAN_HEAD
         fake_git = self._make_fake_git_runner(head_sha=head_sha)
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git):
             ok = verify_execution_binding(binding, repo_root=repo, run_dir=rdir)
         self.assertEqual(ok["status"], "VALID_CLEAN_HEAD")
         self.assertEqual(ok["binding_status"], "BOUND_CLEAN_HEAD")
@@ -509,7 +509,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         for bad_sha in ("0" * 40, "f" * 40):
             tampered = copy.deepcopy(binding)
             tampered["git_commit"] = bad_sha
-            with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+            with patch("security_core.execution_binding._run_git", side_effect=fake_git):
                 res = verify_execution_binding(tampered, repo_root=repo, run_dir=rdir)
             self.assertEqual(res["status"], "MISMATCH")
             self.assertEqual(res["binding_status"], "NOT_FULLY_BOUND")
@@ -518,17 +518,17 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         # Malformed SHA -> never VALID_CLEAN_HEAD
         malformed = copy.deepcopy(binding)
         malformed["git_commit"] = "not-a-valid-sha"
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git):
             res_bad = verify_execution_binding(malformed, repo_root=repo, run_dir=rdir)
         self.assertEqual(res_bad["binding_status"], "NOT_FULLY_BOUND")
         self.assertIn("MISSING_OR_INVALID_GIT_COMMIT", res_bad["issues"])
 
         # 3) Actual Git identity unavailable -> NOT_FULLY_BOUND (never VALID_CLEAN_HEAD)
         non_git_repo = self.root / "repo_no_git"
-        (non_git_repo / "src" / "p3_core").mkdir(parents=True)
-        (non_git_repo / "src" / "p3_core" / "mod.py").write_text("VALUE = 1\n", encoding="utf-8")
+        (non_git_repo / "src" / "security_core").mkdir(parents=True)
+        (non_git_repo / "src" / "security_core" / "mod.py").write_text("VALUE = 1\n", encoding="utf-8")
         unavailable_git = self._make_fake_git_runner(head_sha=None, fail_head=True, fail_status=True)
-        with patch("p3_core.execution_binding._run_git", side_effect=unavailable_git):
+        with patch("security_core.execution_binding._run_git", side_effect=unavailable_git):
             res_unavail = verify_execution_binding(binding, repo_root=non_git_repo, run_dir=rdir)
         self.assertEqual(res_unavail["status"], "NOT_FULLY_BOUND")
         self.assertEqual(res_unavail["binding_status"], "NOT_FULLY_BOUND")
@@ -537,7 +537,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
         # HEAD readable via .git/HEAD but git status unavailable -> NOT_FULLY_BOUND
         no_status_git = self._make_fake_git_runner(head_sha=head_sha, fail_status=True)
-        with patch("p3_core.execution_binding._run_git", side_effect=no_status_git):
+        with patch("security_core.execution_binding._run_git", side_effect=no_status_git):
             res_nostat = verify_execution_binding(binding, repo_root=repo, run_dir=rdir)
         self.assertEqual(res_nostat["status"], "NOT_FULLY_BOUND")
         self.assertEqual(res_nostat["binding_status"], "NOT_FULLY_BOUND")
@@ -550,18 +550,18 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
         # Advance repo to newer HEAD commit_v2 with changed source
         (repo / ".git" / "refs" / "heads" / "main").write_text(commit_v2 + "\n", encoding="utf-8")
-        (repo / "src" / "p3_core" / "mod.py").write_text("V = 2\n", encoding="utf-8")
+        (repo / "src" / "security_core" / "mod.py").write_text("V = 2\n", encoding="utf-8")
         fake_git_v2 = self._make_fake_git_runner(head_sha=commit_v2, known_commits={commit_v1, commit_v2})
 
         # Live verification against moved repo detects mismatch against latest HEAD
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git_v2):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git_v2):
             live_res = verify_execution_binding(binding_v1, repo_root=repo, run_dir=rdir)
         self.assertEqual(live_res["status"], "MISMATCH")
         self.assertIn("LIVE_GIT_COMMIT_MISMATCH", live_res["issues"])
         self.assertIn("LIVE_SOURCE_DIGEST_MISMATCH", live_res["issues"])
 
         # 4) Explicit historical context allows valid archived commit != latest HEAD
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git_v2):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git_v2):
             hist_ok = verify_execution_binding(
                 binding_v1,
                 repo_root=repo,
@@ -577,7 +577,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         self.assertEqual(hist_ok["issues"], [])
 
         # Wrong historical expected commit -> MISMATCH
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git_v2):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git_v2):
             hist_bad = verify_execution_binding(
                 binding_v1,
                 repo_root=repo,
@@ -590,7 +590,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
         # Commit absent from repo object database -> MISMATCH
         fake_git_missing = self._make_fake_git_runner(head_sha=commit_v2, known_commits={commit_v2})
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git_missing):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git_missing):
             hist_unknown = verify_execution_binding(
                 binding_v1,
                 repo_root=repo,
@@ -607,7 +607,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
         # 5) Consistent sidecar + report + manifest -> VALID_CLEAN_HEAD
         repo, rdir, binding, _ = self._build_isolated_bound_run("s10b_ok", head_sha=head_sha)
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git):
             ok = verify_execution_binding(binding, repo_root=repo, run_dir=rdir)
         self.assertEqual(ok["status"], "VALID_CLEAN_HEAD")
         self.assertEqual(ok["issues"], [])
@@ -619,7 +619,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         (rdir / "report.json").write_text(json.dumps(rep, sort_keys=True, indent=2), encoding="utf-8")
         resealed = copy.deepcopy(binding)
         resealed["artifacts"] = collect_artifact_digests(rdir)
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git):
             res_rep = verify_execution_binding(resealed, repo_root=repo, run_dir=rdir)
         self.assertEqual(res_rep["status"], "MISMATCH")
         self.assertEqual(res_rep["binding_status"], "NOT_FULLY_BOUND")
@@ -637,7 +637,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         (rdir_m / "manifest.json").write_text(json.dumps(man, sort_keys=True, indent=2), encoding="utf-8")
         resealed_m = copy.deepcopy(binding_m)
         resealed_m["artifacts"] = collect_artifact_digests(rdir_m)
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git):
             res_man = verify_execution_binding(resealed_m, repo_root=repo_m, run_dir=rdir_m)
         self.assertEqual(res_man["status"], "MISMATCH")
         self.assertEqual(res_man["binding_status"], "NOT_FULLY_BOUND")
@@ -653,7 +653,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         (rdir_x / "manifest.json").write_text(json.dumps(man_x, sort_keys=True, indent=2), encoding="utf-8")
         resealed_x = copy.deepcopy(binding_x)
         resealed_x["artifacts"] = collect_artifact_digests(rdir_x)
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_git):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_git):
             res_cross = verify_execution_binding(resealed_x, repo_root=repo_x, run_dir=rdir_x)
         self.assertEqual(res_cross["status"], "MISMATCH")
         self.assertIn("ARTIFACT_CROSS_MISMATCH:report_vs_manifest:run_id", res_cross["issues"])
@@ -687,18 +687,18 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
         repo_d, rdir_d, binding_d, _ = self._build_isolated_bound_run(
             "dirty",
             head_sha=head_sha,
-            status_out=" M src/p3_core/mod.py\n",
+            status_out=" M src/security_core/mod.py\n",
         )
-        fake_dirty = self._make_fake_git_runner(head_sha=head_sha, status_out=" M src/p3_core/mod.py\n")
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_dirty):
+        fake_dirty = self._make_fake_git_runner(head_sha=head_sha, status_out=" M src/security_core/mod.py\n")
+        with patch("security_core.execution_binding._run_git", side_effect=fake_dirty):
             res_d = verify_execution_binding(binding_d, repo_root=repo_d, run_dir=rdir_d)
         self.assertEqual(res_d["status"], "VALID_DIRTY_WORKTREE")
         self.assertEqual(res_d["binding_status"], "BOUND_DIRTY_WORKTREE")
         self.assertEqual(res_d["issues"], [])
 
         # 11b) Live source file changes after capture -> LIVE_SOURCE_DIGEST_MISMATCH
-        (repo_d / "src" / "p3_core" / "mod.py").write_text("VALUE = 999\n", encoding="utf-8")
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_dirty):
+        (repo_d / "src" / "security_core" / "mod.py").write_text("VALUE = 999\n", encoding="utf-8")
+        with patch("security_core.execution_binding._run_git", side_effect=fake_dirty):
             res_drift = verify_execution_binding(binding_d, repo_root=repo_d, run_dir=rdir_d)
         self.assertEqual(res_drift["status"], "MISMATCH")
         self.assertEqual(res_drift["binding_status"], "NOT_FULLY_BOUND")
@@ -706,7 +706,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
         # 11c) Clean binding evaluated against live dirty repo -> LIVE_GIT_DIRTY_MISMATCH
         repo_c, rdir_c, binding_c, _ = self._build_isolated_bound_run("clean_vs_dirty", head_sha=head_sha)
-        with patch("p3_core.execution_binding._run_git", side_effect=fake_dirty):
+        with patch("security_core.execution_binding._run_git", side_effect=fake_dirty):
             res_cd = verify_execution_binding(binding_c, repo_root=repo_c, run_dir=rdir_c)
         self.assertEqual(res_cd["status"], "MISMATCH")
         self.assertEqual(res_cd["binding_status"], "NOT_FULLY_BOUND")
@@ -726,13 +726,13 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
     def test_f008_no_cross_run_git_state_caching_across_worktree_transitions(self):
         """Covers IR-09E-A-R1 scenarios 1-8 & 10: live Git state is never stale across runs."""
-        import p3_core.execution_binding as eb
+        import security_core.execution_binding as eb
 
         sha_v1 = "6666666666666666666666666666666666666666"
         sha_v2 = "7777777777777777777777777777777777777777"
         repo = self.root / "repo_no_stale_cache"
-        (repo / "src" / "p3_core").mkdir(parents=True)
-        (repo / "src" / "p3_core" / "mod.py").write_text("X = 1\n", encoding="utf-8")
+        (repo / "src" / "security_core").mkdir(parents=True)
+        (repo / "src" / "security_core" / "mod.py").write_text("X = 1\n", encoding="utf-8")
         (repo / "web").mkdir(parents=True)
         (repo / "web" / "local_app.py").write_text("APP = 1\n", encoding="utf-8")
         (repo / ".git" / "refs" / "heads").mkdir(parents=True)
@@ -764,7 +764,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
             self.assertEqual(ev_clean1["git_commit"], sha_v1)
             self.assertEqual(ev_clean1["git_branch"], "main")
 
-            # 2) Tracked file outside src/p3_core modified (CE-CACHE-01) without any manual cache clear
+            # 2) Tracked file outside src/security_core modified (CE-CACHE-01) without any manual cache clear
             (repo / "web" / "local_app.py").write_text("APP = 2\n", encoding="utf-8")
             state["status"] = " M web/local_app.py\n"
             ev_ext = capture_compact_execution_version(config=cfg, run_id="run_t2")
@@ -817,8 +817,8 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
         # 7) No Git metadata (non-git directory) -> NOT_FULLY_BOUND
         non_git = self.root / "repo_no_git_meta"
-        (non_git / "src" / "p3_core").mkdir(parents=True)
-        (non_git / "src" / "p3_core" / "mod.py").write_text("X = 1\n", encoding="utf-8")
+        (non_git / "src" / "security_core").mkdir(parents=True)
+        (non_git / "src" / "security_core" / "mod.py").write_text("X = 1\n", encoding="utf-8")
         ev_nogit = capture_compact_execution_version(repo_root=non_git, config=cfg, run_id="run_t7")
         self.assertIsNone(ev_nogit["git_commit"])
         self.assertIsNone(ev_nogit["git_dirty"])
@@ -830,7 +830,7 @@ class Ir09dExperimentsAndBindingTests(unittest.TestCase):
 
     def test_f008_run_scenario_three_way_consistency_across_clean_and_dirty_runs(self):
         """Covers IR-09E-A-R1 scenarios 8 & 9: same-process run_scenario emits consistent 3-way bindings."""
-        import p3_core.execution_binding as eb
+        import security_core.execution_binding as eb
 
         sha = "8888888888888888888888888888888888888888"
         state = {"status": ""}

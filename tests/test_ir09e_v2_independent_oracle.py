@@ -14,18 +14,18 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from p3_core.evidence import JsonlEvidence
-from p3_core.http.audit import BoundedEvidence
-from p3_core.http.catalog_fixture import CatalogFixture
-from p3_core.http.protocol import ResponseParser
-from p3_core.http.reviewed_contract import (
+from security_core.evidence import JsonlEvidence
+from security_core.http.audit import BoundedEvidence
+from security_core.http.catalog_fixture import CatalogFixture
+from security_core.http.protocol import ResponseParser
+from security_core.http.reviewed_contract import (
     _bind_reviewed_contract, parse_contract, review_scope_digest,
 )
-from p3_core.http.reviewed_evidence import verify as verify_v2_evidence
-from p3_core.http.reviewed_metrics import evaluate as evaluate_v2_metrics
-from p3_core.http.reviewed_runtime import ReviewedOfflineRun
-from p3_core.http.reviewed_snapshot import LIMITS, build_snapshot
-from p3_core.models import InvalidInput
+from security_core.http.reviewed_evidence import verify as verify_v2_evidence
+from security_core.http.reviewed_metrics import evaluate as evaluate_v2_metrics
+from security_core.http.reviewed_runtime import ReviewedOfflineRun
+from security_core.http.reviewed_snapshot import LIMITS, build_snapshot
+from security_core.models import InvalidInput
 
 try:
     from tests.test_catalog_fixture import make_contract_document, reviewed_inputs, reviewed_snapshot

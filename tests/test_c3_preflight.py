@@ -7,16 +7,16 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from p3_core.experiments import configuration, synthetic_registry
-from p3_core.http.contract import HttpConfig
-from p3_core.http.live import FixtureBinding, InstanceStatus, credential_binding_digest, AuthorizedHttpRun
-from p3_core.http.machine import SimulationRun
-from p3_core.http.transport import MemoryTransport
-from p3_core.evidence import MemoryEvidence
-from p3_core.models import InvalidInput
-from p3_core.http.protocol import build_request
-from p3_core.mock_api import FixtureManager, Mode
-from p3_core.mock_api.service import AuthorizedService
+from security_core.experiments import configuration, synthetic_registry
+from security_core.http.contract import HttpConfig
+from security_core.http.live import FixtureBinding, InstanceStatus, credential_binding_digest, AuthorizedHttpRun
+from security_core.http.machine import SimulationRun
+from security_core.http.transport import MemoryTransport
+from security_core.evidence import MemoryEvidence
+from security_core.models import InvalidInput
+from security_core.http.protocol import build_request
+from security_core.mock_api import FixtureManager, Mode
+from security_core.mock_api.service import AuthorizedService
 
 
 class C3Tests(unittest.TestCase):
@@ -37,7 +37,7 @@ class C3Tests(unittest.TestCase):
             def __init__(self,address,handler): capture['handler']=handler
         # Isolated handler control-flow test: no registration is relabelled, no
         # permission file exists, and TCPServer is replaced before start is called.
-        with patch('p3_core.mock_api.service.socketserver.TCPServer',FakeServer), \
+        with patch('security_core.mock_api.service.socketserver.TCPServer',FakeServer), \
              patch.object(self.registry,'snapshot',return_value=SimpleNamespace(synthetic=False,valid_until=100)):
             service.start()
         snap=self.registry.snapshot(self.cfg,1,simulation=True)
@@ -183,7 +183,7 @@ class C3Tests(unittest.TestCase):
     def test_service_missing_and_synthetic_permission_never_construct_server(self):
         service=AuthorizedService(self.cfg,self.registry,self.fixture,self.binding)
         with self.assertRaises(InvalidInput):service._check()
-        with patch('p3_core.mock_api.service.socketserver.TCPServer') as factory:
+        with patch('security_core.mock_api.service.socketserver.TCPServer') as factory:
             with self.assertRaises(InvalidInput): service.start()
             factory.assert_not_called()
 
@@ -208,14 +208,14 @@ class C3Tests(unittest.TestCase):
     def test_live_missing_registry_and_synthetic_material_stop_before_transport(self):
         for registry in (None,self.registry):
             r=AuthorizedHttpRun(self.raw,registry,binding=self.binding,credentials=self.fixture.credential_bindings())
-            with patch('p3_core.http.live._SocketTransport') as transport:
+            with patch('security_core.http.live._SocketTransport') as transport:
                 r.start();r.step();transport.assert_not_called()
             self.assertEqual(r.state,'STOPPED');self.assertEqual(r.counts['request_count'],0)
 
     def test_live_rejects_changed_target_without_creating_transport(self):
         raw=dict(self.raw,target=dict(scheme='http',host='192.0.2.1',port=8765))
         r=AuthorizedHttpRun(raw,self.registry,binding=self.binding,credentials=self.fixture.credential_bindings())
-        with patch('p3_core.http.live._SocketTransport') as t:r.start();r.step();t.assert_not_called()
+        with patch('security_core.http.live._SocketTransport') as t:r.start();r.step();t.assert_not_called()
         self.assertEqual(r.state,'STOPPED')
 
     def test_first_positive_counter_hook_once_for_partial_model_io(self):
@@ -314,7 +314,7 @@ class C3Tests(unittest.TestCase):
             def emit(self,event):
                 if event['kind']=='response_evidence':raise OSError('PRIVATE-AUDIT')
                 super().emit(event)
-        from p3_core.mock_api.adapter import ServiceAdapter
+        from security_core.mock_api.adapter import ServiceAdapter
         r=SimulationRun(self.raw,self.registry,credentials=self.fixture.credential_bindings(),evidence=Broken())
         r.start();t=MemoryTransport();r.step(t)
         t.chunks.append(ServiceAdapter(self.fixture,8765).handle_bytes(r._active['request'].wire))

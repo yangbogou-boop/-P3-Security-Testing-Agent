@@ -197,7 +197,7 @@ class WebPendingAcceptanceCriteria(unittest.TestCase):
         page_text, embedded = _embedded_dataset()
         export_fn = _extract_export_task_function(page_text)
         report = embedded["report"]
-        node = None if os.getenv("P3_WEB_PYTHON_ONLY") == "1" else shutil.which("node")
+        node = None if (os.getenv("STA_WEB_PYTHON_ONLY") == "1" or os.getenv("P3_WEB_PYTHON_ONLY") == "1") else shutil.which("node")
 
         if node:
             harness = (

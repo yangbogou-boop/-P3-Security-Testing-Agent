@@ -3,7 +3,7 @@
 
 Do NOT use this script as a formal P3 execution or evidence entry point.
 Use the formal V1 offline mainline instead:
-    python -m p3_core.delivery offline --mode good --output <new-local-dir>
+    python -m security_core.delivery offline --mode good --output <new-local-dir>
 Historical traces under evidence/traces/ are preserved read-only.
 """
 import argparse
@@ -15,7 +15,7 @@ from controller.gateway import SecurityController
 from planner.agent_planner import AgentPlanner
 
 HISTORICAL_PROTOTYPE = True
-FORMAL_ENTRY = "python -m p3_core.delivery offline"
+FORMAL_ENTRY = "python -m security_core.delivery offline"
 
 
 def run_security_agent_demo(*, allow_historical_demo=False, output_dir=None):
