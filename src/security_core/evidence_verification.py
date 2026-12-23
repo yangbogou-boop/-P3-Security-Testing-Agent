@@ -195,7 +195,12 @@ def _is_hex64(value) -> bool:
 
 
 def _is_finite_nonneg(value) -> bool:
-    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value) and value >= 0
+    except OverflowError:
+        return False
 
 
 def _is_http_status(value, *, nullable: bool = True) -> bool:
@@ -245,7 +250,14 @@ def _strict_parse_json(blob: bytes):
     def bad_const(_token):
         raise ValueError("NONFINITE_JSON_CONSTANT")
 
-    return json.loads(text, object_pairs_hook=pairs, parse_constant=bad_const)
+    def finite_float(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise ValueError("NONFINITE_JSON_NUMBER")
+        return value
+
+    return json.loads(text, object_pairs_hook=pairs, parse_constant=bad_const,
+                      parse_float=finite_float)
 
 
 def _validate_safe_local_dir(directory: Union[str, Path]) -> Path:

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 import re
 
 from ..models import Budget, InvalidInput, fields, identifier, number
@@ -17,8 +18,14 @@ def strict_json(data):
         return result
     def constant(_):
         raise InvalidInput('INVALID_JSON_NUMBER')
+    def finite_float(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise InvalidInput('INVALID_JSON_NUMBER')
+        return value
     try:
-        return json.loads(data, object_pairs_hook=pairs, parse_constant=constant)
+        return json.loads(data, object_pairs_hook=pairs, parse_constant=constant,
+                          parse_float=finite_float)
     except (ValueError, TypeError, UnicodeError, RecursionError):
         raise InvalidInput('INVALID_JSON') from None
 

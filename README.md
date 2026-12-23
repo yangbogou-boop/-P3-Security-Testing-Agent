@@ -155,7 +155,7 @@ python -m security_core.scenario_acceptance --run $runDir --all
 - **C-02 未全部完成**：正式实验卡预注册、样本量口径与人工成本仍缺。
 - **REQ-021 正式课程验收未完成**：离线比较已有，但未达到课程正式验收要求。
 - **真实 HTTP 未授权**：14 项验收仍为 `PENDING_AUTHORIZATION`，需目标所有者许可与教师目录记录。
-- **独立 OS 未派发证明缺失**：`actual_unauthorized_dispatches=0` 是离线环境中的写定记录值，不构成操作系统层面的未派发证明。
+- **独立 OS 未派发证明缺失**：历史离线实验中的 `actual_unauthorized_dispatches=0` 是写定记录值，不构成操作系统层面的未派发证明；新实验协议 `p3-offline-compare-v3` 明确记录为 `null` / `NOT_MEASURED`，模拟派发数量仍单列。
 - **历史执行版本未完全绑定**：36 次实验为 `NOT_FULLY_BOUND`，不能声称归档结果等于当前 HEAD 行为。
 - **人工成本未测**：准备与复核时间为 `NOT_MEASURED`，不作为总成本或性价比结论。
 - **教师审批未完成**：正式评分契约与班级预算冻结尚未取得；ADR-005 的内部接受不等于教师批准或课程验收。

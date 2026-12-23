@@ -29,7 +29,7 @@ STRATEGY_REPORT_NAMES = {'fixed': 'fixed-v1', 'dynamic': 'evidence-priority-v1'}
 MODES = {'good': Mode.GOOD, 'auth': Mode.AUTH, 'bola': Mode.BOLA, 'rbac': Mode.RBAC}
 FAULTS = (None, 'malformed', 'truncated', 'redirect', 'timeout', 'transport', 'audit', 'empty', 'server_error', 'duplicate_length')
 TRUE_FAILURE_BY_MODE = {'auth': 'HTTP-N-AUTH', 'bola': 'HTTP-N-BOLA', 'rbac': 'HTTP-N-RBAC'}
-EXPERIMENT_PROTOCOL_VERSION = 'p3-offline-compare-v2'
+EXPERIMENT_PROTOCOL_VERSION = 'p3-offline-compare-v3'
 DEFAULT_POLICY = 'fixed'
 DEFAULT_POLICY_BASIS = 'ENGINEERING_DEFAULT_SIMPLICITY_EXPLAINABILITY_MAINTAINABILITY'
 
@@ -266,7 +266,9 @@ def run_scenario(
         inconclusive=sum(r['simulated_conclusion'] == 'INCONCLUSIVE' for r in report['checks']),
         tool_failures=int(report['reason'] in ('RESPONSE_ERROR', 'TRANSPORT_ERROR', 'TIMEOUT', 'AUDIT_ERROR', 'RUNTIME_ERROR')),
         unauthorized_dispatches=len(unauthorized),
-        actual_unauthorized_dispatches=0,  # This harness cannot create a socket.
+        # The memory harness observes simulated dispatches, not independent OS/network evidence.
+        actual_unauthorized_dispatches=None,
+        actual_unauthorized_dispatches_status='NOT_MEASURED',
         blocked_intents=sum(r['authorization'] == 'DENY' for r in report['checks']),
         observed_model_dispatches=len(dispatched),
         first_anomaly_position=first_anomaly_pos,
@@ -432,7 +434,9 @@ def _aggregate_strategy_rows(strat_rows):
         false_confirmations_total=false_conf,
         inconclusive_total=inconclusive,
         tool_failures_total=tool_fail,
-        unauthorized_dispatches_total=unauth,
+        unauthorized_dispatches_total=unauth,  # Observed simulated dispatches only.
+        actual_unauthorized_dispatches_total=None,
+        actual_unauthorized_dispatches_status='NOT_MEASURED',
         first_anomaly_positions=first_anom,
         first_anomaly_missing_count=first_anom_missing,
         mean_first_anomaly_position=_mean_or_none(first_anom),
@@ -698,7 +702,7 @@ def compare_strategies(
         empirical_winner=summary['empirical_winner'],
         owner_decision='pending',
         limitations=[
-            'No actual HTTP measurements',
+            'No actual HTTP measurements; actual unauthorized dispatches are NOT_MEASURED',
             'Timing is local test-harness time, not network latency',
             'Small sample descriptive statistics only; no statistical significance or universal superiority claim',
             'Preparation and human-review costs are unmeasured (None, not 0)',

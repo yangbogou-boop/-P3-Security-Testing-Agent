@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 import re
 
 from ..models import InvalidInput
-from .contract import IDENTITIES, strict_json
+from .contract import IDENTITIES, base_checks, strict_json
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,10 @@ def build_request(config, snapshot, check, action_id, credential=None):
             or snapshot.authorization_id != config.authorization_id
             or snapshot.authorization_version != config.authorization_version):
         raise InvalidInput('REQUEST_NOT_APPROVED')
+    # V1 is a frozen six-row contract, not a parameterized request engine.
+    # Do not silently ignore unsupported rows supplied by direct library callers.
+    if config.candidates != base_checks():
+        raise InvalidInput('BASELINE_CANDIDATES_REQUIRED')
     paths = {'profile_read': '/v1/profile', 'object_read': '/v1/objects/obj-b',
              'admin_report': '/v1/admin/report?period=demo'}
     target = paths[check.endpoint_id]  # Only the six exact, versioned candidates.

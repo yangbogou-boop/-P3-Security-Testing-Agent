@@ -50,7 +50,13 @@ def identifier(value):
 
 
 def number(value, positive=False):
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if type(value) not in (int, float):
+        raise InvalidInput("INVALID_NUMBER")
+    try:
+        finite = math.isfinite(value)
+    except OverflowError:
+        raise InvalidInput("INVALID_NUMBER") from None
+    if not finite:
         raise InvalidInput("INVALID_NUMBER")
     if positive and value <= 0:
         raise InvalidInput("INVALID_NUMBER")

@@ -70,11 +70,13 @@ def _fields_pairs(mapping):
     return tuple(sorted((key, value) for key, value in mapping.items()))
 
 
-def expected_status(identity_ref, expected):
-    """Status a compliant fixture must return for one candidate."""
+def expected_status(identity, expected):
+    """Status expected from a fixture using its cross-checked identity record."""
     if expected == 'ALLOW':
         return 200
-    return 401 if identity_ref == 'anonymous' else 403
+    # Names are labels. The reviewed identity's credential presence defines
+    # the difference between authentication failure and permission denial.
+    return 401 if identity.credential_ref is None else 403
 
 
 class ReviewedRunSnapshot(NamedTuple):
@@ -237,7 +239,7 @@ def build_snapshot(binding, fixture):
     matrix = {}
     for row in document['matrix']:
         status, fields = _expectation(fixture, row)
-        if status != expected_status(row['identity_ref'], row['expected']):
+        if status != expected_status(identities[row['identity_ref']], row['expected']):
             raise InvalidInput('MATRIX_MISMATCH')
         matrix[(row['endpoint_id'], row['method'], row['identity_ref'],
                 tuple(sorted(row['path_params'].items())),
@@ -251,7 +253,7 @@ def build_snapshot(binding, fixture):
         status, fields = _expectation(fixture, row)
         if status != rule.status or fields != rule.expected_fields:
             raise InvalidInput('RESPONSE_RULE_MISMATCH')
-        if status != expected_status(row['identity_ref'], row['expected']):
+        if status != expected_status(identities[row['identity_ref']], row['expected']):
             raise InvalidInput('RESPONSE_RULE_MISMATCH')
         key = (row['endpoint_id'], row['method'], row['identity_ref'],
                tuple(sorted(row['path_params'].items())), tuple(sorted(row['query'].items())))

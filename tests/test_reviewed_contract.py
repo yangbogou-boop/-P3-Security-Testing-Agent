@@ -279,8 +279,9 @@ class ReviewedContractTests(unittest.TestCase):
                     parse_contract(encode(self.changed(('budget', key), value)))
         timeout = b'"logical_timeout_seconds": 45'
         self.assertEqual(valid.count(timeout), 1)
+        # Exponent overflow is now rejected by strict JSON parsing, before budget validation.
         for literal, code in ((b'NaN', 'INVALID_JSON'), (b'Infinity', 'INVALID_JSON'),
-                              (b'1e999', 'INVALID_BUDGET')):
+                              (b'1e999', 'INVALID_JSON')):
             with self.subTest(literal=literal):
                 sample = valid.replace(timeout, b'"logical_timeout_seconds": ' + literal)
                 with self.assertRaises(InvalidInput) as caught:
