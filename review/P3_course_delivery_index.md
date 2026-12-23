@@ -8,6 +8,8 @@
 
 [P1 冻结版回传](P3_6b5a_peer_return_acceptance.md)记录 `103a9ed` 的 Good 场景中 Fixed 和 Dynamic 各一次配对复现，覆盖各 6/6。[P1 增量复核归档](P3_6b5c_peer_incremental_review_acceptance.md#ch02-三轮过程及-must-追溯)记录真实伙伴完成的边界、可验证性及 Harness 可用性三轮静态审查，每轮均有 Finding。后续整改见[集中决策](P3_6b5c5_residual_specification_decisions.md)，P1 的[补充复核](P3_6b5c4_peer_followup_acceptance.md)按实际范围归档。干净环境中至少两条验证命令、完整 MUST 反向追踪及 Stop／Rollback 仍缺相应证据。现有配对记录限于该冻结版 Good 场景，当前交付版本的独立复现、原 36 次历史运行的整批伙伴复现及完整 REQ-021 正式验收仍缺相应凭据。
 
+[P3 对 P1 的跨组复核记录（2026-12-10）](P3_P1_cross_group_review_agent_20261210.md)单列反方向的实际复跑贡献：12 月 23 日负责人确认本人已复跑，原记录含 13 条质询、有限复现结果和原包证据摘要；`RT-01` 仍为 `INSUFFICIENT_EVIDENCE`，对方接收与远端合入未核实。不替代上文 P1 对本项目的独立复核或教师验收。
+
 [D7 负责人实际验收归档](P3_6b5d2_d7_owner_acceptance.md)记录后续 `ACCEPTED_WITH_LIMITATIONS`，限 DENY／BUDGET 及所列证据。历史评价报告原值仍为 `human_signoff=pending`。D7-06 被评组回应及 D7-07 教师复核待相应主体。
 
 ## 按章节与任务查找

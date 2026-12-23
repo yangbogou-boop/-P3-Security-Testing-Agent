@@ -148,6 +148,7 @@ python -m security_core.scenario_acceptance --run $runDir --all
 | 实验及证据归档 | [实验与评价证据索引](eval/P3_experiment_evidence_index.md)、[36 次归档](evidence/course_ch04/strategy_history_36/README.md)、[IR-10 最终验收 3 组原件清单](evidence/ir10_final_acceptance/INVENTORY_SHA256.json) | 批次、来源、新旧执行版本绑定（历史 36 组 `NOT_FULLY_BOUND`，新 3 组绑定 `d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c`）与限制 |
 | 独立复审与缺陷台账 | [独立复审综合报告](docs/independent_review/independent_review.md)、[统一缺陷登记表](docs/independent_review/findings_register.csv) | 30 项缺陷台账（28 工程关闭 / 2 开放：`IR-F-019`、`IR-F-021`）、IR-10 验收记录与签署状态（均 `待负责人复核`） |
 | 课程交付与人工复核 | [课程交付索引](review/P3_course_delivery_index.md)、[ADR-005 接受记录](review/P3_adr005_acceptance_20261116.md) | 章节材料、复核状态与未完成事项 |
+| 跨组复核（P3 → P1） | [实际复跑与证据复核记录](review/P3_P1_cross_group_review_agent_20261210.md) | 本人复跑已确认；13 条质询、有限复现结果、证据索引与未关闭风险；不等于安全验收 |
 
 ## 当前限制与后续工作
 
