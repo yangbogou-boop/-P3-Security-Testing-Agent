@@ -158,6 +158,7 @@ python -m security_core.scenario_acceptance --run $runDir --all
 - **独立 OS 未派发证明缺失**：历史离线实验中的 `actual_unauthorized_dispatches=0` 是写定记录值，不构成操作系统层面的未派发证明；新实验协议 `p3-offline-compare-v3` 明确记录为 `null` / `NOT_MEASURED`，模拟派发数量仍单列。
 - **历史执行版本未完全绑定**：36 次实验为 `NOT_FULLY_BOUND`，不能声称归档结果等于当前 HEAD 行为。
 - **人工成本未测**：准备与复核时间为 `NOT_MEASURED`，不作为总成本或性价比结论。
+- **V1 固定契约与硬编码边界**：V1 保留固定的 `127.0.0.1` 目标、6 条 `base_checks()` 与 Canary 响应断言，是为了保护首轮离线基线与既有 `scope_digest`/历史证据兼容，并将安全上限（如回环限制、8 项试跑基准）与待消除业务硬编码（见[硬编码分类统计](review/P3_reviewed_evidence_v2_design_review.md#61-硬编码分类统计)）区分管理；契约驱动的 [V2 框架](docs/P3_reviewed_runtime_v2.md)已保留但暂缓正式替代 V1，`scenario_acceptance.py` 复制矩阵等耦合问题留待后续演进消除。
 - **教师审批未完成**：正式评分契约与班级预算冻结尚未取得；ADR-005 的内部接受不等于教师批准或课程验收。
 
 本仓库不授予任何真实目标执行许可；涉及真实 HTTP 的步骤须另行取得授权。
