@@ -250,7 +250,7 @@ class EvaluatorTests(unittest.TestCase):
 
     def test_no_product_imports(self):
         import ast
-        module=ast.parse((ROOT/'src/security_core/evaluator.py').read_text())
+        module=ast.parse((ROOT/'src/security_core/evaluator.py').read_text(encoding='utf-8'))
         relative=[n.module for n in ast.walk(module) if isinstance(n,ast.ImportFrom) and n.level]
         self.assertEqual(relative,['http.audit'])
 

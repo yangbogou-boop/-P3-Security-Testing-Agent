@@ -415,6 +415,27 @@ class BusinessAcceptanceWebTests(unittest.TestCase):
         self.assertEqual(len(legacy_view["analyses"]), 1)
         self.assertIsNotNone(legacy_view["business_scenario_evaluation"])
 
+    def test_web_strict_json_rejects_nonfinite_and_duplicate_keys(self):
+        from task_snapshot import parse_strict_json
+
+        for raw in (b'{"n":1e400}', b'{"n":NaN}', b'{"n":Infinity}', b'{"a":1,"a":2}'):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    parse_strict_json(raw)
+        # HTTP request body parser must reject non-finite / duplicate-key JSON with HTTP 400.
+        status = self.client.get("/api/status").json()
+        headers = {
+            "Origin": ORIGIN,
+            "X-P3-Session": status["session"],
+            "Content-Type": "application/json",
+        }
+        for raw_body in ('{"name":"x","version":"1","type":"teaching","extra":NaN}',
+                         '{"name":"x","version":"1","type":"teaching","extra":1e400}',
+                         '{"name":"a","name":"b","version":"1","type":"teaching"}'):
+            with self.subTest(raw_body=raw_body):
+                resp = self.client.post("/api/registry/object", content=raw_body.encode("utf-8"), headers=headers)
+                self.assertEqual(resp.status_code, 400, resp.text[:200])
+
 
 if __name__ == "__main__":
     unittest.main()

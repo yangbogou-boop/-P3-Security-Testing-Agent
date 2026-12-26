@@ -1,5 +1,7 @@
 # P3 项目独立架构与 QA 审核总览报告
 
+> **状态同步说明（2026-12-26，对照 `c64000b` 及后续收口）**：本组报告保留原始独立审核正文作为历史记录。仓库已在 `18ec24c` 将主包从 `src/p3_core/` 重命名为 `src/security_core/`；在 `c64000b` 中已修复 `actual_unauthorized_dispatches` 零值混淆（改为 `None` + `NOT_MEASURED`）、`reviewed_snapshot.expected_status` 按名称判断、JSON `parse_float` 溢出及 `build_request` 候选集守卫；后续整改又补齐 `self_assessment` / `execution_binding` / Web `strict_json` 有限数与重复键防护、移除 `tests/test_ir07_architecture_convergence.py` 的 `__doc__` 文案断言、补齐 `test_evaluator.py` UTF-8 读取并改进跨平台 Chrome 发现。**V1 六项固定契约/Canary 耦合、无真实外部 HTTP 执行、元审计层代码占比过高、历史原型留存以及多份 `strict_json` 并行维护等结构性问题仍未解决**，阅读时请勿将已修复的局部项与仍开放的架构项混淆。
+
 > **审核立场与方法论**：本组报告以独立架构师与 QA 负责人视角编写，**刻意排除**项目内所有 AI 生成的总结文档、审核声明、自评结论与运行日志声明（如 `docs/`、`review/`、`README.md` 中的完成度宣称），**仅依据实际源代码、测试代码、工具脚本、原始数据文件以及原始问题边界（`brief/P3_problem_frame.md`）** 进行独立技术判断。
 
 ---

@@ -103,6 +103,29 @@ def python_tests(group):
             raise RuntimeError(f"{group} incomplete or failing")
 
 
+def find_chrome():
+    configured = os.getenv("CHROME_PATH")
+    if configured:
+        candidate = Path(configured)
+        return candidate.resolve() if candidate.is_file() else None
+    for command in ("google-chrome", "chromium", "chromium-browser", "chrome"):
+        found = shutil.which(command)
+        if found:
+            return Path(found).resolve()
+    fallbacks = (
+        Path("C:/Program Files/Google/Chrome/Application/chrome.exe"),
+        Path("C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"),
+        Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+        Path("/usr/bin/google-chrome"),
+        Path("/usr/bin/chromium"),
+        Path("/usr/bin/chromium-browser"),
+    )
+    for candidate in fallbacks:
+        if candidate.is_file():
+            return candidate.resolve()
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=(*GROUPS, "all"), default="all", nargs="?")
@@ -126,10 +149,10 @@ def main():
             node = shutil.which("node")
             if not node:
                 raise RuntimeError("Node unavailable. Browser verification NOT RUN")
-            chrome = Path(os.getenv("CHROME_PATH", "C:/Program Files/Google/Chrome/Application/chrome.exe"))
-            if not chrome.is_file():
+            chrome = find_chrome()
+            if chrome is None:
                 raise RuntimeError("Chrome unavailable. Set CHROME_PATH. Browser verification NOT RUN")
-            os.environ["CHROME_PATH"] = str(chrome.resolve())
+            os.environ["CHROME_PATH"] = str(chrome)
             os.environ["STA_PYTHON"] = sys.executable
             os.environ.pop("P3_PYTHON", None)
             for mode in ("normal","defects","integration","live"):

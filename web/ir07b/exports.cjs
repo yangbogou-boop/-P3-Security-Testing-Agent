@@ -24,6 +24,19 @@ const summary = '归档中的运行状态为 COMPLETED。这是流程状态，�
 const materials = ['requirements.txt','acceptance.txt','report.json','manifest.json',
                    'events.jsonl','bundle_history_good.json'].sort();
 
+function findChrome() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const candidates = [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  return candidates.find(p => fs.existsSync(p));
+}
+
 async function main() {
   assert(['normal','defects','integration','live'].includes(mode));
   // Only live uses TCP. All modes use disposable SQLite and a private control pipe.
@@ -45,8 +58,9 @@ async function main() {
   try {
     const [tid,oid,port=8765] = await receive();
     const origin='http://127.0.0.1:'+port;
+    const chromePath = findChrome();
     browser = await chromium.launch({
-      executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+      ...(chromePath ? {executablePath: chromePath} : {}),
       chromiumSandbox:true, headless:true,
       args:['--disable-background-networking','--disable-sync','--no-first-run',
             '--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-proxy-server']

@@ -8,6 +8,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from security_core.evidence_verification import EvidenceInputError, verify_run_evidence
+from security_core.http.contract import strict_json
+from security_core.models import InvalidInput
 from security_core.evaluator import (
     APPROVED_BUDGET_SCHEMA,
     REVOCATION_WITNESS_SCHEMA,
@@ -46,8 +48,15 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def parse_strict_json(raw):
+    try:
+        return strict_json(raw)
+    except InvalidInput as exc:
+        raise ValueError(str(exc)) from None
+
+
 def fingerprint(value):
-    return digest(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
+    return digest(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
 
 
 def materials(cx, tid):
@@ -66,7 +75,7 @@ def revision(rows):
 def evaluation(raw, blobs, rid):
     if raw is None:
         return None, None
-    supplied = json.loads(raw)
+    supplied = parse_strict_json(raw)
     need(isinstance(supplied, dict), "独立评价格式无效。")
     need(
         supplied.get("schema_version") not in SCENARIO_CONTRACT_SCHEMAS,
@@ -128,7 +137,7 @@ def business_evaluation(blobs, rid, identity, rev, verification, external_rows):
             continue
         meta, body = entry
         try:
-            parsed = json.loads(body)
+            parsed = parse_strict_json(body)
         except (ValueError, TypeError):
             parsed = None
         kwargs[kind] = parsed if parsed is not None else []

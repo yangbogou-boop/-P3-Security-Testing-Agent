@@ -47,9 +47,21 @@ const cases = [
   ['scenario bundle rejected',scenarioBundle],
   ['scenario forged verdict rejected',{...scenarioBundle,overall_verdict:'PASS'}],
 ];
+function findChrome(){
+  if(process.env.CHROME_PATH)return process.env.CHROME_PATH;
+  const candidates=[
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  return candidates.find(p=>fs.existsSync(p));
+}
 async function main(){
-  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH ||
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',chromiumSandbox:true,headless:true,
+  const chromePath=findChrome();
+  const browser=await chromium.launch({...(chromePath?{executablePath:chromePath}:{}),chromiumSandbox:true,headless:true,
     args:['--disable-background-networking','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND']});
   try{
     for(let start=0;start<cases.length;start+=4){

@@ -8,6 +8,7 @@ Callers must pin the reviewed index hash independently of the evidence producer.
 import argparse
 import hashlib
 import json
+import math
 import re
 import stat
 from pathlib import Path
@@ -64,7 +65,16 @@ def parse(data):
             if k in out: raise ValueError('DUPLICATE_KEY')
             out[k]=v
         return out
-    return json.loads(data,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('NONFINITE')))
+    def finite_float(token):
+        value=float(token)
+        if not math.isfinite(value): raise ValueError('NONFINITE')
+        return value
+    return json.loads(
+        data,
+        object_pairs_hook=pairs,
+        parse_constant=lambda _:(_ for _ in ()).throw(ValueError('NONFINITE')),
+        parse_float=finite_float,
+    )
 
 def assess(index_path, expected_index_sha256, target_commit):
     if not re.fullmatch('[0-9a-f]{40}',target_commit): raise ValueError('INVALID_COMMIT')

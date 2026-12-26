@@ -17,8 +17,8 @@ RUN_FILES = {"report.json": "run_report", "manifest.json": "run_manifest", "even
 SCOPES = {"functional", "interface", "evidence"}
 
 
-from task_snapshot import (BUSINESS_BASIS_SCHEMAS, RegistryError, need, rebuild,
-                           revision, materials, fingerprint)
+from task_snapshot import (BUSINESS_BASIS_SCHEMAS, RegistryError, need, parse_strict_json,
+                           rebuild, revision, materials, fingerprint)
 
 
 def clean(raw, key, limit, required=False):
@@ -164,7 +164,7 @@ class Registry:
                     evaluations = [data for m,data in uploads if m["kind"]=="evaluation"]
                     need(len(evaluations)<=1,"同一运行仅关联一个独立评价文件。")
                     if evaluations:
-                        try: value = json.loads(evaluations[0])
+                        try: value = parse_strict_json(evaluations[0])
                         except (ValueError,RecursionError) as exc: raise RegistryError("独立评价 JSON 无法解析。") from exc
                         need(isinstance(value,dict) and value.get("subject_run_id")==run_id,"独立评价与运行身份不符。")
                 cx.execute("INSERT OR IGNORE INTO bindings VALUES (?,?,?)",(run_id,oid,obj["version"]))
@@ -175,7 +175,7 @@ class Registry:
                 need(bool(run_id), f"外部业务依据 {bkind} 须关联离线运行。")
                 need(len(bdocs) == 1, f"同一任务仅允许登记一份 {bkind} 外部业务依据。")
                 try:
-                    json.loads(bdocs[0])
+                    parse_strict_json(bdocs[0])
                 except (ValueError, RecursionError) as exc:
                     raise RegistryError(f"外部业务依据 {bkind} JSON 无法解析。") from exc
             kinds = {m["kind"] for m,_ in uploads}

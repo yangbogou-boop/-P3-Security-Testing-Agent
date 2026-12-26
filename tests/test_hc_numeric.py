@@ -41,6 +41,32 @@ class HCNonfiniteNumericTests(unittest.TestCase):
         for value in (0, 1.25, 7):
             self.assertTrue(_is_finite_nonneg(value))
 
+    def test_self_assessment_parse_rejects_nonfinite_and_duplicate_keys(self):
+        from security_core.self_assessment import parse
+
+        for raw in (b'{"n":1e400}', b'{"n":-1e400}', b'{"n":NaN}', b'{"n":Infinity}', b'{"a":1,"a":2}'):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    parse(raw)
+        self.assertEqual(parse(b'{"n":1.25}'), {'n': 1.25})
+
+    def test_execution_binding_load_json_dict_rejects_nonfinite_and_duplicate_keys(self):
+        from pathlib import Path
+        import tempfile
+        from security_core.execution_binding import _load_json_dict
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'binding.json'
+            for raw in ('{"n":1e400}', '{"n":NaN}', '{"a":1,"a":2}', '[]'):
+                with self.subTest(raw=raw):
+                    p.write_text(raw, encoding='utf-8')
+                    obj, err = _load_json_dict(p)
+                    self.assertIsNone(obj)
+                    self.assertIn(err, ('PARSE_ERROR', 'NOT_DICT'))
+            p.write_text('{"ok":1.25}', encoding='utf-8')
+            obj, err = _load_json_dict(p)
+            self.assertEqual((obj, err), ({'ok': 1.25}, None))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -20,6 +20,9 @@ import re
 import subprocess
 import sys
 
+from .http.contract import strict_json
+from .models import InvalidInput
+
 EXECUTION_BINDING_SCHEMA = "p3-execution-binding-v1"
 EXECUTION_VERSION_SCHEMA = "p3-execution-version-v1"
 BINDING_FILENAME = "execution_binding.json"
@@ -415,8 +418,8 @@ def _check_git_commit_exists(repo_root: Path, commit_sha: str):
 
 def _load_json_dict(path: Path):
     try:
-        obj = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        obj = strict_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, InvalidInput):
         return None, "PARSE_ERROR"
     if type(obj) is not dict:
         return None, "NOT_DICT"

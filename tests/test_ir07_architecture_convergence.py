@@ -109,12 +109,25 @@ class ArchitectureConvergenceTests(unittest.TestCase):
         self.assertEqual(legacy_exit.exception.code, 0)
         self.assertIn("Historical / Compatibility", legacy_out.getvalue())
 
-        self.assertIn("deferred V2", trusted_host.build_reviewed_offline_run.__doc__)
-        self.assertIn("NOT formally replaced", trusted_host.build_reviewed_offline_run.__doc__)
-        self.assertIn("Teaching Reference Only", self_assessment.__doc__)
-        self.assertIn("Bounded candidate scheduler", planner.__doc__)
-        self.assertIn("simplicity and explainability", strategies.__doc__)
-        self.assertIn("not claimed as", strategies.__doc__)
+        # Behavioral boundary checks (avoid coupling tests to docstring wording).
+        from types import SimpleNamespace
+        from security_core import experiments
+
+        rubric_doc = self_assessment.rubric()
+        self.assertEqual(rubric_doc["kind"], "CUSTOM_REFERENCE_NOT_COURSE_GRADE")
+        self.assertEqual(experiments.DEFAULT_POLICY, "fixed")
+        self.assertEqual(
+            planner.FixedPlanner().plan([SimpleNamespace(to_dict=lambda: {"check_id": "c1"})]),
+            [{"check_id": "c1"}],
+        )
+        self.assertTrue(callable(trusted_host.build_reviewed_offline_run))
+        self.assertEqual(
+            strategies.FixedSelection().choose(
+                [SimpleNamespace(check_id="c1"), SimpleNamespace(check_id="c2")],
+                {},
+            ),
+            "c1",
+        )
 
     def test_historical_evidence_remains_readable_and_unmodified(self):
         for target in (CH03_CE4B, CH04_SAMPLE):

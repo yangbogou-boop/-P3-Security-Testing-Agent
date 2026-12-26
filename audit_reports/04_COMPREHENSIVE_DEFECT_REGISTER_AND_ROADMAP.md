@@ -1,5 +1,12 @@
 # 04. 全面缺陷登记表与真实业务重构路线图
 
+> **状态同步说明（2026-12-26）**：下表保留原始审核编号与旧路径（`src/p3_core/` 已重命名为 `src/security_core/`）。其中：
+> - **DEF-09（部分修复）**：`experiments.py` 中 `actual_unauthorized_dispatches` 已改为 `None` + `'NOT_MEASURED'`（`c64000b`）；`reviewed_metrics.py` 的 `M7/M10/M12/M13` 仍保持诚实的不可核验/未测标记。
+> - **DEF-12（部分修复）**：`execution_binding.py` 与 Web 层已复用 `contract.strict_json`，`self_assessment.py` 已补 `parse_float` 有限数校验；核心多套严格 JSON / SHA-256 / 路径工具仍待进一步合并。
+> - **DEF-14（已修复）**：`tests/test_ir07_architecture_convergence.py` 的 `__doc__` 文案断言已替换为行为契约断言。
+> - **DEF-15（部分修复）**：`tools/verify_offline.py`、`web/ir07b/exports.cjs`、`web/ir07b/offline.cjs` 已改成跨平台 Chrome 发现；`verify_offline.py` 的最小测试数基线（`686`/`31`）暂保留以防误删测试，后续若做瘦身重构需同步调整。
+> - **其余结构性问题（DEF-01～DEF-08、DEF-10～DEF-11、DEF-13、DEF-16～DEF-18）仍保持开放。**
+
 ## 一、 全量缺陷登记表（从需求到交付）
 
 | 编号 | 严重度 | 类别 | 缺陷与分析不周描述 | 直接证据（代码/数据） | 真实业务影响 |

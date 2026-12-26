@@ -17,6 +17,7 @@ from model_clients import (DEEPSEEK_BASE, MODEL_NAME, CompatibleChatClient, Mock
                            ModelFailure, credential_for, normalize_url, real_ready, request_messages)
 from model_storage import DemoState, key_valid
 from task_registry import Registry, RegistryError
+from task_snapshot import parse_strict_json
 import hashlib
 
 ROOT = Path(__file__).resolve().parent
@@ -150,7 +151,7 @@ def create_app(port=8765, state=None):
                 raise ApiError(413, "请求内容超过大小限制。")
             buffer.extend(chunk)
         try:
-            value = json.loads(buffer)
+            value = parse_strict_json(buffer)
         except (ValueError, UnicodeError, RecursionError) as exc:
             raise ApiError(400, "请求 JSON 格式无效。") from exc
         if type(value) is not dict:
