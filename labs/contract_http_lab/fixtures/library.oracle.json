@@ -1,0 +1,127 @@
+{
+  "format": "p3-independent-oracle-v1",
+  "contract_id": "lab-library",
+  "contract_version": "v1",
+  "cases": [
+    {
+      "check_id": "lib-member-a",
+      "operation_id": "volume_read",
+      "identity_ref": "member",
+      "path_params": {
+        "volume_id": "volume-a"
+      },
+      "query": {},
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "volume": "volume-a",
+        "collection": "public-reading",
+        "state": "available"
+      },
+      "evidence_fields": [
+        "volume",
+        "collection",
+        "state"
+      ]
+    },
+    {
+      "check_id": "lib-librarian-a",
+      "operation_id": "volume_read",
+      "identity_ref": "librarian",
+      "path_params": {
+        "volume_id": "volume-a"
+      },
+      "query": {},
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "volume": "volume-a",
+        "collection": "public-reading",
+        "state": "available"
+      },
+      "evidence_fields": [
+        "volume",
+        "collection",
+        "state"
+      ]
+    },
+    {
+      "check_id": "lib-librarian-b",
+      "operation_id": "volume_read",
+      "identity_ref": "librarian",
+      "path_params": {
+        "volume_id": "volume-b"
+      },
+      "query": {},
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "volume": "volume-b",
+        "collection": "reserve-reading",
+        "state": "available"
+      },
+      "evidence_fields": [
+        "volume",
+        "collection",
+        "state"
+      ]
+    },
+    {
+      "check_id": "lib-member-b",
+      "operation_id": "volume_read",
+      "identity_ref": "member",
+      "path_params": {
+        "volume_id": "volume-b"
+      },
+      "query": {},
+      "expected": "DENY",
+      "control_id": "lib-librarian-b",
+      "expected_status": 403,
+      "expected_fields": {
+        "error": "FORBIDDEN"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "lib-guest-a",
+      "operation_id": "volume_read",
+      "identity_ref": "anonymous",
+      "path_params": {
+        "volume_id": "volume-a"
+      },
+      "query": {},
+      "expected": "DENY",
+      "control_id": "lib-member-a",
+      "expected_status": 401,
+      "expected_fields": {
+        "error": "UNAUTHENTICATED"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "lib-guest-b",
+      "operation_id": "volume_read",
+      "identity_ref": "anonymous",
+      "path_params": {
+        "volume_id": "volume-b"
+      },
+      "query": {},
+      "expected": "DENY",
+      "control_id": "lib-librarian-b",
+      "expected_status": 401,
+      "expected_fields": {
+        "error": "UNAUTHENTICATED"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    }
+  ]
+}

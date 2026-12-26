@@ -1,0 +1,183 @@
+{
+  "format": "p3-independent-oracle-v1",
+  "contract_id": "lab-facilities",
+  "contract_version": "v1",
+  "cases": [
+    {
+      "check_id": "fac-observer-n-summary",
+      "operation_id": "zone_status",
+      "identity_ref": "observer",
+      "path_params": {
+        "zone_id": "north"
+      },
+      "query": {
+        "view": "summary"
+      },
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "area": "north",
+        "view": "summary",
+        "indicator": "green"
+      },
+      "evidence_fields": [
+        "area",
+        "view",
+        "indicator"
+      ]
+    },
+    {
+      "check_id": "fac-coordinator-n-detail",
+      "operation_id": "zone_status",
+      "identity_ref": "coordinator",
+      "path_params": {
+        "zone_id": "north"
+      },
+      "query": {
+        "view": "detail"
+      },
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "area": "north",
+        "view": "detail",
+        "indicator": "maintenance-A"
+      },
+      "evidence_fields": [
+        "area",
+        "view",
+        "indicator"
+      ]
+    },
+    {
+      "check_id": "fac-observer-n-detail",
+      "operation_id": "zone_status",
+      "identity_ref": "observer",
+      "path_params": {
+        "zone_id": "north"
+      },
+      "query": {
+        "view": "detail"
+      },
+      "expected": "DENY",
+      "control_id": "fac-coordinator-n-detail",
+      "expected_status": 403,
+      "expected_fields": {
+        "error": "FORBIDDEN"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "fac-coordinator-s-summary",
+      "operation_id": "zone_status",
+      "identity_ref": "coordinator",
+      "path_params": {
+        "zone_id": "south"
+      },
+      "query": {
+        "view": "summary"
+      },
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "area": "south",
+        "view": "summary",
+        "indicator": "amber"
+      },
+      "evidence_fields": [
+        "area",
+        "view",
+        "indicator"
+      ]
+    },
+    {
+      "check_id": "fac-observer-s-summary",
+      "operation_id": "zone_status",
+      "identity_ref": "observer",
+      "path_params": {
+        "zone_id": "south"
+      },
+      "query": {
+        "view": "summary"
+      },
+      "expected": "DENY",
+      "control_id": "fac-coordinator-s-summary",
+      "expected_status": 403,
+      "expected_fields": {
+        "error": "FORBIDDEN"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "fac-coordinator-s-detail",
+      "operation_id": "zone_status",
+      "identity_ref": "coordinator",
+      "path_params": {
+        "zone_id": "south"
+      },
+      "query": {
+        "view": "detail"
+      },
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "area": "south",
+        "view": "detail",
+        "indicator": "maintenance-B"
+      },
+      "evidence_fields": [
+        "area",
+        "view",
+        "indicator"
+      ]
+    },
+    {
+      "check_id": "fac-guest-s-detail",
+      "operation_id": "zone_status",
+      "identity_ref": "anonymous",
+      "path_params": {
+        "zone_id": "south"
+      },
+      "query": {
+        "view": "detail"
+      },
+      "expected": "DENY",
+      "control_id": "fac-coordinator-s-detail",
+      "expected_status": 401,
+      "expected_fields": {
+        "error": "UNAUTHENTICATED"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "fac-guest-n-summary",
+      "operation_id": "zone_status",
+      "identity_ref": "anonymous",
+      "path_params": {
+        "zone_id": "north"
+      },
+      "query": {
+        "view": "summary"
+      },
+      "expected": "DENY",
+      "control_id": "fac-observer-n-summary",
+      "expected_status": 401,
+      "expected_fields": {
+        "error": "UNAUTHENTICATED"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    }
+  ]
+}

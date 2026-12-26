@@ -1,0 +1,179 @@
+{
+  "format": "p3-independent-oracle-v1",
+  "contract_id": "lab-museum",
+  "contract_version": "v1",
+  "cases": [
+    {
+      "check_id": "mus-docent-a-en",
+      "operation_id": "exhibit_label",
+      "identity_ref": "docent",
+      "path_params": {
+        "exhibit_code": "obj-a",
+        "locale": "en"
+      },
+      "query": {},
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "exhibit": "obj-a",
+        "locale": "en",
+        "caption": "Bronze vessel"
+      },
+      "evidence_fields": [
+        "exhibit",
+        "locale",
+        "caption"
+      ]
+    },
+    {
+      "check_id": "mus-curator-b-zh",
+      "operation_id": "exhibit_label",
+      "identity_ref": "curator",
+      "path_params": {
+        "exhibit_code": "obj-b",
+        "locale": "zh"
+      },
+      "query": {},
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "exhibit": "obj-b",
+        "locale": "zh",
+        "caption": "Ceramic seal"
+      },
+      "evidence_fields": [
+        "exhibit",
+        "locale",
+        "caption"
+      ]
+    },
+    {
+      "check_id": "mus-docent-b-zh",
+      "operation_id": "exhibit_label",
+      "identity_ref": "docent",
+      "path_params": {
+        "exhibit_code": "obj-b",
+        "locale": "zh"
+      },
+      "query": {},
+      "expected": "DENY",
+      "control_id": "mus-curator-b-zh",
+      "expected_status": 403,
+      "expected_fields": {
+        "error": "FORBIDDEN"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "mus-guest-a-en",
+      "operation_id": "exhibit_label",
+      "identity_ref": "anonymous",
+      "path_params": {
+        "exhibit_code": "obj-a",
+        "locale": "en"
+      },
+      "query": {},
+      "expected": "DENY",
+      "control_id": "mus-docent-a-en",
+      "expected_status": 401,
+      "expected_fields": {
+        "error": "UNAUTHENTICATED"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "mus-docent-mon-desk",
+      "operation_id": "museum_schedule",
+      "identity_ref": "docent",
+      "path_params": {
+        "day": "mon"
+      },
+      "query": {
+        "channel": "desk"
+      },
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "day": "mon",
+        "channel": "desk",
+        "window": "09-11"
+      },
+      "evidence_fields": [
+        "day",
+        "channel",
+        "window"
+      ]
+    },
+    {
+      "check_id": "mus-curator-fri-api",
+      "operation_id": "museum_schedule",
+      "identity_ref": "curator",
+      "path_params": {
+        "day": "fri"
+      },
+      "query": {
+        "channel": "api"
+      },
+      "expected": "ALLOW",
+      "control_id": null,
+      "expected_status": 200,
+      "expected_fields": {
+        "day": "fri",
+        "channel": "api",
+        "window": "13-16"
+      },
+      "evidence_fields": [
+        "day",
+        "channel",
+        "window"
+      ]
+    },
+    {
+      "check_id": "mus-docent-fri-api",
+      "operation_id": "museum_schedule",
+      "identity_ref": "docent",
+      "path_params": {
+        "day": "fri"
+      },
+      "query": {
+        "channel": "api"
+      },
+      "expected": "DENY",
+      "control_id": "mus-curator-fri-api",
+      "expected_status": 403,
+      "expected_fields": {
+        "error": "FORBIDDEN"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    },
+    {
+      "check_id": "mus-guest-mon-desk",
+      "operation_id": "museum_schedule",
+      "identity_ref": "anonymous",
+      "path_params": {
+        "day": "mon"
+      },
+      "query": {
+        "channel": "desk"
+      },
+      "expected": "DENY",
+      "control_id": "mus-docent-mon-desk",
+      "expected_status": 401,
+      "expected_fields": {
+        "error": "UNAUTHENTICATED"
+      },
+      "evidence_fields": [
+        "error"
+      ]
+    }
+  ]
+}
