@@ -86,9 +86,9 @@ $env:PLAYWRIGHT_CORE = (Resolve-Path ../p3-browser-deps/node_modules/playwright-
 python -I -B tools/verify_offline.py browser
 ```
 
-浏览器组另需 Node 22 和已安装的 Chrome。默认查找 Windows 标准安装位置，其他位置设置 CHROME_PATH 为可执行文件路径。PLAYWRIGHT_CORE 可覆盖本地模块位置。统一入口将 `STA_PYTHON`（兼容旧 `P3_PYTHON`）设为当前解释器。环境变量统一使用新前缀 `STA_*`，旧 `P3_*` 仅作兼容回退；新旧并存且冲突时保守拒绝，不扩大权限。所有依赖就绪后执行 `python -I -B tools/verify_offline.py all`。缺套件、低于基线、重复、跳过、异常及缺少浏览器均以非零退出。单组成功只代表该组。
+浏览器组另需 Node 22 和已安装的 Chrome。优先使用 `CHROME_PATH`，其次自动探测 `PATH` 与 Windows/macOS/Linux 标准安装位置。PLAYWRIGHT_CORE 可覆盖本地模块位置。统一入口将 `STA_PYTHON`（兼容旧 `P3_PYTHON`）设为当前解释器。环境变量统一使用新前缀 `STA_*`，旧 `P3_*` 仅作兼容回退；新旧并存且冲突时保守拒绝，不扩大权限。所有依赖就绪后执行 `python -I -B tools/verify_offline.py all`。缺套件、低于基线、重复、跳过、异常及缺少浏览器均以非零退出。单组成功只代表该组。
 
-- Python 正式发现为核心 686 项（含 IR-09A 新增 16 项及关键模块/判据完整性校验）、Web 31 项（含六项业务验收与 F-003 契约边界 6 项）。Web 组强制 IR-07 双模式测试走 Python 路径，无需 Node。直接执行 `python -I -B -X utf8 web/ir07b/regression.py defects` 可定位原反例，baseline、normal、integration 同为子集。
+- 当前 `b6098b9` 正式发现为核心 763 项、Web 36 项（`verify_offline.py` 最低基线门禁仍设为 686 / 31 并校验关键测试组前缀）。Web 组强制 IR-07 双模式测试走 Python 路径，无需 Node。直接执行 `python -I -B -X utf8 web/ir07b/regression.py defects` 可定位原反例，baseline、normal、integration 同为子集。
 - `node web/ir07b/exports.cjs integration` 使用进程内服务，normal、defects 分别检查正常和缺陷路径。live 复用下载断言，经 [本机驱动](ir07b/live.py) 两次运行正式 start_demo.py，使用临时用户目录、Mock 与随机回环端口。它复验六个场景（均核验三项过程规则与六项业务验收在详情、JSON 与 HTML 报告中的一致性及变更失效），不重复累计原判据，另核对错版评价附件的两种任务下载。独立运行 Node 时可用 `STA_PYTHON`（或旧 `P3_PYTHON`）指向虚拟环境解释器。
 - `node web/ir07b/offline.cjs` 直接打开单文件 HTML，检查 20 个场景（原 17 项过程规则场景 + 3 项六情境契约边界拒收场景）及两种真实下载。上述脚本使用临时浏览器上下文，关闭时移除下载。
 - [GitHub Actions 配置](../.github/workflows/ci_runner.yml) 分开运行核心与链接、Web、浏览器。仅在 GitHub 已启用 Actions、有可用运行器且发生匹配事件时执行。Gitee 镜像或本地仓库可运行同一入口，GitHub 配置不能证明 Gitee 已执行。
