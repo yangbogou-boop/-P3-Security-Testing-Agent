@@ -76,7 +76,12 @@ browser integration is separately deferred to avoid misrepresenting evidence.
   failed evidence recording prevents new dispatch and prevents a success
   manifest. Missing/corrupt evidence or transport/correlation failures are
   conservative INCONCLUSIVE; no retries.
-- [Transport](../src/security_core/http/live_lab_transport.py) directly connects
+- [Transport](../src/security_core/http/live_lab_transport.py) accepts only a
+  one-shot active dispatch permit bound by the exact Controller to its actual
+  I/O owner, case and live lab claim. The former direct callback entry rejects
+  all calls. Arbitrary code with access to trusted Python internals can still
+  monkeypatch this process; this is not a Python execution sandbox. The internal
+  transport directly connects
   numeric IPv4 loopback, verifies actual peer address, bounds header/body/total
   bytes and time, never follows redirects, and reuses the strict response
   parser. Only the toy session's ephemeral synthetic credentials are resolved
@@ -85,7 +90,7 @@ browser integration is separately deferred to avoid misrepresenting evidence.
   data only when its actual canonical response hash and safe field digest match.
   Canonical byte comparison is limited to this deterministic fixture protocol.
 - [Evidence](../src/security_core/http/live_lab_evidence.py) is create-only
-  p3-product-local-live-evidence-v1: exact OpenAPI/oracle/service-declaration/scope/approval bytes,
+  p3-product-local-live-evidence-v2: exact OpenAPI/oracle/service-declaration/scope/approval bytes,
   append-only authorization/connect/send and terminal ledger, client
   observations, actual handler receipts, host diagnostics, derived report and
   final manifest with per-file SHA-256 and run digest. The handler witness
@@ -97,7 +102,13 @@ browser integration is separately deferred to avoid misrepresenting evidence.
 Observed counts distinguish Controller-admitted attempts, connect attempts,
 connected sockets, first send, fully sent request (all bytes accepted by the
 local socket API), response headers/body/EOF/valid parsed response, correlated
-response, handler-observed requests and application processing. These are not
+response, handler-observed requests, independently counted application-handler
+entries (server_application_dispatches), and retained witness rows
+(server_witness_rows). If a receipt is lost after a business-handler entry, the
+recorded actual processing count is not replaced by zero; the affected findings
+remain uncertain. Missing/corrupt diagnostics are rejected, not guessed as zero.
+The preceding experimental v1 development artifacts remain bound to their exact
+frozen implementation and are not reinterpreted as v2. These are not
 packet counters or independent OS-level non-dispatch measurements.
 For uncertain transport, unsupported responses, missing witnesses or failed
 positive controls, conclusions remain INCONCLUSIVE. A received unauthorized

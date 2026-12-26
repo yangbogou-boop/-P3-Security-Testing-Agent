@@ -3,14 +3,15 @@
 Not public-network authorization. No real credential, arbitrary target, scanner
 or transport injection. V1/V2 retain their offline paths and evidence semantics.
 """
-from threading import Lock, RLock
+from contextlib import contextmanager
+from threading import Lock, RLock, get_ident
 from uuid import uuid4
 import time
 
 from ..models import InvalidInput
 from .contract_driven import encode
 from .live_lab_scope import MODE, draft_approval, prepare, preview
-from .live_lab_transport import LiveStop, exchange
+from .live_lab_transport import LiveStop, _exchange_bound
 from .live_lab_evidence import Journal, verify_live_run
 from .openapi_contract import sha256
 
@@ -23,6 +24,9 @@ class LocalLabController:
         self._lab = lab
         self._gate = RLock()
         self._owner = Lock()
+        self._claim_token = object()
+        self._active = None
+        self._active_consumed = False
         self._accepted = set()
         self._observations = []
         self._state = "RUNNING"
@@ -31,7 +35,7 @@ class LocalLabController:
         self._audit_gap = False
         self._finalized = False
         self._deadline = time.monotonic() + self._plan.timeout_seconds
-        lab.claim_product_run()
+        lab.claim_product_run(self._claim_token)
         try:
             self.journal = Journal(self._plan, output)
             self._emit("APPROVAL_SELECTED", session_id=self._plan.session_id,
@@ -71,26 +75,79 @@ class LocalLabController:
             self._stop("APPROVAL_OR_BUDGET_EXPIRED")
             raise LiveStop("APPROVAL_OR_BUDGET_EXPIRED")
         try:
-            if encode(self._lab.assert_live_binding()) != self._plan.scope:
+            if encode(self._lab.assert_product_claim(self._claim_token)) != self._plan.scope:
                 raise InvalidInput("LAB_BINDING_CHANGED")
         except (RuntimeError, OSError, ValueError, KeyError, TypeError):
             self._stop("LAB_BINDING_CHANGED")
             raise LiveStop("LAB_BINDING_CHANGED") from None
 
-    def _ensure(self):
+    def _bound_dispatch_locked(self, permit):
+        active = self._active
+        # An opaque permit is bound to one admitted proposal and the actual
+        # single I/O owner. It is never returned from any public Controller API.
+        if (active is None or active["permit"] is not permit
+                or active["owner"] != get_ident() or not self._owner.locked()
+                or active["case"] not in self._plan.cases
+                or active["case"].check.check_id not in self._plan.approved_ids
+                or active["case"].check.check_id not in self._accepted
+                or not 1 <= len(self._accepted) <= self._plan.max_requests):
+            raise LiveStop("CONTROLLER_DISPATCH_REQUIRED")
+        return active
+
+    def _consume_transport(self, permit):
+        # Consuming the private one-shot handle is bookkeeping, not socket
+        # permission. The first live checkpoint still checks current authority,
+        # allowing a revocation race to produce an observed zero-send record.
         with self._gate:
+            active = self._bound_dispatch_locked(permit)
+            if self._active_consumed:
+                raise LiveStop("DISPATCH_PERMIT_ALREADY_CONSUMED")
+            self._active_consumed = True
+            return self._lab, self._plan, active["case"], active["action"]
+
+    def _transport_checkpoint(self, permit):
+        with self._gate:
+            self._bound_dispatch_locked(permit)
+            if not self._active_consumed:
+                raise LiveStop("DISPATCH_PERMIT_NOT_CONSUMED")
             self._ensure_locked()
 
-    def _gated(self, kind, fn, **facts):
-        # Linearization boundary, including actual non-blocking syscall.
-        # Revocation wins if it reaches the gate before the connect/send; once a
-        # send wins the gate, bytes already accepted by OS cannot be undone.
+    @contextmanager
+    def _wire_gate(self, permit, kind, **facts):
+        # Only the internal transport knows this one-use permit and owns the
+        # socket. No external callbacks or callers' request/target are accepted.
+        # Revocation and each actual nonblocking syscall share this same gate.
         with self._gate:
+            active = self._bound_dispatch_locked(permit)
+            if not self._active_consumed or facts.get("action_id") != active["action"]:
+                raise LiveStop("CONTROLLER_DISPATCH_REQUIRED")
             self._ensure_locked()
-            if kind in ("CONNECT", "SEND"):
-                self._emit(kind + "_INTENT", **facts)
-                self._ensure_locked()
-            return fn()
+            if kind == "CONNECT":
+                if set(facts) != {"action_id"} or active["connect_intent"]:
+                    raise LiveStop("DUPLICATE_CONNECTION_FORBIDDEN")
+                self._emit("CONNECT_INTENT", **facts)
+                active["connect_intent"] = True
+            elif kind == "SEND":
+                if (not active["connect_intent"] or set(facts) != {"action_id", "offset", "remaining"}
+                        or type(facts["offset"]) is not int or type(facts["remaining"]) is not int
+                        or facts["offset"] < 0 or facts["remaining"] <= 0
+                        or facts["offset"] + facts["remaining"] > 2048):
+                    raise LiveStop("INVALID_SEND_INTENT")
+                size = facts["offset"] + facts["remaining"]
+                if (active["wire_size"] is not None and active["wire_size"] != size) or (
+                        active["last_offset"] is not None and facts["offset"] < active["last_offset"]) or (
+                        active["last_offset"] is None and facts["offset"] != 0):
+                    raise LiveStop("REQUEST_BYTES_CHANGED")
+                self._emit("SEND_INTENT", **facts)
+                active["wire_size"] = size
+                active["last_offset"] = facts["offset"]
+            elif kind == "RECEIVE":
+                if set(facts) != {"action_id"} or active["wire_size"] is None:
+                    raise LiveStop("INVALID_RECEIVE_INTENT")
+            else:
+                raise LiveStop("UNKNOWN_WIRE_OPERATION")
+            self._ensure_locked()
+            yield
 
     def _reject(self, reason):
         if not self._finalized and not self._audit_gap:
@@ -132,7 +189,19 @@ class LocalLabController:
                 except LiveStop:
                     return None
                 self._accepted.add(case_id)
-            row = exchange(self._lab, self._plan, case, action, gated=self._gated, ensure=self._ensure)
+                permit = object()
+                self._active = {"permit": permit, "owner": get_ident(), "case": case, "action": action,
+                                "connect_intent": False, "wire_size": None, "last_offset": None}
+                self._active_consumed = False
+            try:
+                row = _exchange_bound(self, permit)
+            except LiveStop:
+                # Internal binding failure after CASE_AUTHORIZED: preserve the
+                # incomplete ledger and never seal a success report.
+                with self._gate:
+                    self._audit_gap = True
+                    self._stop("TRANSPORT_BINDING_FAILURE")
+                return None
             with self._gate:
                 self._observations.append(row)
                 if not self._audit_gap:
@@ -155,6 +224,9 @@ class LocalLabController:
         except LiveStop:
             return None
         finally:
+            with self._gate:
+                self._active = None
+                self._active_consumed = False
             self._owner.release()
 
     def run_all(self):
@@ -190,7 +262,7 @@ class LocalLabController:
             diagnostics = dict(session_id=d["session_id"], bind=d["bind"], closed=d["closed"],
                                reference_client_attempts=d["client_attempts"],
                                handler_requests=d["wire_requests"], application_dispatches=d["application_dispatches"],
-                               guard_rejections=d["guard_rejections"], rejected_after_budget=d["rejected_after_budget"])
+                               witness_rows=d["witness_rows"], guard_rejections=d["guard_rejections"], rejected_after_budget=d["rejected_after_budget"])
             if self._audit_gap:
                 # Do not write a success manifest when audit was interrupted.
                 return dict(status="INCOMPLETE_AUDIT", mode=MODE, integrity="INCOMPLETE",

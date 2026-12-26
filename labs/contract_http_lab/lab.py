@@ -195,6 +195,9 @@ class _Handler(BaseHTTPRequestHandler):
                 s.guard_rejections += 1
                 return self._reply(403, {"error": "LAB_ACTION_REJECTED"})
             self._product_action = actions[0]
+        # Count the actual application-handler entry independently of a later
+        # receipt write or response delivery. Missing receipt is never zero work.
+        s.application_dispatches += 1
         status, payload = application_response(route, who, s.roles)
         # Real handler witness: emitted from actual server processing, not oracle.
         witness = {"sequence": len(s.witness) + 1, "operation_id": route.operation_id,
@@ -274,6 +277,7 @@ class LabSession:
         self._attempts = 0
         self._client_gate = Lock()
         self._product_claimed = False
+        self._product_owner = None
         self._server = None
         self._thread = None
         self._used = False
@@ -301,6 +305,7 @@ class LabSession:
             server.credentials = {"Bearer " + token: identity for identity, token in self._bearers.items()}
             server.witness = []
             server.wire_requests = server.guard_rejections = server.rejected_after_budget = 0
+            server.application_dispatches = 0
             spec = dict(self._template)
             spec["servers"] = [{"url": self.base_url}]
             self.openapi_bytes = json_bytes(spec)
@@ -378,13 +383,20 @@ class LabSession:
             raise RuntimeError("LAB_BINDING_CHANGED")
         return self.scope_descriptor
 
-    def claim_product_run(self):
-        """One product controller may claim a fresh lab. Does not grant permission."""
+    def claim_product_run(self, owner_token):
+        """Bind a single product run's opaque owner. Does not grant permission."""
         with self._client_gate:
             self.assert_live_binding()
-            if self._product_claimed or self._attempts or self._server.wire_requests:
+            if (type(owner_token) is not object or self._product_claimed
+                    or self._attempts or self._server.wire_requests):
                 raise RuntimeError("LAB_NOT_FRESH")
+            self._product_owner = owner_token
             self._product_claimed = True
+
+    def assert_product_claim(self, owner_token):
+        if not self._product_claimed or self._product_owner is not owner_token:
+            raise RuntimeError("LAB_PRODUCT_OWNER_MISMATCH")
+        return self.assert_live_binding()
 
     def _ensure_live(self):
         if self._server is None or self._closed:
@@ -443,7 +455,8 @@ class LabSession:
         return {"session_id": self._session_id, "bind": self._authority,
                 "client_attempts": self._attempts,
                 "wire_requests": self._server.wire_requests,
-                "application_dispatches": len(self._server.witness),
+                "application_dispatches": self._server.application_dispatches,
+                "witness_rows": len(self._server.witness),
                 "guard_rejections": self._server.guard_rejections,
                 "rejected_after_budget": self._server.rejected_after_budget,
                 "closed": self._closed}

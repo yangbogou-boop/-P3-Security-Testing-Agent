@@ -19,7 +19,7 @@ from .openapi_contract import decode_document, sha256
 from .live_lab_scope import MODE, validate_plan
 from .live_lab_transport import canonical_body
 
-FORMAT = "p3-product-local-live-evidence-v1"
+FORMAT = "p3-product-local-live-evidence-v2"
 _NAMES = ("openapi.json", "oracle.json", "scope.json", "service_declaration.json", "approval.json", "events.jsonl",
           "client_observations.json", "server_witness.json", "host_diagnostics.json", "report.json")
 _LIMIT = 524288
@@ -28,6 +28,7 @@ _HASH = re.compile(r"[a-f0-9]{64}")
 _LIMITATIONS = [
     "Self-owned loopback teaching service only; no external target or actual consumer credential.",
     "Client socket return values and server handler witness are distinct observations, not OS packet or non-dispatch proof.",
+    "Application dispatch counts actual handler entries independently of retained witness rows; entry is not proof of successful processing or response delivery.",
     "Exact source hashes and local operator selection do not authenticate approval, source, or historical execution.",
     "Fixture-level observed conclusions do not imply overall real-world security, formal approval, or course grading.",
 ]
@@ -317,7 +318,9 @@ def derive_report(plan, run_id, events, observations, witness, diagnostics):
              and diagnostics.get("bind") == plan.authority and diagnostics.get("closed") is True
              and diagnostics.get("reference_client_attempts") == 0 and
              type(diagnostics.get("handler_requests")) is int and diagnostics["handler_requests"] >= len(witness)
-             and diagnostics.get("application_dispatches") == len(witness)
+             and type(diagnostics.get("application_dispatches")) is int
+             and len(witness) <= diagnostics["application_dispatches"] <= diagnostics["handler_requests"]
+             and type(diagnostics.get("witness_rows")) is int and diagnostics["witness_rows"] == len(witness)
              and diagnostics.get("guard_rejections", -1) >= 0 and diagnostics.get("rejected_after_budget", -1) >= 0,
              "LIVE_HANDLER_DIAGNOSTICS")
     results, prior, observed_ids = [], {}, set()
@@ -337,7 +340,7 @@ def derive_report(plan, run_id, events, observations, witness, diagnostics):
     action_order = [row["action_id"] for row in observations]
     handler_consistent = (set(by_action) <= set(actual_actions) and
                           list(by_action) == [action for action in action_order if action in by_action]
-                          and diagnostics["handler_requests"] == len(witness)
+                          and diagnostics["handler_requests"] == diagnostics["application_dispatches"] == len(witness)
                           and diagnostics["guard_rejections"] == diagnostics["rejected_after_budget"] == 0)
     if handler_consistent:
         for action, receipt in by_action.items():
@@ -367,7 +370,8 @@ def derive_report(plan, run_id, events, observations, witness, diagnostics):
                   valid_json_responses=sum(row["response_valid"] for row in observations),
                   correlated_responses=sum(row["correlation_valid"] for row in observations),
                   server_handler_requests=diagnostics["handler_requests"],
-                  server_application_dispatches=len(witness),
+                  server_application_dispatches=diagnostics["application_dispatches"],
+                  server_witness_rows=len(witness),
                   observed_guard_rejections=diagnostics["guard_rejections"],
                   os_unauthorized_dispatches="NOT_MEASURED")
     return dict(format=FORMAT, mode=MODE, run_id=run_id, terminal_state=state, stop_reason=reason,

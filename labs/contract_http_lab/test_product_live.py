@@ -17,6 +17,8 @@ from labs.contract_http_lab.lab import _Handler, json_bytes, strict_read
 from security_core.http.contract_live_lab import (LocalLabController, draft_approval, execute,
                                                   verify_live_run)
 from security_core.http.contract_driven import encode
+from security_core.http import live_lab_transport
+from security_core.http.live_lab_scope import prepare
 from security_core.models import InvalidInput
 
 
@@ -44,7 +46,7 @@ class ProductLiveTests(TestCase):
                     self.assertEqual(report["result_counts"], dict(PASS=expected, FAIL=0, INCONCLUSIVE=0))
                     for key in ("connect_attempts", "connected", "requests_first_send", "requests_fully_sent",
                                 "valid_json_responses", "correlated_responses", "server_handler_requests",
-                                "server_application_dispatches"):
+                                "server_application_dispatches", "server_witness_rows"):
                         self.assertEqual(report["observations"][key], expected, key)
                     self.assertIsNone(report["overall_verdict"])
                     self.assertFalse(report["approval_verified"])
@@ -70,6 +72,61 @@ class ProductLiveTests(TestCase):
             raw = encode(old)
             with self.assertRaises(InvalidInput):
                 execute(a, raw, selected_approval_sha256=digest(raw), output=root)
+
+    def test_direct_transport_callbacks_and_fake_permit_are_rejected(self):
+        # Regression: e809dfb accepted caller gate/ensure and arbitrary oracle
+        # case despite only one selected approval. The old API is inert now.
+        with TemporaryDirectory() as root, open_lab("library") as lab:
+            approval = approval_for(lab, approved_ids=["lib-member-a"])
+            plan = prepare(lab, approval, digest(approval))
+            full_approval = approval_for(lab)
+            full = prepare(lab, full_approval, digest(full_approval))
+            unselected_case = next(case for case in full.cases if case.check.check_id == "lib-librarian-b")
+            callback_calls = []
+
+            def fake_gate(*args, **kwargs):
+                callback_calls.append(1)
+                raise AssertionError("caller gate executed")
+            with patch.object(socket.socket, "connect_ex",
+                              side_effect=AssertionError("unauthorized connect")):
+                with self.assertRaisesRegex(live_lab_transport.LiveStop, "CONTROLLER_DISPATCH_REQUIRED"):
+                    live_lab_transport.exchange(lab, plan, unselected_case, "action_" + "a"*32,
+                                                gated=fake_gate, ensure=fake_gate)
+                with self.assertRaisesRegex(live_lab_transport.LiveStop, "CONTROLLER_DISPATCH_REQUIRED"):
+                    live_lab_transport._exchange_bound(object(), object())
+                ctl = LocalLabController(lab, approval, selected_approval_sha256=digest(approval), output=root)
+                with self.assertRaisesRegex(live_lab_transport.LiveStop, "CONTROLLER_DISPATCH_REQUIRED"):
+                    live_lab_transport._exchange_bound(ctl, object())
+            self.assertEqual(callback_calls, [])
+            self.assertEqual(lab.diagnostics["wire_requests"], 0)
+            self.assertEqual(lab.diagnostics["application_dispatches"], 0)
+            ctl.run_all()
+            report = ctl.finish()["report"]
+            self.assertEqual(report["observations"]["requests_fully_sent"], 1)
+            self.assertEqual(report["observations"]["server_application_dispatches"], 1)
+
+    def test_active_dispatch_permit_single_consumption_and_no_replay(self):
+        with TemporaryDirectory() as root, open_lab("library") as lab:
+            approval = approval_for(lab, approved_ids=["lib-member-a"])
+            ctl = LocalLabController(lab, approval, selected_approval_sha256=digest(approval), output=root)
+            original = live_lab_transport._exchange_bound
+            captured = []
+
+            def verify_one_shot(controller, permit):
+                captured.append((controller, permit))
+                observed = original(controller, permit)
+                with self.assertRaisesRegex(live_lab_transport.LiveStop, "DISPATCH_PERMIT_ALREADY_CONSUMED"):
+                    original(controller, permit)
+                return observed
+            with patch("security_core.http.contract_live_lab._exchange_bound", verify_one_shot):
+                ctl.run_all()
+            self.assertEqual(lab.diagnostics["application_dispatches"], 1)
+            self.assertEqual(len(captured), 1)
+            with self.assertRaisesRegex(live_lab_transport.LiveStop, "CONTROLLER_DISPATCH_REQUIRED"):
+                original(*captured[0])
+            report = ctl.finish()["report"]
+            self.assertEqual(report["observations"]["server_application_dispatches"], 1)
+            self.assertEqual(report["observations"]["server_witness_rows"], 1)
 
     def test_unknown_nonselected_duplicate_control_and_budget(self):
         with TemporaryDirectory() as root, open_lab("library") as lab:
@@ -205,13 +262,26 @@ class ProductLiveTests(TestCase):
             if getattr(self, "_product_action", None) and self.server.witness:
                 self.server.witness.pop()
             return original_reply(self, status, body)
+        entries = []
+
+        def spy_application(route, identity, roles):
+            entries.append((route.target, identity))
+            return application_response(route, identity, roles)
+
         with TemporaryDirectory() as root, open_lab("library") as lab:
-            with patch.object(_Handler, "_reply", omitted_witness):
-                report = call(lab, root)["report"]
+            with patch("labs.contract_http_lab.lab.application_response", spy_application), \
+                    patch.object(_Handler, "_reply", omitted_witness):
+                result = call(lab, root)
+                report = result["report"]
+            self.assertEqual(len(entries), 1)
             self.assertEqual(report["terminal_state"], "STOPPED")
             self.assertEqual(report["result_counts"]["PASS"], 0)
-            self.assertEqual(report["observations"]["server_application_dispatches"], 0)
+            self.assertEqual(report["result_counts"]["INCONCLUSIVE"], 6)
+            self.assertEqual(report["observations"]["server_application_dispatches"], 1)
+            self.assertEqual(report["observations"]["server_witness_rows"], 0)
+            self.assertFalse(report["handler_association_consistent"])
             self.assertEqual(report["observations"]["requests_fully_sent"], 1)
+            self.assertEqual(verify_live_run(result["evidence_directory"])["report"], report)
 
         def delayed(route, who, roles):
             time.sleep(1.5)
@@ -239,6 +309,35 @@ class ProductLiveTests(TestCase):
             manifest["run_digest"] = digest(encode(manifest["files_sha256"]))
             manifest_path.write_bytes(encode(manifest))
             with self.assertRaisesRegex(InvalidInput, "LIVE_REPORT_NOT_REPRODUCIBLE"):
+                verify_live_run(folder)
+
+    def test_rehashed_handler_dispatch_count_cannot_be_less_than_retained_receipts(self):
+        with TemporaryDirectory() as root, open_lab("library") as lab:
+            result = call(lab, root)
+            folder = Path(result["evidence_directory"])
+            path = folder / "host_diagnostics.json"
+            data = strict_read(path.read_bytes())
+            data["application_dispatches"] = 0
+            changed = encode(data)
+            path.write_bytes(changed)
+            manifest_path = folder / "manifest.json"
+            manifest = strict_read(manifest_path.read_bytes())
+            manifest["files_sha256"]["host_diagnostics.json"] = digest(changed)
+            manifest["run_digest"] = digest(encode(manifest["files_sha256"]))
+            manifest_path.write_bytes(encode(manifest))
+            with self.assertRaisesRegex(InvalidInput, "LIVE_HANDLER_DIAGNOSTICS"):
+                verify_live_run(folder)
+
+    def test_v1_development_artifacts_are_not_reinterpreted_as_v2(self):
+        with TemporaryDirectory() as root, open_lab("library") as lab:
+            result = call(lab, root)
+            folder = Path(result["evidence_directory"])
+            path = folder / "manifest.json"
+            manifest = strict_read(path.read_bytes())
+            self.assertEqual(manifest["format"], "p3-product-local-live-evidence-v2")
+            manifest["format"] = "p3-product-local-live-evidence-v1"
+            path.write_bytes(encode(manifest))
+            with self.assertRaisesRegex(InvalidInput, "INVALID_LIVE_MANIFEST"):
                 verify_live_run(folder)
 
     def test_cli_entrypoint_requires_live_selection_and_readonly_check(self):

@@ -53,12 +53,20 @@ def _correlated(data, action, session):
             and headers.get(b"x-p3-lab-instance") == session.encode("ascii"))
 
 
-def exchange(lab, plan, case, action, *, gated, ensure):
-    """Perform exactly one reviewed case through the Controller-owned gate.
+def exchange(*_args, **_kwargs):
+    """Former development entry is deliberately non-executable."""
+    raise LiveStop("CONTROLLER_DISPATCH_REQUIRED")
 
-    gated(kind, fn, **facts) must revalidate authority immediately before fn.
-    Only this internal transport builds and owns the socket/wire frame.
-    """
+
+def _exchange_bound(controller, permit):
+    """Internal transport: no caller-supplied gate, plan, case, URL or wire."""
+    # Lazy import avoids circular module initialization and forbids ordinary
+    # duck-typed controllers. This is an operational Python trust boundary,
+    # not a sandbox against arbitrary code running in the trusted host.
+    from .contract_live_lab import LocalLabController
+    if type(controller) is not LocalLabController:
+        raise LiveStop("CONTROLLER_DISPATCH_REQUIRED")
+    lab, plan, case, action = controller._consume_transport(permit)
     check = case.check
     target = plan.api.endpoint(check.endpoint_id).target(dict(check.path_params), dict(check.query))
     row = {"check_id": check.check_id, "action_id": action, "operation_id": check.endpoint_id,
@@ -75,7 +83,7 @@ def exchange(lab, plan, case, action, *, gated, ensure):
     deadline = time.monotonic() + 1.25
 
     def checkpoint():
-        ensure()
+        controller._transport_checkpoint(permit)
         if time.monotonic() >= deadline:
             raise LiveStop("TRANSPORT_TIMEOUT")
 
@@ -97,7 +105,8 @@ def exchange(lab, plan, case, action, *, gated, ensure):
             row["connect_attempted"] = True
             return sock.connect_ex(("127.0.0.1", plan.api.port))
 
-        code = gated("CONNECT", connect, action_id=action)
+        with controller._wire_gate(permit, "CONNECT", action_id=action):
+            code = connect()
         if code != 0 and code not in _PENDING:
             raise LiveStop("CONNECT_FAILED")
         if code:
@@ -122,7 +131,8 @@ def exchange(lab, plan, case, action, *, gated, ensure):
                         row["request_bytes_sent"] += sent
                         row["successful_send_calls"] += 1
                     return sent
-                count = gated("SEND", send, action_id=action, offset=offset, remaining=len(wire)-offset)
+                with controller._wire_gate(permit, "SEND", action_id=action, offset=offset, remaining=len(wire)-offset):
+                    count = send()
             except BlockingIOError:
                 waiting(write=True)
                 continue
@@ -138,7 +148,8 @@ def exchange(lab, plan, case, action, *, gated, ensure):
             if not ready:
                 continue
             try:
-                data = gated("RECEIVE", lambda: sock.recv(4096), action_id=action)
+                with controller._wire_gate(permit, "RECEIVE", action_id=action):
+                    data = sock.recv(4096)
             except BlockingIOError:
                 continue
             if not data:

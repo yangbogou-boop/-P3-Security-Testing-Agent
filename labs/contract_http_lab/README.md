@@ -84,7 +84,7 @@ with open_lab("library") as lab:
 - lab.port is allocated by the OS and expires at session close or deadline;
   lab.base_url is only the exact 127.0.0.1 authority.
 - lab.witness contains safe server-side receipt rows; lab.diagnostics exposes
-  HTTP requests observed at the lab handler (not packet/OS send counts), application dispatch, guard rejections and closure.
+  HTTP requests observed at the lab handler (not packet/OS send counts), independent application-handler entry count, retained witness rows, guard rejections and closure.
   These are observational counters in our same Python process, not an
   independent OS measurement or authenticated remote server evidence.
 
