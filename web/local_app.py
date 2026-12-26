@@ -170,6 +170,13 @@ def create_app(port=8765, state=None):
     async def registry_task(request: Request):
         return registry.create_task(await body(request, 34 * 1024 * 1024))
 
+    @app.post("/api/registry/teaching-demo")
+    async def registry_teaching_demo(request: Request):
+        raw = await body(request, 4096)
+        if raw:
+            raise ApiError(422, "教学演示只能加载内置归档，不接受自定义对象、路径或运行。")
+        return registry.load_teaching_demo()
+
     @app.post("/api/registry/archive")
     async def registry_archive(request: Request):
         raw = await body(request, 4096)
