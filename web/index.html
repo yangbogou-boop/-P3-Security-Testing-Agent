@@ -185,6 +185,7 @@ section{margin-bottom:34px;scroll-margin-top:17px}.secthead{display:flex;justify
 <div id="obj-list"></div><div id="obj-detail"></div>
 <form id="obj-form" hidden><h3 id="obj-form-title">新建对象</h3><div class="registry-grid" id="obj-fields"></div><button class="primary">保存对象</button> <button type="button" id="obj-cancel">取消</button></form></div></section>
 <section id="create-task" tabindex="-1"><div class="secthead"><div><h2>新建评价任务</h2><p>基于已有材料开展证据评价。</p></div></div><div class="panel">
+<div class="toolbar"><button type="button" class="primary" id="load-teaching-demo" disabled>一键加载教学演示任务</button><span class="small muted">仅加载仓库冻结的教学归档及候选材料，不执行测试、不调用模型；已有对象与任务保留。</span></div>
 <form id="task-form"><div class="registry-grid">
 <label>评价对象<select id="task-object" required></select></label><label>任务名称<input id="task-name" required maxlength="120"></label>
 <label>评价范围<select id="task-scope"></select></label><label>范围说明<textarea id="task-scope-note" maxlength="2000"></textarea></label>
@@ -1245,7 +1246,7 @@ function error(e){taskNotice(e.message);}
 async function api(path, body){
  const response=await fetch('/api/'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'X-P3-Session':session,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const result=await response.json();
- if(!response.ok)throw Error(result.error??'本地服务请求失败。');
+ if(!response.ok)throw Error(result.error??(path==='registry/teaching-demo'&&response.status===404?'请重启本地服务后加载教学演示。':'本地服务请求失败。'));
  return result;
 }
 const selection=()=>catalog.objects.find(o=>o.id===$('task-object').value);
@@ -1320,6 +1321,16 @@ function buildFields(){
  $('task-scope').innerHTML=options(scopes);
  $('task-materials').innerHTML=materialInputs();
  $('task-form').insertAdjacentHTML('beforeend','<p id="task-feedback" role="status" class="small muted"></p>');
+}
+async function loadTeachingDemo(){
+ const button=$('load-teaching-demo');
+ button.disabled=true;
+ try{
+  const result=await api('registry/teaching-demo',{});
+  await reload();await openTask(result.task.id);
+  taskNotice((result.created?'已加载教学演示任务：':'已打开已有教学演示任务：')+result.task.name+' · '+result.task.state);
+  location.hash='task-history';
+ }catch(e){error(e);}finally{button.disabled=false;}
 }
 async function saveTask(draft){
  const form=$('task-form');
@@ -1446,7 +1457,7 @@ async function openTask(id){
   '<h4>5. 人工最终签署与总体结论</h4>'+kv([['总体安全/验收结论',code(view.overall_verdict??'null（未形成总体结论）')],['人工最终签署',code(view.human_signoff??'pending')],['正式授权已核实',code(view.approval_verified??false)],['来源已认证',code(view.source_authenticated??false)]])+
   '<p class="small muted">任务状态 COMPLETED 仅表示证据分析结束，不能推导业务验收全部通过；填写批准人字段不等于取得正式授权，系统不自动生成负责人签署。</p>'+
   '<h4>材料与来源</h4>'+ (view.materials.length?'<ul>'+view.materials.map(m=>'<li>'+esc((kinds[m.kind]??m.kind)+' · '+m.name+' · '+m.source)+
-      (m.source==='本地选取副本'?' <a download href="/api/registry/task/'+t.id+'/material/'+m.id+'">下载副本</a>':'')+'</li>').join('')+'</ul>':'<p>未提供材料。</p>')+
+      ((m.source==='本地选取副本'||String(m.source).startsWith('仓库教学材料：'))?' <a download href="/api/registry/task/'+t.id+'/material/'+m.id+'">下载副本</a>':'')+'</li>').join('')+'</ul>':'<p>未提供材料。</p>')+
   '<h4>AI 辅助分析</h4>'+(view.analyses.length?ul(view.analyses.map(a=>a.request.mode+' · '+a.request.status+' · '+(a.result?.summary??'分析未取得结果'))):'<p>未完成分析。</p>')+
   '<h4>证据限制</h4>'+ul(view.report_limits)+
   '<h4>状态历史</h4>'+ul(view.history.map(h=>h.state+' · '+h.time))+
@@ -1484,12 +1495,13 @@ $('obj-form').onsubmit=async e=>{e.preventDefault();try{
 }catch(e){error(e);}};
 $('task-form').onsubmit=e=>{e.preventDefault();saveTask(false);};
 $('task-draft').onclick=()=>saveTask(true);
+$('load-teaching-demo').onclick=loadTeachingDemo;
 $('task-form').onchange=completeness;
 document.addEventListener('p3:batch',runOptions);
 if(!local){
  say('本地服务未连接。原有离线运行浏览仍可使用。','task-feedback');
  for(const item of document.querySelectorAll('#objects input,#objects select,#objects button,#create-task input,#create-task select,#create-task button'))item.disabled=true;
-}else api('status').then(s=>{session=s.session;return reload();}).then(()=>say('可选择任务查看材料和状态。')).catch(error);
+}else api('status').then(s=>{session=s.session;return reload();}).then(()=>{$('load-teaching-demo').disabled=false;say('可选择任务查看材料和状态。');}).catch(error);
 })();
 </script>
 </body>
