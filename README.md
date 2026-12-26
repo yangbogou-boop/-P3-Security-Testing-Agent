@@ -7,6 +7,7 @@
 [项目文档索引](docs/INDEX.md)是仓库级唯一总入口，本页只提供概要导航。
 
 独立重构分支新增[契约驱动离线验证（阶段 2）](docs/P3_contract_driven_stage2.md)，使用受限 OpenAPI、独立 oracle、声明式合成夹具和显式选择的批准范围；新旧入口分离，仍为无网模拟，不表示真实系统验收。
+另有显式实验入口：[自有环回教学 HTTP 验证（阶段 3）](docs/P3_contract_live_lab_stage3.md)。由 Controller 对自有本机服务执行受限真实 GET，并绑定独立 oracle 和实际服务端见证；不接受外部目标，不代表教师授权或公网安全认证。旧离线主线不改变。
 
 ## Web 证据展示与辅助分析
 

@@ -18,7 +18,7 @@ import secrets
 import time
 from urllib.parse import urlencode
 
-from .services import SCENARIOS, application_response, service_for
+from .services import SCENARIOS, Route, Service, application_response, service_for
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 _TOKEN_HEADER = "X-P3-Lab-Session"
@@ -115,6 +115,11 @@ class Observation:
 class _BoundServer(HTTPServer):
     allow_reuse_address = False
 
+    def handle_error(self, request, client_address):
+        # A late write after bounded client timeout is not a reason to print
+        # response bytes, header values, or raw exception text.
+        pass
+
     def get_request(self):
         sock, address = super().get_request()
         sock.settimeout(_SOCKET_TIMEOUT)
@@ -122,7 +127,7 @@ class _BoundServer(HTTPServer):
 
 
 class _Handler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.0"
+    protocol_version = "HTTP/1.1"
     server_version = "TeachingLab"
     sys_version = ""
 
@@ -138,6 +143,9 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Connection", "close")
+        if getattr(self, "_product_action", None) is not None:
+            self.send_header("X-P3-Lab-Action", self._product_action)
+            self.send_header("X-P3-Lab-Instance", self.server.session_id)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(data)
@@ -180,11 +188,21 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             s.guard_rejections += 1
             return self._reply(401, {"error": "LAB_IDENTITY_REJECTED"})
+        actions = self.headers.get_all("X-P3-Lab-Action") or []
+        self._product_action = None
+        if actions:
+            if len(actions) != 1 or not _SEGMENT.fullmatch(actions[0]):
+                s.guard_rejections += 1
+                return self._reply(403, {"error": "LAB_ACTION_REJECTED"})
+            self._product_action = actions[0]
         status, payload = application_response(route, who, s.roles)
-        # Bind only this fixture's known route and synthetic principal. No headers.
-        s.witness.append({"sequence": len(s.witness) + 1, "operation_id": route.operation_id,
-                          "target": route.target, "identity_ref": who, "status": status,
-                          "response_sha256": digest(json_bytes(payload))})
+        # Real handler witness: emitted from actual server processing, not oracle.
+        witness = {"sequence": len(s.witness) + 1, "operation_id": route.operation_id,
+                   "target": route.target, "identity_ref": who, "status": status,
+                   "response_sha256": digest(json_bytes(payload))}
+        if self._product_action is not None:
+            witness.update(action_id=self._product_action, session_id=s.session_id)
+        s.witness.append(witness)
         return self._reply(status, payload)
 
     do_GET = _handle
@@ -208,15 +226,25 @@ class LabSession:
     session. A real product adapter must independently authorize and account.
     """
 
-    def __init__(self, scenario, budget=None, duration_seconds=20):
-        if scenario not in SCENARIOS:
+    def __init__(self, scenario, budget=None, duration_seconds=20, *, custom=None):
+        if custom is None and scenario not in SCENARIOS:
             raise ValueError("UNKNOWN_LAB_SCENARIO")
+        if custom is not None and (type(scenario) is not str or not _SEGMENT.fullmatch(scenario)):
+            raise ValueError("INVALID_CUSTOM_LAB_NAME")
         if type(duration_seconds) is not int or not 1 <= duration_seconds <= 60:
             raise ValueError("INVALID_LAB_DURATION")
         self.scenario = scenario
-        self._service = service_for(scenario)
-        self._template = strict_read((_FIXTURES / (scenario + ".openapi.template.json")).read_bytes())
-        self.oracle_bytes = (_FIXTURES / (scenario + ".oracle.json")).read_bytes()
+        if custom is None:
+            self._service = service_for(scenario)
+            template = (_FIXTURES / (scenario + ".openapi.template.json")).read_bytes()
+            self.oracle_bytes = (_FIXTURES / (scenario + ".oracle.json")).read_bytes()
+        else:
+            template, self.oracle_bytes, self._service = custom
+        validate_service(self._service)
+        if (type(template) is not bytes or type(self.oracle_bytes) is not bytes
+                or not 1 <= len(template) <= 65536 or not 1 <= len(self.oracle_bytes) <= 65536):
+            raise ValueError("INVALID_LAB_INPUT_SIZE")
+        self._template = strict_read(template)
         oracle = strict_read(self.oracle_bytes)
         rows = oracle["cases"]
         if budget is None:
@@ -245,6 +273,7 @@ class LabSession:
                          for identity, _ in self._service.identities if identity != "anonymous"}
         self._attempts = 0
         self._client_gate = Lock()
+        self._product_claimed = False
         self._server = None
         self._thread = None
         self._used = False
@@ -263,6 +292,7 @@ class LabSession:
                 raise RuntimeError("INVALID_ACTUAL_BIND")
             self._authority = host + ":" + str(port)
             server.authority = self._authority
+            server.session_id = self._session_id
             server.session_nonce = self._nonce
             server.budget = self._budget
             server.deadline = time.monotonic() + self._duration_seconds
@@ -318,11 +348,43 @@ class LabSession:
             "concurrency": 1,
             "openapi_sha256": digest(self.openapi_bytes),
             "oracle_sha256": digest(self.oracle_bytes),
+            "service_declaration_sha256": self._service_digest(),
             "identity_records": list(self.identity_records),
             # Inert declaration: no official decision, signature or production grant.
             "approval_verified": False,
             "cases": [dict(vars(case)) for case in self._cases.values()],
         }
+
+    @property
+    def service_declaration_bytes(self):
+        """Safe synthetic service data, not expected outcomes or credentials."""
+        return json_bytes({"identities": self._service.identities,
+                           "routes": [vars(route) for route in self._service.routes]})
+
+    def _service_digest(self):
+        return digest(self.service_declaration_bytes)
+
+    def assert_live_binding(self):
+        """Trusted in-process host observation, not a claim of external provenance."""
+        self._ensure_live()
+        server = self._server
+        if (self._thread is None or not self._thread.is_alive()
+                or server.socket.getsockname() != (_HOST, self.port)
+                or server.authority != self._authority or server.session_id != self._session_id
+                or server.session_nonce != self._nonce
+                or server.routes != {route.target: route for route in self._service.routes}
+                or server.roles != dict(self._service.identities)
+                or server.credentials != {"Bearer " + token: ref for ref, token in self._bearers.items()}):
+            raise RuntimeError("LAB_BINDING_CHANGED")
+        return self.scope_descriptor
+
+    def claim_product_run(self):
+        """One product controller may claim a fresh lab. Does not grant permission."""
+        with self._client_gate:
+            self.assert_live_binding()
+            if self._product_claimed or self._attempts or self._server.wire_requests:
+                raise RuntimeError("LAB_NOT_FRESH")
+            self._product_claimed = True
 
     def _ensure_live(self):
         if self._server is None or self._closed:
@@ -351,6 +413,8 @@ class LabSession:
 
     def _request_case(self, check_id):
         self._ensure_live()
+        if self._product_claimed:
+            raise RuntimeError("LAB_RESERVED_FOR_PRODUCT")
         case = self._cases.get(check_id)
         if case is None:
             raise ValueError("UNKNOWN_SELF_CHECK_CASE")
@@ -408,3 +472,43 @@ class LabSession:
 
 def open_lab(scenario, budget=None, duration_seconds=20):
     return LabSession(scenario, budget, duration_seconds)
+
+
+def validate_service(service):
+    # Plain immutable fixture data only; never user callables/socket/URL.
+    if (type(service) is not Service or type(service.identities) is not tuple
+            or not 1 <= len(service.identities) <= 16 or type(service.routes) is not tuple
+            or not 1 <= len(service.routes) <= 64):
+        raise ValueError("INVALID_SELF_OWNED_SERVICE")
+    roles = {}
+    for row in service.identities:
+        if (type(row) is not tuple or len(row) != 2 or
+                any(type(v) is not str or not _SEGMENT.fullmatch(v) for v in row) or row[0] in roles):
+            raise ValueError("INVALID_SELF_OWNED_IDENTITIES")
+        roles[row[0]] = row[1]
+    if "anonymous" not in roles:
+        raise ValueError("MISSING_ANONYMOUS_IDENTITY")
+    known = set()
+    for route in service.routes:
+        if (type(route) is not Route or type(route.target) is not str or not 2 <= len(route.target) <= 512
+                or not re.fullmatch(r"/[A-Za-z0-9_/?=&-]+", route.target)
+                or route.target.startswith("//") or route.target in known
+                or type(route.operation_id) is not str or not _SEGMENT.fullmatch(route.operation_id)
+                or type(route.allow_roles) is not tuple or not set(route.allow_roles) <= set(roles.values())
+                or type(route.data) is not tuple or not 1 <= len(route.data) <= 16):
+            raise ValueError("INVALID_SELF_OWNED_ROUTE")
+        keys = set()
+        for field in route.data:
+            if (type(field) is not tuple or len(field) != 2 or type(field[0]) is not str
+                    or not _SEGMENT.fullmatch(field[0]) or field[0] in keys
+                    or re.search(r"token|secret|password|credential|cookie|authorization|api[_-]?key", field[0], re.I)
+                    or type(field[1]) is not str or not re.fullmatch(r"[A-Za-z0-9_. -]{1,128}", field[1])):
+                raise ValueError("INVALID_SELF_OWNED_DATA")
+            keys.add(field[0])
+        known.add(route.target)
+
+
+def open_custom_lab(openapi_template, oracle, service, *, name="independent-lab", budget=None,
+                    duration_seconds=60):
+    """Only in-process self-owned teaching service; no independent target URL."""
+    return LabSession(name, budget, duration_seconds, custom=(openapi_template, oracle, service))
