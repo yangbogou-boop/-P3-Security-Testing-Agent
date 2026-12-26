@@ -55,8 +55,13 @@ python -m security_core.delivery contract-live-check --run '<evidence_directory>
 
 This second entry is strictly read-only. The old offline Web import and V1/V2
 evaluator deliberately do not treat this new evidence format as offline
-records. For the demonstration use the read-only new CLI report; general
-browser integration is separately deferred to avoid misrepresenting evidence.
+records. For a browser demonstration, the [dedicated contract evidence review](../web/README.md)
+requires explicit Stage 3 selection and all eleven files from one current v2
+run. It calls this same read-only verifier in a disposable local directory,
+never dispatches HTTP, does not save a V1 task, and rejects obsolete developer
+v1 evidence rather than reinterpreting it. The browser distinguishes actual
+application entry counts from retained handler witness rows and unresolved
+association, not successful processing or independently authenticated source.
 
 ## Controller and evidence boundaries
 

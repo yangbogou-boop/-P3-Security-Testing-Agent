@@ -1,4 +1,4 @@
-"""Read-only, explicitly typed Web adapter for stage-2 contract evidence.
+"""Read-only, explicitly typed Web adapters for stage-2 simulation and stage-3 local HTTP evidence.
 
 The browser supplies bytes, not verdicts, object IDs, filenames or server paths.
 This module does not call the runner, transport, registry, or model clients.
@@ -17,6 +17,10 @@ from security_core.http.contract_driven import INPUT_BINDING_NAME, verify_input_
 from security_core.http.openapi_contract import decode_document, sha256
 from security_core.http.reviewed_contract import MAX_BYTES
 from security_core.http.contract import strict_json
+from security_core.http.live_lab_evidence import (
+    FORMAT as LIVE_FORMAT, MODE as LIVE_MODE, _NAMES as CORE_LIVE_NAMES,
+    _LIMIT as LIVE_EVIDENCE_LIMIT, verify_live_run,
+)
 from security_core.models import InvalidInput
 
 
@@ -25,6 +29,14 @@ TRIPLE = {"report": "report.json", "manifest": "manifest.json", "events": "event
 SOURCE_KEYS = ("openapi", "oracle", "fixture", "approval")
 LIMITS = {**dict.fromkeys(TRIPLE, MAX_ARTIFACT_BYTES),
           **dict.fromkeys((*SOURCE_KEYS, "input_binding"), MAX_BYTES)}
+STAGE3_KIND = "contract-live-lab-stage3"
+LIVE_FORMAT_EXPECTED = "p3-product-local-live-evidence-v2"
+LIVE_FILES = {role: role + (".jsonl" if role == "events" else ".json") for role in
+              ("openapi", "oracle", "scope", "service_declaration", "approval", "events",
+               "client_observations", "server_witness", "host_diagnostics", "report", "manifest")}
+LIVE_LIMITS = {role: (MAX_BYTES if role in ("openapi", "oracle", "scope", "service_declaration",
+                                           "approval", "manifest") else LIVE_EVIDENCE_LIMIT)
+               for role in LIVE_FILES}
 MAX_REQUEST = 5 * 1024 * 1024
 
 
@@ -43,7 +55,8 @@ def _decode_uploads(raw):
     require(type(kind) is str and kind in REVIEWERS, "UNSUPPORTED_REVIEW_KIND")
     limits, _ = REVIEWERS[kind]
     files = raw["files"]
-    require(type(files) is dict and set(files) == set(limits), "EIGHT_FILES_REQUIRED")
+    require(type(files) is dict and set(files) == set(limits),
+            "EIGHT_FILES_REQUIRED" if kind == STAGE2_KIND else "ELEVEN_LIVE_FILES_REQUIRED")
     blobs = {}
     for role, limit in limits.items():
         encoded = files[role]
@@ -215,9 +228,161 @@ def _stage2(blobs):
                 ])
 
 
-# An actual HTTP protocol needs a separately reviewed validator and explicit kind.
-# No automatic fallback to V1, a simulation type, or a report-supplied schema.
-REVIEWERS = {STAGE2_KIND: (LIMITS, _stage2)}
+def _stage3(blobs):
+    """Verify the frozen real-HTTP lab format; never start the service or connect.
+
+    The product verifier recomputes the whole report from exact bytes, the
+    source-bound local scope, controller events, client and handler receipts.
+    Project only those verified facts, preserving unresolved witness states.
+    """
+    require(set(LIVE_FILES.values()) == {*CORE_LIVE_NAMES, "manifest.json"},
+            "LIVE_FILE_ROLE_MISMATCH")
+    # The obsolete development v1 used witness length as application count.
+    # Never reinterpret old material under the current observer semantics.
+    manifest = decode_document(blobs["manifest"])
+    require(LIVE_FORMAT == LIVE_FORMAT_EXPECTED and type(manifest) is dict
+            and manifest.get("format") == LIVE_FORMAT_EXPECTED, "UNSUPPORTED_LIVE_EVIDENCE_FORMAT")
+    with tempfile.TemporaryDirectory(prefix="sta-live-review-") as tmp:
+        directory = Path(tmp)
+        for role, name in LIVE_FILES.items():
+            (directory/name).write_bytes(blobs[role])
+        verified = verify_live_run(directory)
+    report = verified.get("report")
+    require(verified.get("integrity") == "VERIFIED" and verified.get("consistency") == "CONSISTENT"
+            and verified.get("mode") == LIVE_MODE and type(report) is dict
+            and report.get("format") == LIVE_FORMAT_EXPECTED and report.get("mode") == LIVE_MODE
+            and type(report.get("run_id")) is str and re.fullmatch(r"local_http_[a-f0-9]{32}", report["run_id"])
+            and report.get("overall_verdict") is None and report.get("human_signoff") == "pending"
+            and verified.get("approval_verified") is False and report.get("approval_verified") is False
+            and verified.get("source_authenticated") is False and report.get("source_authenticated") is False,
+            "LIVE_EVIDENCE_VERIFICATION_MISMATCH")
+    hashes = {LIVE_FILES[role]: sha256(blobs[role]) for role in LIVE_FILES if role != "manifest"}
+    require(hashes == manifest["files_sha256"] and verified["run_digest"] == manifest["run_digest"]
+            and report["input_sha256"] == {role: sha256(blobs[role]) for role in
+                                          ("openapi", "oracle", "scope", "service_declaration", "approval")},
+            "LIVE_UPLOAD_FINGERPRINT_MISMATCH")
+    # The same uploaded bytes were verified in a private directory above.
+    oracle = decode_document(blobs["oracle"])
+    scope = decode_document(blobs["scope"])
+    approval = decode_document(blobs["approval"])
+    client = strict_json(blobs["client_observations"])
+    witness = strict_json(blobs["server_witness"])
+    diagnostics = strict_json(blobs["host_diagnostics"])
+    # v2 records handler entry counts independently of retained witness length.
+    counts = report["observations"]
+    require(counts["server_witness_rows"] == diagnostics["witness_rows"] == len(witness)
+            and counts["server_application_dispatches"] == diagnostics["application_dispatches"]
+            and counts["server_handler_requests"] == diagnostics["handler_requests"],
+            "LIVE_HANDLER_COUNT_PROJECTION_MISMATCH")
+    events = [strict_json(line) for line in blobs["events"].decode("utf-8").splitlines()]
+    approved = set(report["approved_case_ids"])
+    client_rows = {row["check_id"]:row for row in client}
+    receipts = {row["action_id"]:row for row in witness}
+    results = {row["check_id"]:row for row in report["results"]}
+    scoped = {row["check_id"]:row for row in scope["cases"]}
+    require(set(results) == approved and set(client_rows) <= approved,
+            "LIVE_RESULT_SCOPE_MISMATCH")
+    rows = []
+    for cell in oracle["cases"]:
+        cid = cell["check_id"]
+        obs, conclusion = client_rows.get(cid), results.get(cid)
+        observed = None
+        if obs is not None:
+            aid = obs["action_id"]
+            receipt = receipts.get(aid)
+            match = "MISSING"
+            if receipt is not None:
+                same = all(receipt[k] == obs[k] for k in ("operation_id", "target", "identity_ref", "action_id"))
+                same = same and receipt["session_id"] == report["session_id"]
+                conflict = ((obs["observed_status"] is not None and receipt["status"] != obs["observed_status"])
+                            or (obs["response_sha256"] is not None and receipt["response_sha256"] != obs["response_sha256"]))
+                if not same or conflict:
+                    match = "MISMATCH"
+                elif obs["observed_status"] is not None and obs["response_sha256"] is not None and obs["correlation_valid"]:
+                    match = "MATCHED"
+                else:
+                    match = "PARTIAL"
+            observed = dict(action_id=aid, connect_attempted=obs["connect_attempted"], connected=obs["connected"],
+                            request_bytes_prepared=obs["request_bytes_prepared"],
+                            request_bytes_sent=obs["request_bytes_sent"],
+                            successful_send_calls=obs["successful_send_calls"],
+                            request_fully_sent=obs["request_fully_sent"], response_bytes_received=obs["response_bytes_received"],
+                            headers_received=obs["headers_received"], response_eof=obs["response_eof"],
+                            response_valid=obs["response_valid"], correlation_valid=obs["correlation_valid"],
+                            observed_status=obs["observed_status"], response_sha256=obs["response_sha256"],
+                            fields_sha256=obs["fields_sha256"], socket_closed=obs["socket_closed"],
+                            transport_error=obs["transport_error"], witness_state=match,
+                            witness_sequence=receipt["sequence"] if receipt else None,
+                            witness_status=receipt["status"] if receipt else None,
+                            witness_response_sha256=receipt["response_sha256"] if receipt else None,
+                            ledger_events=[dict(sequence=e["sequence"],kind=e["kind"]) for e in events
+                                           if e.get("action_id") == aid])
+        # Only the product verifier's recomputed allow-listed projection is
+        # returned, never raw body or credentials or a browser-supplied verdict.
+        rows.append(dict(check_id=cid, operation_id=cell["operation_id"],
+                         identity_ref=cell["identity_ref"], target=scoped[cid]["target"],
+                         expected_access=cell["expected"], expected_status=cell["expected_status"],
+                         control_id=cell["control_id"],
+                         expected_projection={k:cell["expected_fields"][k] for k in cell["evidence_fields"]},
+                         scope_status="SELECTED_LOCAL_SCOPE" if cid in approved else "NOT_APPROVED",
+                         observation=observed,
+                         execution=conclusion["execution"] if conclusion else "NOT_ATTEMPTED",
+                         conclusion=conclusion["conclusion"] if conclusion else "NOT_APPROVED",
+                         assertion=conclusion["assertion"] if conclusion else None,
+                         response_projection=conclusion["response_fields"] if conclusion else None))
+    require(set(scoped) == {r["check_id"] for r in rows}, "LIVE_DECLARED_CASE_SCOPE_MISMATCH")
+    # Explicitly refuse decisive outcomes when the core says association is
+    # uncertain; a genuinely sealed transport failure remains INCONCLUSIVE.
+    require(report["handler_association_consistent"] or
+            all(r["conclusion"] not in ("PASS","FAIL") for r in rows), "LIVE_HANDLER_OUTCOME_CONFLICT")
+    require(dict(Counter(r["conclusion"] for r in rows if r["conclusion"] in ("PASS","FAIL","INCONCLUSIVE")))
+            == {k:v for k,v in report["result_counts"].items() if v}, "LIVE_RESULT_COUNT_MISMATCH")
+    return dict(review_kind=STAGE3_KIND, mode=LIVE_MODE, format=LIVE_FORMAT,
+                integrity=verified["integrity"], consistency=verified["consistency"],
+                run_id=report["run_id"], run_digest=verified["run_digest"],
+                terminal_state=report["terminal_state"], stop_reason=report["stop_reason"],
+                session_id=report["session_id"], authority=report["authority"],
+                contract=dict(id=oracle["contract_id"], version=oracle["contract_version"]),
+                scope=dict(operator_ref=approval["operator_ref"], review_ref=approval["review_ref"],
+                           selected_sha256=sha256(blobs["approval"]), scope_sha256=sha256(blobs["scope"]),
+                           candidate_count=len(rows), approved_count=len(approved), unapproved_count=len(rows)-len(approved),
+                           max_requests=report["max_requests"], timeout_seconds=approval["budget"]["timeout_seconds"],
+                           concurrency=approval["budget"]["concurrency"],
+                           declared_valid_from=approval["valid_from"], declared_valid_until=approval["valid_until"]),
+                observations=report["observations"], handler_association_consistent=report["handler_association_consistent"],
+                # Application entries are recorded by the host counter, not
+                # inferred from retained receipts. A host entry is not proof of
+                # successful processing, an external observer or source authenticity.
+                processing=dict(recorded_application_dispatches=counts["server_application_dispatches"],
+                                witness_records=counts["server_witness_rows"],
+                                matched_witness_records=sum(r["observation"] is not None and
+                                    r["observation"]["witness_state"] == "MATCHED" for r in rows),
+                                witnessed_processing_count=(len(witness) if report["handler_association_consistent"]
+                                                            else "UNKNOWN"),
+                                independent_actual_processing_count="NOT_MEASURED"),
+                diagnostics=dict(closed=diagnostics["closed"], handler_requests=diagnostics["handler_requests"],
+                                 application_dispatches=diagnostics["application_dispatches"],
+                                 witness_rows=diagnostics["witness_rows"],
+                                 guard_rejections=diagnostics["guard_rejections"],
+                                 rejected_after_budget=diagnostics["rejected_after_budget"]),
+                local_elapsed_ms=report["local_elapsed_ms"], event_count=len(events),
+                terminal_event=events[-1]["kind"], result_counts=report["result_counts"], cases=rows,
+                artifacts=[dict(role=role, name=LIVE_FILES[role], bytes=len(blobs[role]),sha256=sha256(blobs[role]))
+                           for role in LIVE_FILES],
+                overall_verdict=None, human_signoff="pending", approval_verified=False, source_authenticated=False,
+                limitations=[
+                    "仅本机自有教学回环靶场原件复核；Web 不启动测试、不向所示地址发送请求。",
+                    "实际观测来自客户端 socket 返回值和同一 action 的服务端 handler 见证，而非真实公网测试或独立 OS 数据包证明。",
+                    "主机记录的实际应用进入次数独立于保留见证数，不证明成功处理或响应送达。缺失/不匹配见证时，可关联处理数未知且结论保留 INCONCLUSIVE；零见证不等于零进入。",
+                    "只展示核心重新导出的已审核字段投影，实际原始响应正文、凭据不会显示。未批准候选不计入结果总数。",
+                    "本机审批/哈希不证明独立授权、历史执行与来源真实性；所有记录可整体重写，不能推导总体安全通过。",
+                    *[str(v) for v in report["limitations"]],
+                ])
+
+
+# Explicit selection is mandatory; neither verifier is a fallback for the other
+# or for V1 history. Request roles and limits are bound to the selected type.
+REVIEWERS = {STAGE2_KIND: (LIMITS, _stage2), STAGE3_KIND: (LIVE_LIMITS, _stage3)}
 
 
 def review_contract(raw):

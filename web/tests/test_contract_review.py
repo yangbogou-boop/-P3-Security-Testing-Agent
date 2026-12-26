@@ -11,7 +11,7 @@ import unittest
 from fastapi.testclient import TestClient
 from local_app import create_app
 from model_storage import DemoState
-from contract_review import STAGE2_KIND, TRIPLE, SOURCE_KEYS, LIMITS
+from contract_review import STAGE2_KIND, STAGE3_KIND, TRIPLE, SOURCE_KEYS, LIMITS, LIVE_LIMITS
 from security_core.evidence import JsonlEvidence
 from security_core.evidence_verification import verify_run_evidence_with_report
 from security_core.http.contract_driven import (
@@ -157,6 +157,19 @@ class ContractReviewWebTests(unittest.TestCase):
         for role,name in TRIPLE.items():
             bad["files"][role]=base64.b64encode((legacy/name).read_bytes()).decode()
         self.post(bad,422)
+
+    def test_live_upload_type_gates_without_executing_network(self):
+        self.assertIn(STAGE3_KIND,self.client.get("/").text)
+        raw=dict(review_kind=STAGE3_KIND, files={role:"eA==" for role in LIVE_LIMITS})
+        self.post(raw,422)
+        incomplete=copy.deepcopy(raw);del incomplete["files"]["server_witness"]
+        self.assertEqual(self.post(incomplete,422)["error"],"ELEVEN_LIVE_FILES_REQUIRED")
+        fake=copy.deepcopy(raw);fake["review_kind"]=STAGE2_KIND
+        self.assertEqual(self.post(fake,422)["error"],"EIGHT_FILES_REQUIRED")
+        excessive=copy.deepcopy(raw)
+        excessive["files"]["events"]=base64.b64encode(b"x"*(LIVE_LIMITS["events"]+1)).decode()
+        self.post(excessive,422)
+        self.assertFalse(self.state.directory.joinpath("evaluation-tasks.sqlite3").exists())
 
     def test_local_session_and_upload_json_gate(self):
         directory,src=self.generate()

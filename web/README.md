@@ -56,11 +56,23 @@ SQLite 位于本机用户数据目录 %LOCALAPPDATA%/P3-Agent-Web（本轮兼容
 
 “任务历史”可查看状态、材料和模型结果，并导出带对象、版本、任务 ID、范围和材料来源的 JSON 或 HTML。当前分析使用单套模型设置，任务结果写入槽位 A。DEMO-6B 双模型配置、同任务双模型运行及并排比较尚未实现。独立规则状态仍由原证据决定。
 
-## 契约证据复核（阶段 2）
+## 契约证据复核（阶段 2 与阶段 3）
 
 启动本地服务，在“契约证据复核”选择同次运行的 report.json、manifest.json、events.jsonl、contract_input_binding.json 和当次四份精确原件（OpenAPI、独立 Oracle、Fixture、合成审批 JSON），再点击“核对八份原件”。生成运行的命令和边界见 [阶段 2 契约说明](../docs/P3_contract_driven_stage2.md)。不接受浏览器提交的自述结论、运行目录路径或真实 HTTP 类型。
 
-服务端在独立临时目录使用与 contract-check 相同的源绑定核验函数，并对同份三件套采用统一 V2 事件核验器；另核对可留存的响应投影与已绑定 Oracle。核验失败不显示结果、不登记任务。分开展示未批准候选、批准未执行、真实请求未测量、预算和事件计数、模拟 PASS/FAIL/INCONCLUSIVE；结论链不足时显示 NOT_CHECKABLE。模拟结论不是实际网络执行，原件真实性、实际授权和人工签署未核实，总体结论始终为空。仅保留页面临时结果，不写入 SQLite 或 V1 任务、模型和历史证据。后续真实 HTTP 必须采用独立显式类型与已验收核验器，不自动解释为模拟 V2。
+服务端在独立临时目录使用与 contract-check 相同的源绑定核验函数，并对同份三件套采用统一 V2 事件核验器；另核对可留存的响应投影与已绑定 Oracle。核验失败不显示结果、不登记任务。分开展示未批准候选、批准未执行、真实请求未测量、预算和事件计数、模拟 PASS/FAIL/INCONCLUSIVE；结论链不足时显示 NOT_CHECKABLE。模拟结论不是实际网络执行，原件真实性、实际授权和人工签署未核实，总体结论始终为空。仅保留页面临时结果，不写入 SQLite 或 V1 任务、模型和历史证据。真实 HTTP 使用独立显式类型与核验器，不自动解释为模拟 V2。
+
+**阶段 3：本机真实 HTTP 靶场（正式证据 v2）。** 在同一复核入口显式切换为“阶段 3 · 本机真实 HTTP 靶场”。选择从 [阶段 3 本机回环实验](../docs/P3_contract_live_lab_stage3.md) 生成的**同一个正式 v2 运行目录**的 11 份文件（旧开发 v1 证据明确拒绝），可一次选齐：openapi.json、oracle.json、scope.json、service_declaration.json、approval.json、events.jsonl、client_observations.json、server_witness.json、host_diagnostics.json、report.json、manifest.json。或者分别选取。服务端仅在临时目录复制并调用与 contract-live-check 相同的 verify_live_run 核验器，从独立源输入、控制器账本、客户端观测、Handler 见证及诊断重新导出报告并核对原件哈希，绝不向归档地址发送请求。与 V2 模拟结果、V1 历史任务分开呈现；展示实际授权尝试、连接、首发、完整送入 socket、响应、关联、Handler 请求、独立记录的实际应用入口次数和保留见证条数，以及逐候选预期、实际观测状态、已审核字段投影、证据摘要和见证状态。完整发送不等于业务处理；主机入口计数独立于见证条数，但不证明成功处理或响应送达。见证缺失时可关联处理数未知，不能从零见证推出零应用入口；未批准项不计作失败；不完整/见证不确定的有效归档结论保持 INCONCLUSIVE，缺失或不匹配原件拒绝展示。OS 独立发送证明未测，真实外部授权与来源真实性未认证，总评 null、人工签署 pending。
+
+实际回环 Web 专项（需本地 Web Python 环境，单独执行，不纳入禁止网络的离线发现）：
+
+~~~powershell
+$env:PYTHONPATH='src'
+$env:PYTHONDONTWRITEBYTECODE='1'
+python -B -m unittest labs.contract_http_lab.test_product_live_web -v
+~~~
+
+它只通过明确选定范围的自有回环夹具生成测试证据，然后对 Web 适配器执行只读复核，不向其他服务或公网发请求。
 
 ## 平台构成
 

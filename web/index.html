@@ -195,10 +195,13 @@ section{margin-bottom:34px;scroll-margin-top:17px}.secthead{display:flex;justify
 <section id="task-history" tabindex="-1"><div class="secthead"><div><h2>任务历史</h2><p id="registry-status" role="status">连接本地服务后可管理对象和任务。</p></div></div>
 <div class="panel"><div id="task-list"></div><div id="task-detail"></div></div></section>
 <section id="contract-review" aria-labelledby="contract-review-title" tabindex="-1">
-  <div class="secthead"><div><h2 id="contract-review-title">契约证据复核</h2><p>阶段 2 · V2 合成离线独立入口，不属于历史 V1 或评价任务。</p></div></div>
+  <div class="secthead"><div><h2 id="contract-review-title">契约证据复核</h2><p>显式区分阶段 2 合成离线与阶段 3 本机真实 HTTP，不属于历史 V1 或评价任务。</p></div></div>
   <div class="panel">
-    <p>选择同一次 <code>contract-offline</code> 的运行三件套、输入绑定索引，以及当次四份精确原始输入。仅本机复核，不执行测试，不调用模型，不登记任务。刷新或更换文件会移除当前结果。</p>
+    <p>仅对已生成原件进行本机只读复核，不执行测试、不访问材料中的地址、不调用模型、不登记任务。刷新、更换文件或切换类型会移除当前结果。</p>
     <form id="contract-review-form">
+      <label>复核类型 <select id="contract-review-kind"><option value="contract-offline-stage2">阶段 2 · V2 合成离线</option><option value="contract-live-lab-stage3">阶段 3 · 本机真实 HTTP 靶场（v2）</option></select></label>
+      <div id="contract-offline-inputs">
+      <p class="small muted">同一次 contract-offline 运行三件套、输入绑定索引及当次四份精确原件。</p>
       <div class="registry-grid">
         <label>report.json<input required type="file" id="contract-file-report" accept=".json"></label>
         <label>manifest.json<input required type="file" id="contract-file-manifest" accept=".json"></label>
@@ -210,6 +213,25 @@ section{margin-bottom:34px;scroll-margin-top:17px}.secthead{display:flex;justify
         <label>合成范围审批原件<input required type="file" id="contract-file-approval" accept=".json"></label>
       </div>
       <p class="small muted">三件套单文件限 1 MiB，索引与四源原件单文件限 64 KiB。审批材料只说明合成范围，不证明实际授权。</p>
+      </div>
+      <div id="contract-live-inputs" hidden>
+      <p class="small muted">请选择同一 contract-live-lab 正式 v2 运行目录中的全部 11 份原件。可一次选齐文件，也可逐份选择；旧开发 v1 证据不支持。</p>
+      <label>一次选择 11 份文件<input disabled type="file" id="contract-live-bundle" multiple accept=".json,.jsonl"></label>
+      <div class="registry-grid">
+        <label>OpenAPI 原件<input disabled required type="file" id="contract-live-file-openapi" accept=".json"></label>
+        <label>独立 Oracle 原件<input disabled required type="file" id="contract-live-file-oracle" accept=".json"></label>
+        <label>scope.json<input disabled required type="file" id="contract-live-file-scope" accept=".json"></label>
+        <label>service_declaration.json<input disabled required type="file" id="contract-live-file-service_declaration" accept=".json"></label>
+        <label>approval.json<input disabled required type="file" id="contract-live-file-approval" accept=".json"></label>
+        <label>events.jsonl<input disabled required type="file" id="contract-live-file-events" accept=".jsonl"></label>
+        <label>client_observations.json<input disabled required type="file" id="contract-live-file-client_observations" accept=".json"></label>
+        <label>server_witness.json<input disabled required type="file" id="contract-live-file-server_witness" accept=".json"></label>
+        <label>host_diagnostics.json<input disabled required type="file" id="contract-live-file-host_diagnostics" accept=".json"></label>
+        <label>report.json<input disabled required type="file" id="contract-live-file-report" accept=".json"></label>
+        <label>manifest.json<input disabled required type="file" id="contract-live-file-manifest" accept=".json"></label>
+      </div>
+      <p class="small muted">源文件及 manifest 单文件限 64 KiB，其余单文件限 512 KiB；只核验历史真实回环观测，不再次发包，不使用真实目标或真实凭据。</p>
+      </div>
       <button class="primary" id="contract-review-submit" type="submit" disabled>核对八份原件</button>
       <button id="contract-review-clear" type="reset">清空复核</button>
     </form>
@@ -1521,7 +1543,33 @@ if(!local){
  const form=byId('contract-review-form'), result=byId('contract-review-result'), status=byId('contract-review-status');
  const submit=byId('contract-review-submit');
  let generation=0;
- const limits={report:1048576,manifest:1048576,events:1048576,input_binding:65536,openapi:65536,oracle:65536,fixture:65536,approval:65536};
+ const STAGE2='contract-offline-stage2', STAGE3='contract-live-lab-stage3';
+ const selector=byId('contract-review-kind');
+ const offlineLimits={report:1048576,manifest:1048576,events:1048576,input_binding:65536,openapi:65536,oracle:65536,fixture:65536,approval:65536};
+ const liveLimits={openapi:65536,oracle:65536,scope:65536,service_declaration:65536,approval:65536,
+   events:524288,client_observations:524288,server_witness:524288,host_diagnostics:524288,report:524288,manifest:65536};
+ const liveNames=Object.fromEntries(Object.keys(liveLimits).map(k=>[k,k+(k==='events'?'.jsonl':'.json')]));
+ const active=()=>selector.value===STAGE3?{kind:STAGE3,limits:liveLimits,prefix:'contract-live-file-',count:'十一'}:
+   {kind:STAGE2,limits:offlineLimits,prefix:'contract-file-',count:'八'};
+ function activate(clearFiles=false){
+   const live=selector.value===STAGE3;
+   byId('contract-offline-inputs').hidden=live;byId('contract-live-inputs').hidden=!live;
+   for(const el of byId('contract-offline-inputs').querySelectorAll('input')){el.disabled=live;if(clearFiles)el.value='';}
+   for(const el of byId('contract-live-inputs').querySelectorAll('input')){el.disabled=!live;if(clearFiles)el.value='';}
+   submit.textContent='核对'+active().count+'份原件';
+ }
+ function loadLiveBundle(){
+   const files=Array.from(byId('contract-live-bundle').files);
+   const selected=new Map(files.map(f=>[f.name,f]));
+   if(files.length!==11||selected.size!==11||!Object.values(liveNames).every(n=>selected.has(n))){
+     for(const role of Object.keys(liveNames))byId('contract-live-file-'+role).value='';
+     clear('请一次选择同一运行目录中名称完全匹配的 11 份文件，或逐份选择。');return;
+   }
+   for(const [role,name] of Object.entries(liveNames)){
+     const transfer=new DataTransfer();transfer.items.add(selected.get(name));byId('contract-live-file-'+role).files=transfer.files;
+   }
+   clear('已选齐 11 份文件，请点击核对十一份原件。');
+ }
  const local=location.protocol==='http:'&&location.hostname==='127.0.0.1';
  const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text??'未取得');if(cls)node.className=cls;return node;};
  function clear(text){result.replaceChildren();result.hidden=true;status.textContent=text;}
@@ -1537,7 +1585,7 @@ if(!local){
   tbl.append(head,body);wrapper.append(tbl);parent.append(wrapper);
  }
  function ids(values){const ref=el('details');const count=(values??[]).length;ref.append(el('summary',count?count+' 条':'无'));if(count){const list=el('ul');values.forEach(v=>{const item=el('li');item.append(el('code',v));list.append(item);});ref.append(list);}return ref;}
- function render(data){
+ function renderOffline(data){
   result.replaceChildren();result.hidden=false;
   result.append(el('h3','原件已复核 · NO_NETWORK_SIMULATION'),el('p','仅为历史合成离线证据复核；未形成真实 HTTP 或总体安全结论。','small muted'));
   pair(result,'1. 运行与输入绑定',[
@@ -1584,35 +1632,106 @@ if(!local){
   result.append(el('h3','5. 适用范围与证据限制'));
   const list=el('ul');data.limitations.forEach(v=>list.append(el('li',v)));result.append(list);
  }
+ function liveProof(row){
+   const obs=row.observation;if(!obs)return el('span','未尝试');
+   const d=el('details');d.append(el('summary','见证 '+obs.witness_state+' · 查看'));
+   const lines=[
+    ['Action ID',obs.action_id],['连接尝试 / 已连接',obs.connect_attempted+' / '+obs.connected],
+    ['送入 socket 字节 / 准备字节',obs.request_bytes_sent+' / '+(obs.request_bytes_prepared??'未准备')],
+    ['完整请求送入 socket',obs.request_fully_sent],['响应接收字节',obs.response_bytes_received],
+    ['响应头 / EOF / JSON有效 / 关联',obs.headers_received+' / '+obs.response_eof+' / '+obs.response_valid+' / '+obs.correlation_valid],
+    ['客户端响应摘要',obs.response_sha256],['客户端字段摘要',obs.fields_sha256],
+    ['Handler 见证序号',obs.witness_sequence],['见证状态码',obs.witness_status],['见证响应摘要',obs.witness_response_sha256],
+    ['Socket 已关闭',obs.socket_closed],['传输异常',obs.transport_error??'无'],
+    ['控制器事件',obs.ledger_events.map(e=>'#'+e.sequence+' '+e.kind).join('、')||'无']
+   ];
+   const list=el('ul');for(const [k,v] of lines){const item=el('li');item.append(el('span',k+'：'),el('code',v));list.append(item);}d.append(list);return d;
+ }
+ function renderLive(data){
+   result.replaceChildren();result.hidden=false;
+   result.append(el('h3','原件已复核 · LOCAL_FIXTURE_REAL_HTTP'),el('p','实际本机自有隔离教学服务 HTTP 观测，不是模拟结果，也不是公网系统安全验收。仅按上传原件重新复核，Web 不重新发请求。','small muted'));
+   pair(result,'1. 运行、源文件及授权范围',[
+     ['运行 ID',data.run_id],['实验会话',data.session_id],['回环目标（仅归档标识）',data.authority],
+     ['终态',data.terminal_state],['停止原因',data.stop_reason??'无'],
+     ['完整性',data.integrity],['内部关联与复算',data.consistency],['运行摘要',data.run_digest],
+     ['契约',data.contract.id+' · '+data.contract.version],['范围摘要',data.scope.scope_sha256],
+     ['选择的本地审批摘要',data.scope.selected_sha256],['操作人 / 复核人自述',data.scope.operator_ref+' / '+data.scope.review_ref],
+     ['Oracle 候选 / 选定 / 未批准',data.scope.candidate_count+' / '+data.scope.approved_count+' / '+data.scope.unapproved_count],
+     ['批准请求预算',data.scope.max_requests],['超时（秒） / 并发',data.scope.timeout_seconds+' / '+data.scope.concurrency],
+     ['终端事件',data.terminal_event],['事件数 / 本机记录耗时ms',data.event_count+' / '+data.local_elapsed_ms]
+   ]);
+   const c=data.observations;
+   pair(result,'2. 真实实验观测与独立 Handler 见证',[
+     ['控制器已授权尝试',c.authorized_attempts],['连接尝试',c.connect_attempts],['已连接',c.connected],
+     ['首次发送次数',c.requests_first_send],['完整请求送入 socket',c.requests_fully_sent],
+     ['发送 syscall 接受的请求字节数',c.request_bytes_accepted_by_socket],['响应接收字节数',c.response_bytes_received],
+     ['观察到响应头 / EOF',c.response_headers_observed+' / '+c.response_eof_count],
+     ['有效 JSON 响应 / 关联响应',c.valid_json_responses+' / '+c.correlated_responses],
+     ['服务端 Handler 请求',c.server_handler_requests],['实际应用入口次数（主机计数）',data.processing.recorded_application_dispatches],
+     ['Handler 见证记录条数',data.processing.witness_records],
+     ['完全关联的客户端与见证记录数',data.processing.matched_witness_records],
+     ['关联完整时见证到的应用处理数',data.processing.witnessed_processing_count],
+     ['外部独立实际应用处理总数核验',data.processing.independent_actual_processing_count],
+     ['观察到的 Guard 拒绝 / 预算后拒绝',c.observed_guard_rejections+' / '+data.diagnostics.rejected_after_budget],
+     ['Handler 关联一致',data.handler_association_consistent],['归档声明主机已关闭',data.diagnostics.closed],
+     ['OS 未授权发送独立证明',c.os_unauthorized_dispatches]
+   ]);
+   const counts=data.result_counts;
+   result.append(el('h3','3. 真实响应与独立预期'),
+     el('p','已审核候选复核结论：PASS '+counts.PASS+' / FAIL '+counts.FAIL+' / INCONCLUSIVE '+counts.INCONCLUSIVE+'；未批准候选不计入汇总。','small muted'),
+     el('p','FAIL 只表示有限自有靶场内观测到的确认问题；见证缺失、响应不完整、对照失败或关联不明保留 INCONCLUSIVE。响应投影仅限核心验证后可留存字段，不是原始正文。','small muted'));
+   table(result,['候选','操作 / 身份','独立预期权限 / 状态','正向对照','范围','实际执行','实际响应码','预期字段（允许留存）','复算响应投影','证据与见证','判定 / 依据'],
+     data.cases.map(r=>[r.check_id,r.operation_id+' / '+r.identity_ref,r.expected_access+' / '+r.expected_status,r.control_id??'无',
+       r.scope_status,r.execution,r.observation?.observed_status??'无',JSON.stringify(r.expected_projection),
+       r.response_projection===null?'未取得可核实投影':JSON.stringify(r.response_projection),
+       liveProof(r),r.conclusion+' / '+(r.assertion??'未批准')]));
+   pair(result,'4. 正式验收边界',[
+     ['总体安全结论','null（未形成总体结论）'],['人工签署',data.human_signoff],
+     ['正式授权已核实',data.approval_verified],['来源真实性',data.source_authenticated]
+   ]);
+   const files=el('details');files.append(el('summary','11 份文件 SHA-256 与字节数'));
+   table(files,['文件角色','文件名','字节数','SHA-256'],data.artifacts.map(f=>[f.role,f.name,f.bytes,f.sha256]));result.append(files);
+   result.append(el('h3','5. 适用范围与证据限制'));
+   const list=el('ul');data.limitations.forEach(v=>list.append(el('li',v)));result.append(list);
+ }
  function toBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();
    reader.onerror=()=>reject(Error('无法读取文件。'));reader.onload=()=>resolve(String(reader.result).split(',')[1]);
    reader.readAsDataURL(file);
  });}
- form.addEventListener('change',()=>{generation++;clear('文件已改变，请重新核对八份原件。');});
- form.addEventListener('reset',()=>{generation++;clear('当前复核已清空。');});
+ form.addEventListener('change',event=>{
+   generation++;
+   if(event.target===selector){activate(true);clear('类型已切换，请选择对应原件。');}
+   else if(event.target.id==='contract-live-bundle'){loadLiveBundle();}
+   else clear('文件已改变，请重新核对'+active().count+'份原件。');
+ });
+ form.addEventListener('reset',()=>{generation++;clear('当前复核已清空。');setTimeout(()=>activate(),0);});
  if(!local){clear('本地服务未连接。请从 start_demo.py 启动本机服务才能进行契约复核。');return;}
- submit.disabled=false;
+ activate();submit.disabled=false;
  form.addEventListener('submit',async event=>{
    event.preventDefault();
-   const files=Object.entries(limits).map(([role,limit])=>[role,limit,byId('contract-file-'+role).files[0]]);
-   if(files.some(([,limit,f])=>!f||!f.size||f.size>limit)){clear('请选择八份非空、未超过大小限制的文件。');return;}
+   const config=active();
+   const files=Object.entries(config.limits).map(([role,limit])=>[role,limit,byId(config.prefix+role).files[0]]);
+   if(files.some(([,limit,f])=>!f||!f.size||f.size>limit)){clear('请选择'+config.count+'份非空、未超过大小限制的文件。');return;}
    const sequence=++generation;
    clear('正在本机重新核验原件与范围关联……');
-   const inputs=[...form.querySelectorAll('input,button')];inputs.forEach(v=>v.disabled=true);
+   const inputs=[...form.querySelectorAll('input,button,select')];inputs.forEach(v=>v.disabled=true);
    try{
      const st=await fetch('/api/status',{cache:'no-store'});if(!st.ok)throw Error('本地会话不可用。');
      const token=(await st.json()).session;
      const payload=Object.fromEntries(await Promise.all(files.map(async ([key,,f])=>[key,await toBase64(f)])));
      const response=await fetch('/api/contract-review',{method:'POST',headers:{'X-P3-Session':token,'Content-Type':'application/json'},
-       body:JSON.stringify({review_kind:'contract-offline-stage2',files:payload}),cache:'no-store'});
-     const data=await response.json();if(!response.ok)throw Error(data.error??'请确认本机服务为含契约复核功能的版本。');
-     if(data.review_kind!=='contract-offline-stage2'||data.input_binding!=='CONSISTENT'||data.overall_verdict!==null
-          ||data.execution_kind!=='OFFLINE_SIMULATION'||data.approval_verified!==false||data.source_authenticated!==false)
-       throw Error('服务响应不满足合成只读复核契约。');
+       body:JSON.stringify({review_kind:config.kind,files:payload}),cache:'no-store'});
+     const data=await response.json();if(!response.ok)throw Error(data.error==='UNSUPPORTED_LIVE_EVIDENCE_FORMAT'?'旧开发 v1 证据不受支持，请选择正式阶段 3 v2 原件。':(data.error??'请确认本机服务为含契约复核功能的版本。'));
+     if(data.review_kind!==config.kind||data.integrity!=='VERIFIED'||data.consistency!=='CONSISTENT'||data.overall_verdict!==null
+          ||data.approval_verified!==false||data.source_authenticated!==false||data.human_signoff!=='pending'
+          ||(config.kind===STAGE2&&(data.input_binding!=='CONSISTENT'||data.execution_kind!=='OFFLINE_SIMULATION'))
+          ||(config.kind===STAGE3&&(data.mode!=='LOCAL_FIXTURE_REAL_HTTP'||data.format!=='p3-product-local-live-evidence-v2')))
+       throw Error('服务响应不满足所选类型的只读复核契约。');
      if(sequence!==generation)return;
-     render(data);status.textContent='复核完成：仅证明上传的原件内部一致及输入关联，不代表安全验收。';
+     if(config.kind===STAGE3)renderLive(data);else renderOffline(data);
+     status.textContent='复核完成：仅证明上传的原件内部一致及输入关联，不代表安全验收。';
    }catch(e){if(sequence===generation)clear('复核未成立，不展示或保存结论：'+e.message);}
-   finally{inputs.forEach(v=>v.disabled=false);}
+   finally{inputs.forEach(v=>v.disabled=false);activate();}
  });
 })();
 </script>
