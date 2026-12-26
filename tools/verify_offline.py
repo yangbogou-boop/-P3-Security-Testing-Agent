@@ -22,6 +22,7 @@ REQUIRED_TEST_PREFIXES = {
         "test_ir07_architecture_convergence.",
         "test_evaluator.",
         "test_offline_summary.",
+        "test_contract_driven.ContractDrivenTests.",
     ),
     "web": (
         "test_business_acceptance.BusinessAcceptanceWebTests.",
@@ -30,6 +31,8 @@ REQUIRED_TEST_PREFIXES = {
         "ir07b.regression.Defects.",
         "ir07b.regression.Integration.",
         "ir07_web_pending_criteria.WebPendingAcceptanceCriteria.",
+        "test_contract_review.ContractReviewWebTests.",
+        "test_teaching_demo.TeachingDemoTests.",
     ),
 }
 

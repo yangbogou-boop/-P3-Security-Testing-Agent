@@ -111,4 +111,5 @@ python -I -B tools/verify_offline.py browser
 - 当前 `b6098b9` 正式发现为核心 763 项、Web 36 项（`verify_offline.py` 最低基线门禁仍设为 686 / 31 并校验关键测试组前缀）。Web 组强制 IR-07 双模式测试走 Python 路径，无需 Node。直接执行 `python -I -B -X utf8 web/ir07b/regression.py defects` 可定位原反例，baseline、normal、integration 同为子集。
 - `node web/ir07b/exports.cjs integration` 使用进程内服务，normal、defects 分别检查正常和缺陷路径。live 复用下载断言，经 [本机驱动](ir07b/live.py) 两次运行正式 start_demo.py，使用临时用户目录、Mock 与随机回环端口。它复验六个场景（均核验三项过程规则与六项业务验收在详情、JSON 与 HTML 报告中的一致性及变更失效），不重复累计原判据，另核对错版评价附件的两种任务下载。独立运行 Node 时可用 `STA_PYTHON`（或旧 `P3_PYTHON`）指向虚拟环境解释器。
 - `node web/ir07b/offline.cjs` 直接打开单文件 HTML，检查 20 个场景（原 17 项过程规则场景 + 3 项六情境契约边界拒收场景）及两种真实下载。上述脚本使用临时浏览器上下文，关闭时移除下载。
+- 本轮受限课程交付普通回归实际发现核心 782 项、Web 50 项；原有最小发现门禁 686/31 不降低，并将新增契约核心、契约 Web 复核和教学一键加载测试组列为必需发现组。最低测试数用于发现完整性保护，不是安全得分或独立实跑结论。阶段 3 R1 整改后独立安全实跑仍为 NOT_REPERFORMED，详情见[课程交付限制](../docs/P3_contract_live_lab_stage3.md#课程交付与独立复验状态2026-12-26)。
 - [GitHub Actions 配置](../.github/workflows/ci_runner.yml) 分开运行核心与链接、Web、浏览器。仅在 GitHub 已启用 Actions、有可用运行器且发生匹配事件时执行。Gitee 镜像或本地仓库可运行同一入口，GitHub 配置不能证明 Gitee 已执行。
