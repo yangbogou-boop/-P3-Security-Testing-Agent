@@ -1,0 +1,76 @@
+{
+  "contract_version": "v1",
+  "denial_fields": {
+    "401": {
+      "reason": "No Account"
+    },
+    "403": {
+      "reason": "Role Restricted"
+    }
+  },
+  "fixture_id": "schedule-memory",
+  "format": "p3-declarative-fixture-v1",
+  "identities": [
+    {
+      "credential_ref": null,
+      "identity_ref": "anonymous",
+      "role": "guest"
+    },
+    {
+      "credential_ref": "fixture/team-lead",
+      "identity_ref": "team-lead",
+      "role": "supervisor"
+    },
+    {
+      "credential_ref": "fixture/technician",
+      "identity_ref": "technician",
+      "role": "staff"
+    }
+  ],
+  "resources": [
+    {
+      "allowed_identities": [
+        "team-lead"
+      ],
+      "fields": {
+        "calendar": "January",
+        "workdays": "21"
+      },
+      "operation_id": "schedule.summary",
+      "path_params": {},
+      "query": {
+        "month": "jan"
+      },
+      "resource_id": "jan-summary"
+    },
+    {
+      "allowed_identities": [
+        "technician"
+      ],
+      "fields": {
+        "checks": "12",
+        "status_text": "Green"
+      },
+      "operation_id": "service.health",
+      "path_params": {},
+      "query": {},
+      "resource_id": "health"
+    },
+    {
+      "allowed_identities": [
+        "team-lead"
+      ],
+      "fields": {
+        "calendar": "February",
+        "workdays": "19"
+      },
+      "operation_id": "schedule.summary",
+      "path_params": {},
+      "query": {
+        "month": "feb"
+      },
+      "resource_id": "feb-summary"
+    }
+  ],
+  "version": "fixture-v1"
+}

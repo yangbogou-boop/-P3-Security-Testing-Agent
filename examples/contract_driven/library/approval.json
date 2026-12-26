@@ -1,0 +1,27 @@
+{
+  "approved_case_ids": [
+    "physics-reader",
+    "room-librarian",
+    "room-reader",
+    "room-guest",
+    "physics-guest"
+  ],
+  "budget": {
+    "concurrency": 1,
+    "logical_timeout_seconds": 90,
+    "max_checks": 5,
+    "version": "sample-budget-v1"
+  },
+  "format": "p3-synthetic-scope-v1",
+  "input_sha256": {
+    "fixture": "abb3aeb2fd6636f4217bfc4d2119635383a8cc2dc6be56925c3123644b504bfb",
+    "openapi": "e416f141c694b501d7b4d7a44fc156db7dbc99397d72373e4dd0992184df0a91",
+    "oracle": "6de40232475d3de97c193e25d1306551880e012dfccecd0c93c287c6d7e0e9a1"
+  },
+  "mode": "offline-synthetic",
+  "reference": "library-example",
+  "reviewer": "synthetic-example",
+  "valid_from": 0,
+  "valid_until": 1893456000,
+  "version": "v1"
+}

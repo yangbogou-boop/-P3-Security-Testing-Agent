@@ -6,7 +6,8 @@ Entry classification:
   `integration-status`, `authorization-preflight`, `evidence-check`.
 - Research / experiment comparison: `simulate`, `compare` (Dynamic retained for research only).
 Independent read-only evaluation uses `python -m security_core.evaluator`.
-No command activates a listener, live Executor, or LLM service.
+Only explicit contract-live-lab activates a self-owned loopback teaching fixture;
+no command accepts an arbitrary live target or enables an LLM service.
 """
 import argparse
 import json
@@ -73,6 +74,28 @@ def main(argv=None):
     target.add_argument('--run')
     offline.add_argument('--mode',choices=MODES,default='good')
     offline.add_argument('--fault',choices=[f for f in FAULTS if f])
+    # Opt-in stage 2: bounded, reviewed contract-driven memory execution.
+    for command, help_text in (
+            ('contract-plan', '[Read-only] Validate OpenAPI, fixture, independent oracle and synthetic scope'),
+            ('contract-check', '[Read-only] Recompute contract source binding against a V2 run'),
+            ('contract-offline', '[Experimental / V2] Execute explicitly selected reviewed synthetic scope in memory')):
+        scoped = sub.add_parser(command, help=help_text)
+        for name in ('openapi', 'oracle', 'fixture', 'approval'):
+            scoped.add_argument('--' + name, required=True)
+        if command == 'contract-offline':
+            scoped.add_argument('--approved-sha256', required=True)
+            scoped.add_argument('--output', required=True)
+        if command == 'contract-check':
+            scoped.add_argument('--run', required=True)
+    live=sub.add_parser('contract-live-lab', help='[Experimental] Confirm and exercise only a Controller-owned local teaching lab')
+    live.add_argument('--scenario', choices=('library','facilities','museum'), required=True)
+    live.add_argument('--operator-ref', required=True)
+    live.add_argument('--review-ref', required=True)
+    live.add_argument('--case-id', action='append')
+    live.add_argument('--max-requests', type=int)
+    live.add_argument('--output', required=True)
+    live_check=sub.add_parser('contract-live-check', help='[Read-only] Replay self-owned lab actual HTTP evidence associations')
+    live_check.add_argument('--run', required=True)
     compare=sub.add_parser('compare', help='[Research] Paired Fixed vs Dynamic synthetic comparison (Fixed is engineering default, not proven optimal)');compare.add_argument('--output',required=True)
     compare.add_argument('--repeats',type=int,default=3)
     validate=sub.add_parser('validate', help='[Read-only] Validate http-local config schema (grants no permission)');validate.add_argument('config')
@@ -84,6 +107,60 @@ def main(argv=None):
     side=sub.add_parser('evidence-check', help='[Read-only] Inspect C-3D sidecar evidence directory');side.add_argument('directory')
     args=parser.parse_args(argv)
     try:
+        if args.command in ('contract-live-lab', 'contract-live-check'):
+            from .http.contract_live_lab import cli_run, verify_live_run
+            from .models import InvalidInput
+            import re
+            try:
+                if args.command == 'contract-live-lab':
+                    result = cli_run(args.scenario, args.operator_ref, args.review_ref, args.output,
+                                     approved_ids=args.case_id, max_requests=args.max_requests)
+                else:
+                    result = verify_live_run(args.run)
+            except (InvalidInput, OSError, ValueError, TypeError, KeyError, RuntimeError, RecursionError) as error:
+                label = str(error)
+                if not re.fullmatch(r'[A-Z][A-Z0-9_]{0,79}', label):
+                    label = 'LOCAL_LAB_INPUT_OR_EVIDENCE_INCOMPLETE'
+                print(json.dumps(dict(error=label, network_status='SELF_OWNED_LOCAL_LAB_ONLY')))
+                return 2
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            report = result.get('report', {})
+            return 0 if (result.get('integrity') == 'VERIFIED' and
+                         report.get('handler_association_consistent') and
+                         (args.command == 'contract-live-check' or report.get('terminal_state') == 'COMPLETE')) else 1
+        if args.command in ('contract-plan', 'contract-offline', 'contract-check'):
+            from .http.contract_driven import compile_bundle, execute, plan, verify_input_binding
+            from .http.openapi_contract import local_bytes
+            from .models import InvalidInput
+            try:
+                inputs = tuple(local_bytes(getattr(args, name)) for name in
+                               ('openapi', 'oracle', 'fixture', 'approval'))
+                if args.command == 'contract-check':
+                    result = verify_input_binding(args.run, *inputs)
+                else:
+                    bundle = compile_bundle(*inputs)
+                    if args.command == 'contract-plan':
+                        result = plan(bundle)
+                    else:
+                        result = execute(bundle, selected_approval_sha256=args.approved_sha256,
+                                         output=args.output)
+            except InvalidInput as error:
+                # Exceptions in this lane are generated locally by validators.
+                # Do not echo arbitrary input or filesystem values.
+                label = str(error)
+                import re
+                if not re.fullmatch(r'[A-Z][A-Z0-9_]{0,79}', label):
+                    label = 'INVALID_CONTRACT_INPUT'
+                print(json.dumps(dict(error=label, network_status='NO_NETWORK_SIMULATION')))
+                return 2
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+                print(json.dumps(dict(error='INVALID_CONTRACT_INPUT_OR_INCOMPLETE_BINDING',
+                                      network_status='NO_NETWORK_SIMULATION')))
+                return 2
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            incomplete_binding = (args.command != 'contract-plan'
+                                  and result.get('input_binding') != 'CONSISTENT')
+            return 1 if incomplete_binding or _command_failed(result) else 0
         if args.command=='offline':
             from .offline_summary import summarize, render, output_directory
             if args.run and (args.mode!='good' or args.fault):

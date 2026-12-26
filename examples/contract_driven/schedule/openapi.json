@@ -1,0 +1,61 @@
+{
+  "info": {
+    "title": "Scheduling overview",
+    "version": "1"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/calendar/summary": {
+      "get": {
+        "operationId": "schedule.summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "enum": [
+                "jan",
+                "feb"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permitted"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission denied"
+          }
+        }
+      }
+    },
+    "/service/health": {
+      "get": {
+        "operationId": "service.health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Permitted"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission denied"
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18762"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "cases": [
+    {
+      "check_id": "physics-reader",
+      "control_id": null,
+      "evidence_fields": [
+        "title"
+      ],
+      "expected": "ALLOW",
+      "expected_fields": {
+        "availability": "Shelf",
+        "title": "Basic Mechanics"
+      },
+      "expected_status": 200,
+      "identity_ref": "reader",
+      "operation_id": "book.lookup",
+      "path_params": {
+        "book": "physics"
+      },
+      "query": {}
+    },
+    {
+      "check_id": "room-librarian",
+      "control_id": null,
+      "evidence_fields": [
+        "capacity"
+      ],
+      "expected": "ALLOW",
+      "expected_fields": {
+        "capacity": "24",
+        "room_name": "East Study"
+      },
+      "expected_status": 200,
+      "identity_ref": "librarian",
+      "operation_id": "room.access",
+      "path_params": {
+        "room": "east"
+      },
+      "query": {}
+    },
+    {
+      "check_id": "room-reader",
+      "control_id": "room-librarian",
+      "evidence_fields": [
+        "problem"
+      ],
+      "expected": "DENY",
+      "expected_fields": {
+        "problem": "Not On List"
+      },
+      "expected_status": 403,
+      "identity_ref": "reader",
+      "operation_id": "room.access",
+      "path_params": {
+        "room": "east"
+      },
+      "query": {}
+    },
+    {
+      "check_id": "room-guest",
+      "control_id": "room-librarian",
+      "evidence_fields": [
+        "problem"
+      ],
+      "expected": "DENY",
+      "expected_fields": {
+        "problem": "Missing Login"
+      },
+      "expected_status": 401,
+      "identity_ref": "unauthenticated",
+      "operation_id": "room.access",
+      "path_params": {
+        "room": "east"
+      },
+      "query": {}
+    },
+    {
+      "check_id": "physics-guest",
+      "control_id": "physics-reader",
+      "evidence_fields": [
+        "problem"
+      ],
+      "expected": "DENY",
+      "expected_fields": {
+        "problem": "Missing Login"
+      },
+      "expected_status": 401,
+      "identity_ref": "unauthenticated",
+      "operation_id": "book.lookup",
+      "path_params": {
+        "book": "physics"
+      },
+      "query": {}
+    }
+  ],
+  "contract_id": "library-checks",
+  "contract_version": "v1",
+  "format": "p3-independent-oracle-v1"
+}

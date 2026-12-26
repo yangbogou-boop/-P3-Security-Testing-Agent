@@ -18,6 +18,7 @@ from model_clients import (DEEPSEEK_BASE, MODEL_NAME, CompatibleChatClient, Mock
 from model_storage import DemoState, key_valid
 from task_registry import Registry, RegistryError
 from task_snapshot import parse_strict_json
+from contract_review import ContractReviewError, MAX_REQUEST as CONTRACT_REVIEW_MAX_REQUEST, review_contract
 import hashlib
 
 ROOT = Path(__file__).resolve().parent
@@ -122,6 +123,7 @@ def create_app(port=8765, state=None):
 
     @app.exception_handler(RegistryError)
     @app.exception_handler(ContractError)
+    @app.exception_handler(ContractReviewError)
     async def on_contract_error(_request, exc):
         return JSONResponse({"error": str(exc)}, status_code=422)
 
@@ -157,6 +159,11 @@ def create_app(port=8765, state=None):
         if type(value) is not dict:
             raise ApiError(422, "请求格式无效。")
         return value
+
+    @app.post("/api/contract-review")
+    async def contract_review(request: Request):
+        # Independent from V1 task registry, models and saved state.
+        return review_contract(await body(request, CONTRACT_REVIEW_MAX_REQUEST))
 
     @app.get("/api/registry")
     async def registry_index():
