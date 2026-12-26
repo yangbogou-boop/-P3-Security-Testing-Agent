@@ -1,0 +1,2 @@
+# Keep fixture and oracle bytes stable across checkouts.
+* text eol=lf

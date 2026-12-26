@@ -1,0 +1,44 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Teaching Library",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:0"
+    }
+  ],
+  "paths": {
+    "/library/volumes/{volume_id}": {
+      "get": {
+        "operationId": "volume_read",
+        "parameters": [
+          {
+            "name": "volume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "volume-a",
+                "volume-b"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic approved read"
+          },
+          "401": {
+            "description": "Synthetic unauthenticated"
+          },
+          "403": {
+            "description": "Synthetic forbidden"
+          }
+        }
+      }
+    }
+  }
+}
