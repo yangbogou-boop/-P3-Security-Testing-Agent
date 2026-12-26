@@ -1,0 +1,26 @@
+{
+  "approved_case_ids": [
+    "north-bolt-owner",
+    "south-washer-control",
+    "south-washer-other",
+    "north-bolt-guest"
+  ],
+  "budget": {
+    "concurrency": 1,
+    "logical_timeout_seconds": 90,
+    "max_checks": 4,
+    "version": "sample-budget-v1"
+  },
+  "format": "p3-synthetic-scope-v1",
+  "input_sha256": {
+    "fixture": "51514671f3004872b89f55ef634e0f53d499296dbd3d8be2a28bcad2515b18ee",
+    "openapi": "e4540f8ff4204e9f18b39e4b279d8acf6383e4efd2db3c0804ad88bcda3a59e5",
+    "oracle": "f2b75fce751b3363bbd73f87da8715be31ca4de61bff73d1faad11a837bedfdd"
+  },
+  "mode": "offline-synthetic",
+  "reference": "warehouse-example",
+  "reviewer": "synthetic-example",
+  "valid_from": 0,
+  "valid_until": 1893456000,
+  "version": "v1"
+}

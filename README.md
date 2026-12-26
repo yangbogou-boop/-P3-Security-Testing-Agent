@@ -2,9 +2,26 @@
 
 **Security Testing Agent（离线模拟版）**面向软件验收阶段的**黑盒 HTTP JSON API 安全检查**：提供受独立授权控制的离线模拟执行，以及基于已有证据的只读评价。项目强调**声明目标、授权边界、确定性策略、Controller 强制控制与证据留痕**。
 
-当前交付范围为**离线模拟与只读评价**；真实 HTTP 组件已存在但尚未获得执行授权，本项目**未在真实系统上执行安全测试**。
+当前课程受限交付范围为**离线模拟、只读证据复核，以及显式选择的自有本机回环教学 HTTP 实验**。未在真实外部或第三方业务系统上执行安全测试；本机教学实验不代表正式授权、实际公网安全认证或独立安全验收全部通过。阶段 3 R1 整改后的独立安全实跑复验为 **NOT_REPERFORMED（未重新执行、仍未独立验证）**；原因、已执行检查及交付限制见[阶段 3 课程交付与独立复验状态](docs/P3_contract_live_lab_stage3.md#课程交付与独立复验状态2026-12-26)。
 
 [项目文档索引](docs/INDEX.md)是仓库级唯一总入口，本页只提供概要导航。
+
+新增[契约驱动离线验证（阶段 2）](docs/P3_contract_driven_stage2.md)，使用受限 OpenAPI、独立 oracle、声明式合成夹具和显式选择的批准范围；新旧入口分离，仍为无网模拟，不表示真实系统验收。
+另有显式实验入口：[自有环回教学 HTTP 验证（阶段 3）](docs/P3_contract_live_lab_stage3.md)。由 Controller 对自有本机服务执行受限真实 GET，并绑定独立 oracle 和实际服务端见证；不接受外部目标，不代表教师授权或公网安全认证。旧离线主线不改变。
+
+## 固定配置 / 硬编码分类与版本边界
+
+**不能把历史冻结契约、受限安全配置和预设测试结论混为一谈。** 仓库并非“硬编码全部清零”；审查当前新增能力时，应先区分实际调用的版本和入口。以下项目有明确保留目的或适用限制：
+
+| 类别 | 代码位置与入口 | 审查口径 |
+| --- | --- | --- |
+| V1 固定历史契约与响应断言 | [contract.py](src/security_core/http/contract.py) 的 `base_checks()` 六项固定检查、[protocol.py](src/security_core/http/protocol.py) 固定 Canary、[scenario_acceptance.py](src/security_core/scenario_acceptance.py) 的固定六项历史业务场景与预期矩阵；`delivery offline` 仍是正式可运行的离线入口。 | 这些固定业务值确实仍存在并参与 V1 模拟；为课程历史复现、原有验收和证据/契约兼容而冻结，未物理删除。不能把它们当作新版动态输入或面向未知接口的泛化证明。 |
+| 阶段 2 数据驱动的离线 V2 | [openapi_contract.py](src/security_core/http/openapi_contract.py)、[declarative_fixture.py](src/security_core/http/declarative_fixture.py)、[contract_driven.py](src/security_core/http/contract_driven.py)；`delivery contract-plan / contract-offline / contract-check`。 | 从实际提交的有限 OpenAPI、独立 Oracle、声明式合成夹具与明确选择的合成批准范围生成检查并复核证据，不从 V1 六项矩阵复制检查或预设结论。NO_NETWORK_SIMULATION，不能作为真实 HTTP 执行。 |
+| 阶段 3 自有回环 HTTP | [live_lab_scope.py](src/security_core/http/live_lab_scope.py)、[contract_live_lab.py](src/security_core/http/contract_live_lab.py)、[live_lab_transport.py](src/security_core/http/live_lab_transport.py)、[live_lab_evidence.py](src/security_core/http/live_lab_evidence.py)；`delivery contract-live-lab / contract-live-check`。 | 采用独立 Oracle 与声明数据、显式批准范围、实际本机客户端观测及 Handler 见证重新导出结果。仅允许自有、同进程、数字 IPv4 回环教学服务。正式证据 v2；旧开发 v1 不重新解释。独立安全实跑复验仍未重新执行。 |
+| 有意的安全不变量与有限语法 | 受限 OpenAPI 3.0/3.1 JSON 子集，只读 GET、回环、明确状态语义（200/401/403）、有限路径参数/枚举、输入和证据字节上限、独立 Controller 授权、明确批准候选清单、预算/并发/撤权和终态限制。 | 这些固定约束用于安全范围和回归可复现，不是业务答案；未知/不支持语法、超限或无授权必须拒绝，不放宽自动测试范围。 |
+| 禁止预设测试结果和虚假泛化 | 新执行器不得复制 Oracle 的预期答案作为实际响应，不接受浏览器自述判分；独立证据核验和受限规则分别计算结果。 | 测试夹具有人工独立声明的预期值用于校验，但不能伪造观测、将样例全通过解释为任意 API 全通过，或把缺失真值/响应/见证当作 PASS。 |
+
+**仍未重构或不支持：**旧原型 [src/main.py](src/main.py)、[agent_planner.py](src/planner/agent_planner.py)、[gateway.py](src/controller/gateway.py)，V1 固定历史业务矩阵、历史兼容重复工具均保留；完整 OpenAPI 规范、复杂引用/组合 schema、多服务/非回环、任意真实 API、写操作、状态依赖攻防、完整第三方真实系统验收均不在当前支持范围内。更多边界见[阶段 2 设计与限制](docs/P3_contract_driven_stage2.md)和[阶段 3 证据与交付状态](docs/P3_contract_live_lab_stage3.md)。因此本项目结论是有限契约驱动能力与历史兼容并存，而不是全仓库硬编码已经消除或通用性已获证明。
 
 ## Web 证据展示与辅助分析
 
@@ -31,7 +48,7 @@ python .\web\start_demo.py --setup
 | 使用阶段 | 集成测试与交付前验收 |
 | 被测对象 | 本地隔离的合成 HTTP JSON API（黑盒，不要求被测系统源码） |
 | 要解决的问题 | 授权边界是否被强制执行、拒绝是否有据可查、工具自身是否会越权派发 |
-| 当前交付范围 | 离线模拟（`NO_NETWORK_SIMULATION`）与只读评价 |
+| 当前交付范围 | 离线模拟（`NO_NETWORK_SIMULATION`）、只读评价及显式自有回环教学 HTTP 实验；独立安全实跑复验仍未完成 |
 | 技术栈 | Python 3.9+。核心使用标准库，Web 本地服务依赖见 [依赖清单](web/requirements.txt) |
 
 核心工程思路：
@@ -159,6 +176,7 @@ python -m security_core.scenario_acceptance --run $runDir --all
 - **历史执行版本未完全绑定**：36 次实验为 `NOT_FULLY_BOUND`，不能声称归档结果等于当前 HEAD 行为。
 - **人工成本未测**：准备与复核时间为 `NOT_MEASURED`，不作为总成本或性价比结论。
 - **V1 固定契约与硬编码边界**：V1 保留固定的 `127.0.0.1` 目标、6 条 `base_checks()` 与 Canary 响应断言，是为了保护首轮离线基线与既有 `scope_digest`/历史证据兼容，并将安全上限（如回环限制、8 项试跑基准）与待消除业务硬编码（见[硬编码分类统计](review/P3_reviewed_evidence_v2_design_review.md#61-硬编码分类统计)）区分管理；契约驱动的 [V2 框架](docs/P3_reviewed_runtime_v2.md)已保留但暂缓正式替代 V1，`scenario_acceptance.py` 复制矩阵等耦合问题留待后续演进消除。
+- **新版契约适配与固定安全不变量**：阶段 2 与阶段 3 从有限 OpenAPI、独立 oracle、显式范围与预算及独立测试数据推导可执行候选，不将 V1 固定六项或 Canary 结果当作新业务判据。环回目标、只读 GET、明确状态语义（200/401/403）、有限 path/query 文法、正向对照、独立 Controller 授权/并发/停止条件、证据大小上限、严格 JSON 和类型门禁仍是安全不变量或受限协议，不是预设业务得分。未知或不支持字段、超出契约/授权、缺失证据均不能推广为未知接口已覆盖或真实系统 PASS；这不是任意 OpenAPI 或全功能通用 API 安全扫描器。历史 V1 固定路径及原证据不变。
 - **教师审批未完成**：正式评分契约与班级预算冻结尚未取得；ADR-005 的内部接受不等于教师批准或课程验收。
 
 本仓库不授予任何真实目标执行许可；涉及真实 HTTP 的步骤须另行取得授权。

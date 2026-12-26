@@ -1,0 +1,68 @@
+{
+  "info": {
+    "title": "Warehouse inventory",
+    "version": "1"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/stock/{warehouse}/{sku}": {
+      "get": {
+        "operationId": "inventory.inspect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "warehouse",
+            "required": true,
+            "schema": {
+              "enum": [
+                "north",
+                "south"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sku",
+            "required": true,
+            "schema": {
+              "enum": [
+                "bolt",
+                "washer"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "enum": [
+                "brief",
+                "detail"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permitted"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission denied"
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18761"
+    }
+  ]
+}

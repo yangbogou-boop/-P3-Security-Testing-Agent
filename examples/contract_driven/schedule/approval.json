@@ -1,0 +1,26 @@
+{
+  "approved_case_ids": [
+    "jan-lead",
+    "jan-technician",
+    "health-staff",
+    "health-guest"
+  ],
+  "budget": {
+    "concurrency": 1,
+    "logical_timeout_seconds": 90,
+    "max_checks": 4,
+    "version": "sample-budget-v1"
+  },
+  "format": "p3-synthetic-scope-v1",
+  "input_sha256": {
+    "fixture": "0e4ae1023a707b5c6b94b79ea08b889f1a2f5a0d02edc693bd3ab73310ee172d",
+    "openapi": "bbf41da29798e4fd48bcca8effee7d40487c4526fb0d0846b8352e7f54dd491f",
+    "oracle": "8e54b1323c4c4170d8c64772c561f3edeed1ae1f10b8baadc5eb57feccefe038"
+  },
+  "mode": "offline-synthetic",
+  "reference": "schedule-example",
+  "reviewer": "synthetic-example",
+  "valid_from": 0,
+  "valid_until": 1893456000,
+  "version": "v1"
+}

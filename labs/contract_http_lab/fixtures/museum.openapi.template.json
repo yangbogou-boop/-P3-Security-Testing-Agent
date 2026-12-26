@@ -1,0 +1,98 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Teaching Museum (holdout)",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:0"
+    }
+  ],
+  "paths": {
+    "/museum/exhibits/{exhibit_code}/labels/{locale}": {
+      "get": {
+        "operationId": "exhibit_label",
+        "parameters": [
+          {
+            "name": "exhibit_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "obj-a",
+                "obj-b"
+              ]
+            }
+          },
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "zh"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic approved read"
+          },
+          "401": {
+            "description": "Synthetic unauthenticated"
+          },
+          "403": {
+            "description": "Synthetic forbidden"
+          }
+        }
+      }
+    },
+    "/museum/schedule/{day}": {
+      "get": {
+        "operationId": "museum_schedule",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "fri"
+              ]
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "desk",
+                "api"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic approved read"
+          },
+          "401": {
+            "description": "Synthetic unauthenticated"
+          },
+          "403": {
+            "description": "Synthetic forbidden"
+          }
+        }
+      }
+    }
+  }
+}

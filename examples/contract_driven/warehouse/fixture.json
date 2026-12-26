@@ -1,0 +1,70 @@
+{
+  "contract_version": "v1",
+  "denial_fields": {
+    "401": {
+      "notice": "Sign In First"
+    },
+    "403": {
+      "notice": "Not Assigned"
+    }
+  },
+  "fixture_id": "warehouse-memory",
+  "format": "p3-declarative-fixture-v1",
+  "identities": [
+    {
+      "credential_ref": null,
+      "identity_ref": "visitor",
+      "role": "guest"
+    },
+    {
+      "credential_ref": "fixture/storekeeper",
+      "identity_ref": "storekeeper",
+      "role": "operator"
+    },
+    {
+      "credential_ref": "fixture/warehouse-auditor",
+      "identity_ref": "auditor",
+      "role": "audit"
+    }
+  ],
+  "resources": [
+    {
+      "allowed_identities": [
+        "storekeeper",
+        "auditor"
+      ],
+      "fields": {
+        "quantity": "18",
+        "unit": "boxes"
+      },
+      "operation_id": "inventory.inspect",
+      "path_params": {
+        "sku": "bolt",
+        "warehouse": "north"
+      },
+      "query": {
+        "view": "brief"
+      },
+      "resource_id": "north-bolt-brief"
+    },
+    {
+      "allowed_identities": [
+        "auditor"
+      ],
+      "fields": {
+        "quantity": "42",
+        "warehouse_name": "Southern Depot"
+      },
+      "operation_id": "inventory.inspect",
+      "path_params": {
+        "sku": "washer",
+        "warehouse": "south"
+      },
+      "query": {
+        "view": "detail"
+      },
+      "resource_id": "south-washer-detail"
+    }
+  ],
+  "version": "fixture-v1"
+}

@@ -1,0 +1,56 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Teaching Facilities",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:0"
+    }
+  ],
+  "paths": {
+    "/facilities/{zone_id}/status": {
+      "get": {
+        "operationId": "zone_status",
+        "parameters": [
+          {
+            "name": "zone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "detail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic approved read"
+          },
+          "401": {
+            "description": "Synthetic unauthenticated"
+          },
+          "403": {
+            "description": "Synthetic forbidden"
+          }
+        }
+      }
+    }
+  }
+}
