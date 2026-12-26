@@ -32,6 +32,7 @@ REQUIRED_TEST_PREFIXES = {
         "ir07b.regression.Integration.",
         "ir07_web_pending_criteria.WebPendingAcceptanceCriteria.",
         "test_contract_review.ContractReviewWebTests.",
+        "test_contract_workbench.ContractWorkbenchTests.",
         "test_teaching_demo.TeachingDemoTests.",
     ),
 }
@@ -161,6 +162,7 @@ def main():
             for mode in ("normal","defects","integration","live"):
                 subprocess.run([node,"web/ir07b/exports.cjs",mode], check=True)
             subprocess.run([node,"web/ir07b/offline.cjs"], check=True)
+            subprocess.run([node,"web/ir07b/workbench.cjs"], check=True)
         else:
             python_tests(group)
     print("PASS",group)

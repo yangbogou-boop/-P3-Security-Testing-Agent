@@ -19,6 +19,7 @@ from model_storage import DemoState, key_valid
 from task_registry import Registry, RegistryError
 from task_snapshot import parse_strict_json
 from contract_review import ContractReviewError, MAX_REQUEST as CONTRACT_REVIEW_MAX_REQUEST, review_contract
+from contract_workbench import ContractWorkbench, MAX_ARCHIVE_REQUEST
 import hashlib
 
 ROOT = Path(__file__).resolve().parent
@@ -70,6 +71,7 @@ def create_app(port=8765, state=None):
     state = DemoState() if state is None else state
     registry = Registry(state.directory, ROOT / "data_provenance.json")
     registry.recover()
+    workbench = ContractWorkbench()
     settings_notice = None
     connection = None
 
@@ -164,6 +166,41 @@ def create_app(port=8765, state=None):
     async def contract_review(request: Request):
         # Independent from V1 task registry, models and saved state.
         return review_contract(await body(request, CONTRACT_REVIEW_MAX_REQUEST))
+
+    @app.get("/api/contract-workbench")
+    async def contract_workbench_index():
+        return workbench.catalogue()
+
+    @app.post("/api/contract-workbench/preview")
+    async def contract_workbench_preview(request: Request):
+        return workbench.preview(await body(request, MAX_ARCHIVE_REQUEST))
+
+    @app.post("/api/contract-workbench/run")
+    async def contract_workbench_run(request: Request):
+        return workbench.execute(await body(request, 4096))
+
+    @app.post("/api/contract-workbench/import")
+    async def contract_workbench_import(request: Request):
+        return workbench.import_archive(await body(request, MAX_ARCHIVE_REQUEST))
+
+    @app.get("/api/contract-workbench/run/{run_id}")
+    async def contract_workbench_replay(run_id: str):
+        return workbench.replay(run_id)
+
+    @app.get("/api/contract-workbench/run/{run_id}/archive")
+    async def contract_workbench_archive(run_id: str):
+        return Response(workbench.archive(run_id), media_type="application/zip",
+                        headers={"Content-Disposition": 'attachment; filename="'+run_id+'.zip"'})
+
+    @app.get("/api/contract-workbench/sample/{sample_id}/archive")
+    async def contract_workbench_sample_archive(sample_id: str):
+        return Response(workbench.sample_archive(sample_id), media_type="application/zip",
+                        headers={"Content-Disposition": 'attachment; filename="synthetic-'+sample_id+'.zip"'})
+
+    @app.post("/api/contract-workbench/compare")
+    async def contract_workbench_compare(request: Request):
+        return workbench.compare(await body(request, 4096))
+
 
     @app.get("/api/registry")
     async def registry_index():
