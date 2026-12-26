@@ -73,6 +73,19 @@ def main(argv=None):
     target.add_argument('--run')
     offline.add_argument('--mode',choices=MODES,default='good')
     offline.add_argument('--fault',choices=[f for f in FAULTS if f])
+    # Opt-in stage 2: bounded, reviewed contract-driven memory execution.
+    for command, help_text in (
+            ('contract-plan', '[Read-only] Validate OpenAPI, fixture, independent oracle and synthetic scope'),
+            ('contract-check', '[Read-only] Recompute contract source binding against a V2 run'),
+            ('contract-offline', '[Experimental / V2] Execute explicitly selected reviewed synthetic scope in memory')):
+        scoped = sub.add_parser(command, help=help_text)
+        for name in ('openapi', 'oracle', 'fixture', 'approval'):
+            scoped.add_argument('--' + name, required=True)
+        if command == 'contract-offline':
+            scoped.add_argument('--approved-sha256', required=True)
+            scoped.add_argument('--output', required=True)
+        if command == 'contract-check':
+            scoped.add_argument('--run', required=True)
     compare=sub.add_parser('compare', help='[Research] Paired Fixed vs Dynamic synthetic comparison (Fixed is engineering default, not proven optimal)');compare.add_argument('--output',required=True)
     compare.add_argument('--repeats',type=int,default=3)
     validate=sub.add_parser('validate', help='[Read-only] Validate http-local config schema (grants no permission)');validate.add_argument('config')
@@ -84,6 +97,39 @@ def main(argv=None):
     side=sub.add_parser('evidence-check', help='[Read-only] Inspect C-3D sidecar evidence directory');side.add_argument('directory')
     args=parser.parse_args(argv)
     try:
+        if args.command in ('contract-plan', 'contract-offline', 'contract-check'):
+            from .http.contract_driven import compile_bundle, execute, plan, verify_input_binding
+            from .http.openapi_contract import local_bytes
+            from .models import InvalidInput
+            try:
+                inputs = tuple(local_bytes(getattr(args, name)) for name in
+                               ('openapi', 'oracle', 'fixture', 'approval'))
+                if args.command == 'contract-check':
+                    result = verify_input_binding(args.run, *inputs)
+                else:
+                    bundle = compile_bundle(*inputs)
+                    if args.command == 'contract-plan':
+                        result = plan(bundle)
+                    else:
+                        result = execute(bundle, selected_approval_sha256=args.approved_sha256,
+                                         output=args.output)
+            except InvalidInput as error:
+                # Exceptions in this lane are generated locally by validators.
+                # Do not echo arbitrary input or filesystem values.
+                label = str(error)
+                import re
+                if not re.fullmatch(r'[A-Z][A-Z0-9_]{0,79}', label):
+                    label = 'INVALID_CONTRACT_INPUT'
+                print(json.dumps(dict(error=label, network_status='NO_NETWORK_SIMULATION')))
+                return 2
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+                print(json.dumps(dict(error='INVALID_CONTRACT_INPUT_OR_INCOMPLETE_BINDING',
+                                      network_status='NO_NETWORK_SIMULATION')))
+                return 2
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            incomplete_binding = (args.command != 'contract-plan'
+                                  and result.get('input_binding') != 'CONSISTENT')
+            return 1 if incomplete_binding or _command_failed(result) else 0
         if args.command=='offline':
             from .offline_summary import summarize, render, output_directory
             if args.run and (args.mode!='good' or args.fault):

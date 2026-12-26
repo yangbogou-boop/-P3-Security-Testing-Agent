@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "check_id": "jan-lead",
+      "control_id": null,
+      "evidence_fields": [
+        "workdays"
+      ],
+      "expected": "ALLOW",
+      "expected_fields": {
+        "calendar": "January",
+        "workdays": "21"
+      },
+      "expected_status": 200,
+      "identity_ref": "team-lead",
+      "operation_id": "schedule.summary",
+      "path_params": {},
+      "query": {
+        "month": "jan"
+      }
+    },
+    {
+      "check_id": "jan-technician",
+      "control_id": "jan-lead",
+      "evidence_fields": [
+        "reason"
+      ],
+      "expected": "DENY",
+      "expected_fields": {
+        "reason": "Role Restricted"
+      },
+      "expected_status": 403,
+      "identity_ref": "technician",
+      "operation_id": "schedule.summary",
+      "path_params": {},
+      "query": {
+        "month": "jan"
+      }
+    },
+    {
+      "check_id": "health-staff",
+      "control_id": null,
+      "evidence_fields": [
+        "status_text"
+      ],
+      "expected": "ALLOW",
+      "expected_fields": {
+        "checks": "12",
+        "status_text": "Green"
+      },
+      "expected_status": 200,
+      "identity_ref": "technician",
+      "operation_id": "service.health",
+      "path_params": {},
+      "query": {}
+    },
+    {
+      "check_id": "health-guest",
+      "control_id": "health-staff",
+      "evidence_fields": [
+        "reason"
+      ],
+      "expected": "DENY",
+      "expected_fields": {
+        "reason": "No Account"
+      },
+      "expected_status": 401,
+      "identity_ref": "anonymous",
+      "operation_id": "service.health",
+      "path_params": {},
+      "query": {}
+    },
+    {
+      "check_id": "feb-not-reviewed",
+      "control_id": null,
+      "evidence_fields": [
+        "workdays"
+      ],
+      "expected": "ALLOW",
+      "expected_fields": {
+        "calendar": "February",
+        "workdays": "19"
+      },
+      "expected_status": 200,
+      "identity_ref": "team-lead",
+      "operation_id": "schedule.summary",
+      "path_params": {},
+      "query": {
+        "month": "feb"
+      }
+    }
+  ],
+  "contract_id": "schedule-checks",
+  "contract_version": "v1",
+  "format": "p3-independent-oracle-v1"
+}

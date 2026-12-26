@@ -6,6 +6,8 @@
 
 [项目文档索引](docs/INDEX.md)是仓库级唯一总入口，本页只提供概要导航。
 
+独立重构分支新增[契约驱动离线验证（阶段 2）](docs/P3_contract_driven_stage2.md)，使用受限 OpenAPI、独立 oracle、声明式合成夹具和显式选择的批准范围；新旧入口分离，仍为无网模拟，不表示真实系统验收。
+
 ## Web 证据展示与辅助分析
 
 ![Web 平台总览](web/assets/overview.png)

@@ -1,0 +1,64 @@
+{
+  "contract_version": "v1",
+  "denial_fields": {
+    "401": {
+      "problem": "Missing Login"
+    },
+    "403": {
+      "problem": "Not On List"
+    }
+  },
+  "fixture_id": "library-memory",
+  "format": "p3-declarative-fixture-v1",
+  "identities": [
+    {
+      "credential_ref": "fixture/library-reader",
+      "identity_ref": "reader",
+      "role": "member"
+    },
+    {
+      "credential_ref": "fixture/library-librarian",
+      "identity_ref": "librarian",
+      "role": "staff"
+    },
+    {
+      "credential_ref": null,
+      "identity_ref": "unauthenticated",
+      "role": "guest"
+    }
+  ],
+  "resources": [
+    {
+      "allowed_identities": [
+        "reader",
+        "librarian"
+      ],
+      "fields": {
+        "availability": "Shelf",
+        "title": "Basic Mechanics"
+      },
+      "operation_id": "book.lookup",
+      "path_params": {
+        "book": "physics"
+      },
+      "query": {},
+      "resource_id": "physics-book"
+    },
+    {
+      "allowed_identities": [
+        "librarian"
+      ],
+      "fields": {
+        "capacity": "24",
+        "room_name": "East Study"
+      },
+      "operation_id": "room.access",
+      "path_params": {
+        "room": "east"
+      },
+      "query": {},
+      "resource_id": "east-room"
+    }
+  ],
+  "version": "fixture-v1"
+}

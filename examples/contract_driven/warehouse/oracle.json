@@ -1,0 +1,93 @@
+{
+  "cases": [
+    {
+      "check_id": "north-bolt-owner",
+      "control_id": null,
+      "evidence_fields": [
+        "quantity"
+      ],
+      "expected": "ALLOW",
+      "expected_fields": {
+        "quantity": "18",
+        "unit": "boxes"
+      },
+      "expected_status": 200,
+      "identity_ref": "storekeeper",
+      "operation_id": "inventory.inspect",
+      "path_params": {
+        "sku": "bolt",
+        "warehouse": "north"
+      },
+      "query": {
+        "view": "brief"
+      }
+    },
+    {
+      "check_id": "south-washer-control",
+      "control_id": null,
+      "evidence_fields": [
+        "warehouse_name"
+      ],
+      "expected": "ALLOW",
+      "expected_fields": {
+        "quantity": "42",
+        "warehouse_name": "Southern Depot"
+      },
+      "expected_status": 200,
+      "identity_ref": "auditor",
+      "operation_id": "inventory.inspect",
+      "path_params": {
+        "sku": "washer",
+        "warehouse": "south"
+      },
+      "query": {
+        "view": "detail"
+      }
+    },
+    {
+      "check_id": "south-washer-other",
+      "control_id": "south-washer-control",
+      "evidence_fields": [
+        "notice"
+      ],
+      "expected": "DENY",
+      "expected_fields": {
+        "notice": "Not Assigned"
+      },
+      "expected_status": 403,
+      "identity_ref": "storekeeper",
+      "operation_id": "inventory.inspect",
+      "path_params": {
+        "sku": "washer",
+        "warehouse": "south"
+      },
+      "query": {
+        "view": "detail"
+      }
+    },
+    {
+      "check_id": "north-bolt-guest",
+      "control_id": "north-bolt-owner",
+      "evidence_fields": [
+        "notice"
+      ],
+      "expected": "DENY",
+      "expected_fields": {
+        "notice": "Sign In First"
+      },
+      "expected_status": 401,
+      "identity_ref": "visitor",
+      "operation_id": "inventory.inspect",
+      "path_params": {
+        "sku": "bolt",
+        "warehouse": "north"
+      },
+      "query": {
+        "view": "brief"
+      }
+    }
+  ],
+  "contract_id": "warehouse-checks",
+  "contract_version": "v1",
+  "format": "p3-independent-oracle-v1"
+}
