@@ -1,5 +1,7 @@
 # 02. LLM 应付测试、硬编码、伪独立与代码异味清单
 
+> **2026-12-27 版本校准（只读文档核对）**：本页原审核正文及缺陷编号保留，不是现版全部能力的重新审核。该组报告最迟已随 `18ec24c` 入库，最近既有状态同步截止 `b6098b9`；原始实查基线不能仅由入库 SHA 反推。后续正式工程基线 `a189126` 和仅 README 增量的 `cac95cd` 已包含 [有限契约驱动离线阶段 2](../docs/P3_contract_driven_stage2.md)及[自有本机回环 CLI 阶段 3](../docs/P3_contract_live_lab_stage3.md)，Web 仅复核阶段 3 已有原件。旧 V1 六项契约及 Canary 作为历史兼容保留；任意外部目标、完整 OpenAPI 泛化、原真实目标 14 项验收、结构性缺陷关闭均不能由这些新增入口推定。阶段 3 作者开发验证与普通回归不是独立安全复验，整改后独立安全实跑仍 `NOT_REPERFORMED`；未合并候选 A/B 及尚未接入的网页执行 C 不属于已发布执行能力。阅读下文时以其原审查对象定位，勿把“仅固定模拟／无契约驱动／无真实网络执行”的历史结论机械套用于新版有限入口；也不将部分改进夸大成缺陷全闭合。参见[当前仓库说明](../README.md#阶段-3-网页执行缺口与后续门禁2026-12-27)。
+
 > **状态同步说明（2026-12-26）**：正文保留原始审核时的路径与行号（当时主包名为 `src/p3_core/`，现已迁至 `src/security_core/`）。对照最新代码：
 > - **已修复**：`experiments.py` 的 `actual_unauthorized_dispatches` 已改为 `None` + `'NOT_MEASURED'`（`c64000b`）；`scenario_acceptance.py` 畸形豁免单全局掩盖 `FAIL` 已修复；`self_assessment.py` / `execution_binding.py` / Web（`task_snapshot.py`、`task_registry.py`、`local_app.py`）已补齐严格 JSON 有限数与重复键检查（后者直接复用 `contract.strict_json`）；`tests/test_ir07_architecture_convergence.py` 的 `__doc__` 文案断言已替换为行为断言；`tools/verify_offline.py`、`exports.cjs`、`offline.cjs` 已移除单一 Windows Chrome 绝对路径假设。
 > - **仍开放**：`contract.py` 固定 6 行 `base_checks()`、`protocol.py` 写死路径与 Canary 断言、`scenario_acceptance.py` 与 `test_ir09e_v2_independent_oracle.py` 的复制矩阵、`reviewed_metrics.py` 不可核验指标、多套 JSON/哈希/路径工具并存，以及 `web/model_clients.py` 模板键名选择定位。

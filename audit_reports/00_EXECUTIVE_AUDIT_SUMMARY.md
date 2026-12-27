@@ -1,5 +1,7 @@
 # P3 项目独立架构与 QA 审核总览报告
 
+> **2026-12-27 版本校准（只读文档核对）**：本页原审核正文及缺陷编号保留，不是现版全部能力的重新审核。该组报告最迟已随 `18ec24c` 入库，最近既有状态同步截止 `b6098b9`；原始实查基线不能仅由入库 SHA 反推。后续正式工程基线 `a189126` 和仅 README 增量的 `cac95cd` 已包含 [有限契约驱动离线阶段 2](../docs/P3_contract_driven_stage2.md)及[自有本机回环 CLI 阶段 3](../docs/P3_contract_live_lab_stage3.md)，Web 仅复核阶段 3 已有原件。旧 V1 六项契约及 Canary 作为历史兼容保留；任意外部目标、完整 OpenAPI 泛化、原真实目标 14 项验收、结构性缺陷关闭均不能由这些新增入口推定。阶段 3 作者开发验证与普通回归不是独立安全复验，整改后独立安全实跑仍 `NOT_REPERFORMED`；未合并候选 A/B 及尚未接入的网页执行 C 不属于已发布执行能力。阅读下文时以其原审查对象定位，勿把“仅固定模拟／无契约驱动／无真实网络执行”的历史结论机械套用于新版有限入口；也不将部分改进夸大成缺陷全闭合。参见[当前仓库说明](../README.md#阶段-3-网页执行缺口与后续门禁2026-12-27)。
+
 > **状态同步说明（2026-12-26，对照 `c64000b` 及后续收口）**：本组报告保留原始独立审核正文作为历史记录。仓库已在 `18ec24c` 将主包从 `src/p3_core/` 重命名为 `src/security_core/`；在 `c64000b` 中已修复 `actual_unauthorized_dispatches` 零值混淆（改为 `None` + `NOT_MEASURED`）、`reviewed_snapshot.expected_status` 按名称判断、JSON `parse_float` 溢出及 `build_request` 候选集守卫；后续整改又补齐 `self_assessment` / `execution_binding` / Web `strict_json` 有限数与重复键防护、移除 `tests/test_ir07_architecture_convergence.py` 的 `__doc__` 文案断言、补齐 `test_evaluator.py` UTF-8 读取并改进跨平台 Chrome 发现。**V1 六项固定契约/Canary 耦合、无真实外部 HTTP 执行、元审计层代码占比过高、历史原型留存以及多份 `strict_json` 并行维护等结构性问题仍未解决**，阅读时请勿将已修复的局部项与仍开放的架构项混淆。
 
 > **审核立场与方法论**：本组报告以独立架构师与 QA 负责人视角编写，**刻意排除**项目内所有 AI 生成的总结文档、审核声明、自评结论与运行日志声明（如 `docs/`、`review/`、`README.md` 中的完成度宣称），**仅依据实际源代码、测试代码、工具脚本、原始数据文件以及原始问题边界（`brief/P3_problem_frame.md`）** 进行独立技术判断。

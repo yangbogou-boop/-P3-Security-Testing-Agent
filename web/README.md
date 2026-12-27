@@ -66,6 +66,8 @@ SQLite 位于本机用户数据目录 %LOCALAPPDATA%/P3-Agent-Web（本轮兼容
 
 **阶段 3：本机真实 HTTP 靶场（正式证据 v2）。** 在同一复核入口显式切换为“阶段 3 · 本机真实 HTTP 靶场”。选择从 [阶段 3 本机回环实验](../docs/P3_contract_live_lab_stage3.md) 生成的**同一个正式 v2 运行目录**的 11 份文件（旧开发 v1 证据明确拒绝），可一次选齐：openapi.json、oracle.json、scope.json、service_declaration.json、approval.json、events.jsonl、client_observations.json、server_witness.json、host_diagnostics.json、report.json、manifest.json。或者分别选取。服务端仅在临时目录复制并调用与 contract-live-check 相同的 verify_live_run 核验器，从独立源输入、控制器账本、客户端观测、Handler 见证及诊断重新导出报告并核对原件哈希，绝不向归档地址发送请求。与 V2 模拟结果、V1 历史任务分开呈现；展示实际授权尝试、连接、首发、完整送入 socket、响应、关联、Handler 请求、独立记录的实际应用入口次数和保留见证条数，以及逐候选预期、实际观测状态、已审核字段投影、证据摘要和见证状态。完整发送不等于业务处理；主机入口计数独立于见证条数，但不证明成功处理或响应送达。见证缺失时可关联处理数未知，不能从零见证推出零应用入口；未批准项不计作失败；不完整/见证不确定的有效归档结论保持 INCONCLUSIVE，缺失或不匹配原件拒绝展示。OS 独立发送证明未测，真实外部授权与来源真实性未认证，总评 null、人工签署 pending。
 
+阶段 3 既有开发运行的实际原件尚未入公开 Git 树，浏览器只复核用户已合法取得的完整同次原件；没有材料或访问授权时不显示为成功。详见[归档与交付限制](../docs/P3_contract_live_lab_stage3.md#原件归档与交付限制2026-12-27)。
+
 实际回环 Web 专项（需本地 Web Python 环境，单独执行，不纳入禁止网络的离线发现）：
 
 ~~~powershell
@@ -108,8 +110,8 @@ python -I -B tools/verify_offline.py browser
 
 浏览器组另需 Node 22 和已安装的 Chrome。优先使用 `CHROME_PATH`，其次自动探测 `PATH` 与 Windows/macOS/Linux 标准安装位置。PLAYWRIGHT_CORE 可覆盖本地模块位置。统一入口将 `STA_PYTHON`（兼容旧 `P3_PYTHON`）设为当前解释器。环境变量统一使用新前缀 `STA_*`，旧 `P3_*` 仅作兼容回退；新旧并存且冲突时保守拒绝，不扩大权限。所有依赖就绪后执行 `python -I -B tools/verify_offline.py all`。缺套件、低于基线、重复、跳过、异常及缺少浏览器均以非零退出。单组成功只代表该组。
 
-- 当前 `b6098b9` 正式发现为核心 763 项、Web 36 项（`verify_offline.py` 最低基线门禁仍设为 686 / 31 并校验关键测试组前缀）。Web 组强制 IR-07 双模式测试走 Python 路径，无需 Node。直接执行 `python -I -B -X utf8 web/ir07b/regression.py defects` 可定位原反例，baseline、normal、integration 同为子集。
+- 历史提交 `b6098b9` 当时正式发现为核心 763 项、Web 36 项（`verify_offline.py` 最低基线门禁仍设为 686 / 31 并校验关键测试组前缀）。Web 组强制 IR-07 双模式测试走 Python 路径，无需 Node。直接执行 `python -I -B -X utf8 web/ir07b/regression.py defects` 可定位原反例，baseline、normal、integration 同为子集。
 - `node web/ir07b/exports.cjs integration` 使用进程内服务，normal、defects 分别检查正常和缺陷路径。live 复用下载断言，经 [本机驱动](ir07b/live.py) 两次运行正式 start_demo.py，使用临时用户目录、Mock 与随机回环端口。它复验六个场景（均核验三项过程规则与六项业务验收在详情、JSON 与 HTML 报告中的一致性及变更失效），不重复累计原判据，另核对错版评价附件的两种任务下载。独立运行 Node 时可用 `STA_PYTHON`（或旧 `P3_PYTHON`）指向虚拟环境解释器。
 - `node web/ir07b/offline.cjs` 直接打开单文件 HTML，检查 20 个场景（原 17 项过程规则场景 + 3 项六情境契约边界拒收场景）及两种真实下载。上述脚本使用临时浏览器上下文，关闭时移除下载。
-- 本轮受限课程交付普通回归实际发现核心 782 项、Web 50 项；原有最小发现门禁 686/31 不降低，并将新增契约核心、契约 Web 复核和教学一键加载测试组列为必需发现组。最低测试数用于发现完整性保护，不是安全得分或独立实跑结论。阶段 3 R1 整改后独立安全实跑仍为 NOT_REPERFORMED，详情见[课程交付限制](../docs/P3_contract_live_lab_stage3.md#课程交付与独立复验状态2026-12-26)。
+- 2026-12-26 正式工程基线 `a189126` 的受限课程交付普通回归实际发现核心 782 项、Web 50 项（Actions #72 三组成功）；后续 `cac95cd` 仅补 README，不把既往运行冒称新版本复验；原有最小发现门禁 686/31 不降低，并将新增契约核心、契约 Web 复核和教学一键加载测试组列为必需发现组。最低测试数用于发现完整性保护，不是安全得分或独立实跑结论。阶段 3 R1 整改后独立安全实跑仍为 NOT_REPERFORMED，详情见[课程交付限制](../docs/P3_contract_live_lab_stage3.md#课程交付与独立复验状态2026-12-26)。
 - [GitHub Actions 配置](../.github/workflows/ci_runner.yml) 分开运行核心与链接、Web、浏览器。仅在 GitHub 已启用 Actions、有可用运行器且发生匹配事件时执行。Gitee 镜像或本地仓库可运行同一入口，GitHub 配置不能证明 Gitee 已执行。

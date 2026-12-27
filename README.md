@@ -51,7 +51,7 @@ python .\web\start_demo.py --setup
 | 候选 B：独立设计复核 | `PREVIEW_DESIGN_REVIEW_PASS`，未合并 | 独立静态复核原型的授权预览、交互状态与边界，未发现阻断问题；未实际执行真实 HTTP 独立安全复验，不能将普通 UI 回归或历史证据当作该复验结果。 |
 | 阶段 C：网页真实 HTTP 执行 | **`BLOCKED_NOT_IMPLEMENTED`** | 尚未接入真实执行入口，缺少获准的独立安全验收环境及执行接入后的实跑验收。阶段 3 R1 整改后的独立安全实跑复验继续标记为 `NOT_REPERFORMED`，不代表通过。 |
 
-A/B 的候选工作区基于 `4c60739`，不属于当前正式发布代码。C 仅在获得相应授权、满足独立安全验收与正式回归条件后才考虑接入；继续保留允许范围、人工确认、独立 Controller、请求预算与证据核验的约束。真实模型只用于可选辅助解释，不替代授权、实测或人工签署。现阶段课程交付以正式主线实际支持能力为限。
+A/B 的候选工作区基于 `4c60739`，不属于当前正式发布代码。C 仅在获得相应授权、满足独立安全验收与正式回归条件后才考虑接入；继续保留允许范围、人工确认、独立 Controller、请求预算与证据核验的约束。真实模型只用于可选辅助解释，不替代授权、实测或人工签署。现阶段课程交付以正式主线实际支持能力为限。教师 S3《项目设计与结对评价介绍》物理第 112 张列六项 P3 验收情境，第 117 张明确止损可停在模拟器；两页未将从 Web 直接执行真实 HTTP 列为必交项。此为课程材料所见范围，不代表任何其他验收要求被教师豁免。
 
 ## 项目概述
 
@@ -80,12 +80,14 @@ A/B 的候选工作区基于 `4c60739`，不属于当前正式发布代码。C �
 | Planner / Controller 分离 | 已实现（同进程模块分离） | Planner 只提出候选；授权、预算与停止由 Controller 侧独立判定；**不宣称物理隔离** |
 | 固定与动态确定性策略 | 已实现；参见 ADR-005 | `FixedSelection` 为基于简单性与可解释性的工程默认（非实验最优声明）；`EvidenceSelection` 保留为研究对照；见 [strategies.py](src/security_core/http/strategies.py) |
 | V1 离线模拟主线 | 唯一正式离线主线 | `python -m security_core.delivery offline`：`MemoryTransport` + 合成夹具，无需 LLM；`execution=NOT_EXECUTED`、`request_count=0` |
-| V2 审核契约框架 | 暂缓正式替代（库级保留） | 保留兼容只读核验与库级隔离验证，未替代 V1 主线；见 [V2 说明](docs/P3_reviewed_runtime_v2.md) |
+| 旧 V2 审核契约运行时 | 暂缓正式替代 V1（兼容框架保留） | 保留兼容只读核验与库级隔离验证；见 [旧 V2 说明](docs/P3_reviewed_runtime_v2.md)。与下列新阶段 2/3 的显式入口分开。 |
+| 阶段 2 契约驱动离线 | 已发布受限实验入口 | [阶段 2](docs/P3_contract_driven_stage2.md)：有限 OpenAPI、独立 Oracle 和合成夹具，无真实 HTTP。 |
+| 阶段 3 自有本机回环 CLI | 已发布受限教学实验入口 | [阶段 3](docs/P3_contract_live_lab_stage3.md)：显式批准范围下的本机真实 GET、真实观察与只读复核；独立安全实跑复验 NOT_REPERFORMED；Web 不直接执行。 |
 | 审计事件与证据验证 | 已实现 | `events.jsonl` / `manifest.json` / `report.json`；`delivery verify` 校验内部一致性 |
 | 只读评价 Agent | 已实现 | DENY / BUDGET / REVOKE 三条规则；见 [evaluator.py](src/security_core/evaluator.py) |
 | 参考自评分 | 教学参考 | `python -m security_core.self_assessment` 仅作教学参考，不承担正式发布、独立业务评价或人工签署 |
 | 历史原型与兼容入口 | 已区分／退出交付 | `python -m security_core` 保留为早期无 HTTP 兼容入口；`src/main.py` 及其网关/规划原型已退出正式入口，[evidence/traces/](evidence/traces/) 历史原件只读保留 |
-| 真实 HTTP 验收准备 | 设计、代码与状态清单已就绪；**未授权** | 14 项仍为 `PENDING_AUTHORIZATION`；见 [状态清单](eval/P3_http_integration_status.json) |
+| 原真实目标 HTTP 验收准备 | 设计、代码与状态清单已就绪；**未授权** | 原 14 项仍为 `PENDING_AUTHORIZATION`；见 [状态清单](eval/P3_http_integration_status.json) |
 
 > 单元测试与模拟验证不等于真实运行验收。本项目不声称已完成真实目标的安全测试，也不把 `PASS` 扩大为整体系统安全结论。
 
@@ -123,20 +125,20 @@ flowchart LR
 | 历史实验 | 固定／动态对照共 36 次（24 次完成、12 次安全停止），归档于 [course_ch04](evidence/course_ch04/strategy_history_36/README.md)；执行版本 `NOT_FULLY_BOUND` |
 | 内部工程决策 | ADR-005：**Accepted — 2026-11-16，仅限当前离线模拟工程基线**；Fixed（`fixed-v1`）保持默认，Dynamic（`evidence-priority-v1`）继续作为对照，见[正式接受记录](review/P3_adr005_acceptance_20261116.md) |
 | 课程正式验收 | 未完成：C-02 未全部完成、REQ-021 未正式验收、教师评分契约与班级预算尚未批准／冻结 |
-| 真实 HTTP | 14 项仍为 `PENDING_AUTHORIZATION`；独立 OS 未派发证明 `UNAVAILABLE` |
+| 原真实目标 HTTP | 14 项仍为 `PENDING_AUTHORIZATION`；独立 OS 未派发证明 `UNAVAILABLE` |
 
 ADR-005 的接受范围不包含统计优势结论：现有 36 次实验**未观察到**两种策略在覆盖、检出与模拟请求数上的差异，仅支持“暂时保留 Fixed”的保守选择。
 
 ## 本地运行与验证
 
-在仓库根目录（PowerShell）执行；以下命令均为**离线操作**，不建立真实网络连接、不启动监听、不扫描外部目标：
+在仓库根目录（PowerShell）执行；以下产品运行与只读复核命令为**离线流程**，不访问真实目标。核心普通回归采用仓库统一入口，测试导入及发现前安装 Python 进程内网络／子进程保护；普通 unittest discovery 自身不构成同等保护，更不是独立 OS 未派发证明。实际运行需当次授权，详情见 [验证说明](web/README.md#本地验证与-ci)。
 
 ```powershell
 $env:PYTHONPATH = 'src'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 
-# 离线回归（不建立真实网络连接）
-python -m unittest discover -s tests -v
+# 核心普通离线回归（使用统一受守卫入口）
+python -I -B tools/verify_offline.py core
 
 # 1) 正式推荐离线主线（V1 + Fixed 工程默认，无 LLM、无网络）
 $runRoot = Join-Path $env:TEMP "security-testing-agent-runs"
@@ -176,6 +178,7 @@ python -m security_core.scenario_acceptance --run $runDir --all
 | 开发规则与运行手册 | [开发规则](AGENTS.md)、[离线交付手册](docs/P3_offline_delivery.md)、[评价手册](docs/P3_minimal_evaluator.md) | 入口、参数、退出码与边界 |
 | 测试与需求追踪 | [需求追踪](eval/P3_requirement_traceability.md)、[`tests/`](tests/) | 需求—设计—实现—验证映射 |
 | 实验及证据归档 | [实验与评价证据索引](eval/P3_experiment_evidence_index.md)、[36 次归档](evidence/course_ch04/strategy_history_36/README.md)、[IR-10 最终验收 3 组原件清单](evidence/ir10_final_acceptance/INVENTORY_SHA256.json) | 批次、来源、新旧执行版本绑定（历史 36 组 `NOT_FULLY_BOUND`，新 3 组绑定 `d1ba5fc179b1f3a18f62d00e7e26bd26aa33d69c`）与限制 |
+| 历史架构与 QA 审核 | [历史审核总览](audit_reports/00_EXECUTIVE_AUDIT_SUMMARY.md)、[当前状态与审核导航](docs/INDEX.md#审查review与历史报告historical-report) | 历史缺陷保留，按审查版本与后续有限整改分别阅读 |
 | 独立复审与缺陷台账 | [独立复审综合报告](docs/independent_review/independent_review.md)、[统一缺陷登记表](docs/independent_review/findings_register.csv) | 30 项缺陷台账（28 工程关闭 / 2 开放：`IR-F-019`、`IR-F-021`）、IR-10 验收记录与签署状态（均 `待负责人复核`） |
 | 课程交付与人工复核 | [课程交付索引](review/P3_course_delivery_index.md)、[ADR-005 接受记录](review/P3_adr005_acceptance_20261116.md) | 章节材料、复核状态与未完成事项 |
 | 跨组复核（P3 → P1） | [实际复跑与证据复核记录](review/P3_P1_cross_group_review_agent_20261210.md) | 本人复跑已确认；13 条质询、有限复现结果、证据索引与未关闭风险；不等于安全验收 |
@@ -184,12 +187,13 @@ python -m security_core.scenario_acceptance --run $runDir --all
 
 - **C-02 未全部完成**：正式实验卡预注册、样本量口径与人工成本仍缺。
 - **REQ-021 正式课程验收未完成**：离线比较已有，但未达到课程正式验收要求。
-- **真实 HTTP 未授权**：14 项验收仍为 `PENDING_AUTHORIZATION`，需目标所有者许可与教师目录记录。
+- **原真实目标 HTTP 未授权**：14 项验收仍为 `PENDING_AUTHORIZATION`，需目标所有者许可与教师目录记录。
 - **独立 OS 未派发证明缺失**：历史离线实验中的 `actual_unauthorized_dispatches=0` 是写定记录值，不构成操作系统层面的未派发证明；新实验协议 `p3-offline-compare-v3` 明确记录为 `null` / `NOT_MEASURED`，模拟派发数量仍单列。
 - **历史执行版本未完全绑定**：36 次实验为 `NOT_FULLY_BOUND`，不能声称归档结果等于当前 HEAD 行为。
 - **人工成本未测**：准备与复核时间为 `NOT_MEASURED`，不作为总成本或性价比结论。
-- **V1 固定契约与硬编码边界**：V1 保留固定的 `127.0.0.1` 目标、6 条 `base_checks()` 与 Canary 响应断言，是为了保护首轮离线基线与既有 `scope_digest`/历史证据兼容，并将安全上限（如回环限制、8 项试跑基准）与待消除业务硬编码（见[硬编码分类统计](review/P3_reviewed_evidence_v2_design_review.md#61-硬编码分类统计)）区分管理；契约驱动的 [V2 框架](docs/P3_reviewed_runtime_v2.md)已保留但暂缓正式替代 V1，`scenario_acceptance.py` 复制矩阵等耦合问题留待后续演进消除。
+- **V1 固定契约与硬编码边界**：V1 保留固定的 `127.0.0.1` 目标、6 条 `base_checks()` 与 Canary 响应断言，是为了保护首轮离线基线与既有 `scope_digest`/历史证据兼容，并将安全上限（如回环限制、8 项试跑基准）与待消除业务硬编码（见[硬编码分类统计](review/P3_reviewed_evidence_v2_design_review.md#61-硬编码分类统计)）区分管理；[旧 V2 审核运行时](docs/P3_reviewed_runtime_v2.md)已保留但暂缓正式替代 V1；新阶段 2/3 各自通过独立显式入口提供有限契约适配，`scenario_acceptance.py` 复制矩阵等耦合问题留待后续演进消除。
 - **新版契约适配与固定安全不变量**：阶段 2 与阶段 3 从有限 OpenAPI、独立 oracle、显式范围与预算及独立测试数据推导可执行候选，不将 V1 固定六项或 Canary 结果当作新业务判据。环回目标、只读 GET、明确状态语义（200/401/403）、有限 path/query 文法、正向对照、独立 Controller 授权/并发/停止条件、证据大小上限、严格 JSON 和类型门禁仍是安全不变量或受限协议，不是预设业务得分。未知或不支持字段、超出契约/授权、缺失证据均不能推广为未知接口已覆盖或真实系统 PASS；这不是任意 OpenAPI 或全功能通用 API 安全扫描器。历史 V1 固定路径及原证据不变。
+- **当前契约实验原件交付限制**：阶段 2 公开树提供声明样例、实现与测试，阶段 3 提供正式证据格式与本机实验入口；既有阶段 2/3 开发运行原件、逐项回执仍未纳入 `cac95cd` 公开 Git 树，不能将文档摘要视为教师已能直接检查其原件。详见[原件归档与交付限制](docs/P3_contract_live_lab_stage3.md#原件归档与交付限制2026-12-27)。
 - **教师审批未完成**：正式评分契约与班级预算冻结尚未取得；ADR-005 的内部接受不等于教师批准或课程验收。
 
 本仓库不授予任何真实目标执行许可；涉及真实 HTTP 的步骤须另行取得授权。

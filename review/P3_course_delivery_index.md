@@ -1,5 +1,27 @@
 # P3 课程交付与人工复核索引
 
+## 2026-12-27 当前限定课程交付入口（工程基线 a189126；README 更新 cac95cd）
+
+当前正式工程基线 `a189126232292eb96658381399bdf7de7a3ad438` 已在 GitHub main 发布；[Actions #72](https://github.com/yangbogou-boop/-P3-Security-Testing-Agent/actions/runs/51912956266) 的 core、web、browser 三组 completed/success。该提交普通本地验证为核心 782/782、Web 50/50、93 文档、1,701 条链接零问题及浏览器回归通过。此处仅记录已发布工程版本的真实结果。2026-12-27 正式 main 已更新为 [cac95cd](https://github.com/yangbogou-boop/-P3-Security-Testing-Agent/commit/cac95cdadc7b8ad61e94a8b9fb12919f9ce16528)，相对 a189 仅 README 变更。下列课程补充材料自 2026-12-26 事后整理并于 12-27 复查修订；本轮核查起点有六份补充文件属本地工作树，尚未并入该正式提交。后续发布以实际提交号和 Gitee 同步证据为准，不预认已提交、已验收；本轮不重跑安全实跑、不代签。
+
+| 实际交付／复核 | 现行导航 |
+| --- | --- |
+| S0–S5 原课件逐章任务核对、第一至第四章提交内容、D1–D8 实际短卡、E1–E3 对应工程活动、六项 P3 情境和历史 32 GAP 承接 | [逐章节课程作业与限定交付](P3_course_assignment_closure_20261226.md)；[证据等级与来源](P3_course_assignment_closure_20261226.md#证据等级与来源)、[S3 六行 Exit Card](P3_course_assignment_closure_20261226.md#s3-六行-exit-card本轮补充索引)、[D6 校准及质量指标](P3_course_assignment_closure_20261226.md#d6-校准及六类质量指标对照) 为本轮补充。课件 S3 为项目设计与结对评价介绍，不是第三章的资料代号。 |
+| S1 A/B | [根 AGENTS](../AGENTS.md)、[GWT 作业及实际验证](P3_course_ch01_GWT.md)、[11 月 3 日阅读记录](P3_course_ch01_AI_reading_test.md)、[11 月 30 日阅读记录](P3_6b6c5_agents_reading_test.md)。现版 AGENTS 经过命名迁移，旧阅读记录只绑定历史字节；当前静态四字段核对已补，非新的陌生 AI 测试。选做 C 未完成不阻断。 |
+| S2 | [四问 Exit Ticket](P3_course_exit_ticket_20261226.md)、[10 项核查](P3_ch02_completeness_check.md)、[12 项 Pack](P3_spec_harness_pack_index.md)、[22 项矩阵](../eval/P3_acceptance_matrix_6b4.md)、[七张任务卡](P3_development_task_cards.md)、[Harness](../docs/P3_project_harness.md)。P1 的真实三轮静态审查不改称干净环境重跑；课程对抗规范追踪见[当前补充复核说明](P3_post_a189_peer_requirements_closure_20261226.md)。 |
+| S4 第三章 | [五行摘要与六字段评价卡](../eval/P3_evaluation_observability_card.md#评价摘要)，五行摘要早已随 `7b28fbc` 补齐（GAP-022 的文档完成条件实见）。[两批原始证据与失败保留](../eval/P3_experiment_evidence_index.md)、[P1 冻结版回传](P3_6b5a_peer_return_acceptance.md)。 |
+| S5 第四章 | [实验与成本](../eval/P3_engineering_experiment.md)、[108 原件/36 次运行](../evidence/course_ch04/strategy_history_36/README.md)、[ADR-005 有限接受](P3_adr005_acceptance_20261116.md)、[伙伴 Good 配对](P3_6b5a_peer_return_acceptance.md)。不称历史版本充分绑定、人工成本已测或正式 REQ-021 完成。 |
+| 评价 Agent 与个人能力 | [九次校准归档](../evidence/course_ch03/eval_20261104_evaluator/README.md)、[课程 K1–K6 语义映射](P3_6b4_calibration_alignment.md)、[D7 实际人工确认](P3_6b5d2_d7_owner_acceptance.md)、[AI 使用及实际个人责任补充](P3_ai_usage_and_responsibility.md#2026-12-26-交付说明与实际负责人责任)。 |
+| P3 对 P1 的对抗组贡献 | [实际跨组复跑与证据复核](P3_P1_cross_group_review_agent_20261210.md) 已随 [5eb3b77](https://github.com/yangbogou-boop/-P3-Security-Testing-Agent/commit/5eb3b77020eed839f4c7ef8f63c7ff69b4e121c2) 正式入库：13 条质询（12 成立、1 部分成立），本人确认复跑；RT-01 证据不足。对方对复核包的实际接收、采纳和合入未独立核实；P1→P3 的 D7-06 当前回应登记见下一行，两方向不混计。P1 视角的 AI 辅助审阅不等于 P1 本人签署。 |
+| P1 → P3 同伴回应（D7-06） | [2026-12-26 署名材料、负责人转述及自述 P1 成员文字回应登记](P3_post_a189_peer_requirements_closure_20261226.md)：`RESPONSE_RECEIVED_SELF_ATTESTED_TEXT_ACCEPTANCE`。保留原日期 2026-12-12 的署名材料及 15:58 负责人转述记录；2026-12-26 15:59:51 自述 P1 成员明确回复“我确认并接受”，对应七项建议和限定最终确认范围。身份／授权未独立认证、无补充表本人新签回执、未代签或公开原件；技术 Finding、实跑／许可边界和 D7-07 未获教师回执状态不变。 |
+| 新版能力与限制 | [阶段 2 契约驱动离线](../docs/P3_contract_driven_stage2.md)、[阶段 3 自有回环教学实验及独立复验限制](../docs/P3_contract_live_lab_stage3.md#课程交付与独立复验状态2026-12-26)、[固有配置/硬编码版本边界](../README.md#固定配置--硬编码分类与版本边界)。旧 V1 保留，新版有限 schema/GET；整体 null、原件人工签署 pending、外部真实授权未验证。[2026-12-27 README 当前缺口](../README.md#阶段-3-网页执行缺口与后续门禁2026-12-27) 明确：候选 A PREVIEW_ONLY、B PREVIEW_DESIGN_REVIEW_PASS 尚未合并，阶段 C BLOCKED_NOT_IMPLEMENTED；已发布 Web 仅限证据只读复核，阶段 3 真实网页执行未接入，独立安全实跑仍 NOT_REPERFORMED。 |
+
+本轮负责人明确不安排额外教师确认（`NO_SEPARATE_TEACHER_CONFIRMATION`），在课件明文与负责人内部决定范围内整理实际可提交材料，不因仅需内部工程取舍的事项等待额外批准。教师审批、评分、外部目标许可、正式班级预算冻结、实际课程提交回执及其他真实主体签署仍据实标未获/未核实；不假装课程认可。阶段 3 R1 整改后的独立安全实跑明确 `NOT_REPERFORMED`，不能由普通 CI 通过、内存模拟或本机真实回环替代。
+
+32 项历史 GAP 与 13 项 Finding 继续保留原登记及原接受范围。本轮追加文档实见的 GAP-022 五行摘要、当前版本阅读定位、Exit Ticket、能力与责任证据等，并针对外部批准事项说明有限交付边界。具体证据承接见[本轮逐项核对](P3_course_assignment_closure_20261226.md#8-32-项历史-gap-的本轮事实承接)；S2 V1.1 的双层 Harness 等原则见[增强内容等价映射](P3_course_assignment_closure_20261226.md#v11-教学增强内容的等价映射)，不额外假定教师必须收独立模板；历史关闭比例不是课程成绩。本轮不修改原实验、签署、测试、规范或证据，更不保证老师已经能够访问当前 GitHub 或 Gitee 新版。
+
+以下为历史索引；其中旧“现行/当前”描述按各自时间、版本或后续本节解释阅读，不覆盖已经冻结的原记录。
+
 更新：2026-11-16。返回[项目总索引](../docs/INDEX.md)。本页按课程材料与复核任务导航，不替代正式规格、工程决策、真实执行记录或教师验收；章节要求及适用性仍按[治理登记](../brief/P3_decision_governance.md)和各原记录核验。
 
 [Web 证据展示入口](../web/README.md)可查看交付证据、独立评价和历史运行回放。内置数据来源见 [冻结快照登记](../web/data_provenance.json)，课程验收状态以本索引的正式记录为准。
@@ -10,7 +32,7 @@
 
 [P3 对 P1 的跨组复核记录（2026-12-10）](P3_P1_cross_group_review_agent_20261210.md)单列反方向的实际复跑贡献：12 月 23 日负责人确认本人已复跑，原记录含 13 条质询、有限复现结果和原包证据摘要；`RT-01` 仍为 `INSUFFICIENT_EVIDENCE`，对方接收与远端合入未核实。不替代上文 P1 对本项目的独立复核或教师验收。
 
-[D7 负责人实际验收归档](P3_6b5d2_d7_owner_acceptance.md)记录后续 `ACCEPTED_WITH_LIMITATIONS`，限 DENY／BUDGET 及所列证据。历史评价报告原值仍为 `human_signoff=pending`。D7-06 被评组回应及 D7-07 教师复核待相应主体。
+[D7 负责人实际验收归档](P3_6b5d2_d7_owner_acceptance.md)记录后续 `ACCEPTED_WITH_LIMITATIONS`，限 DENY／BUDGET 及所列证据。历史评价报告原值仍为 `human_signoff=pending`。该历史表形成时 D7-06、D7-07 尚空；D7-06 最新限定文字接受见本页上方专行及[12 月 26 日补记](P3_post_a189_peer_requirements_closure_20261226.md#91-2026-12-26-155951-p1-自述成员明确文字确认)，不改原签署或原证据。D7-07 仍无教师实际复核。
 
 ## 按章节与任务查找
 
