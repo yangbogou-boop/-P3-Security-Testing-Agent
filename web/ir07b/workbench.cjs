@@ -45,6 +45,22 @@ async function main(){
     assert(await page.locator('nav a[href="#contract-workbench"]').isVisible());
     assert.equal(await page.locator('#wb-title').textContent(),'契约测试工作台');
     await page.locator('nav a[href="#contract-workbench"]').click();
+    // Reference palette: PaperRadar's white reading surface, dark neutral
+    // text, restrained teal navigation, with distinct semantic status colors.
+    const theme=await page.evaluate(()=>{
+      const style=s=>getComputedStyle(document.querySelector(s));
+      return {body:style('body').backgroundColor,aside:style('aside').backgroundColor,
+        ink:style('body').color,primary:style('#wb-preview').backgroundColor,
+        nav:style('.wb-nav').color,font:style('body').fontFamily};
+    });
+    assert.equal(theme.body,'rgb(255, 255, 255)');
+    assert.equal(theme.aside,'rgb(255, 255, 255)');
+    assert.equal(theme.ink,'rgb(29, 29, 31)');
+    assert.equal(theme.primary,'rgb(30, 41, 43)');
+    assert.equal(theme.nav,'rgb(21, 105, 95)');
+    assert(theme.font.includes('Segoe UI')&&theme.font.includes('Inter'));
+
+
     assert.equal(await page.locator('#wb-sample').inputValue(),'schedule');
     assert.equal(await page.locator('#wb-preview').isEnabled(),true);
     await page.locator('#wb-preview').click();
@@ -54,6 +70,10 @@ async function main(){
     assert((await page.locator('#wb-plan').textContent()).includes('未批准 · 不进入执行'));
     assert.match(await page.locator('#wb-approval-sha').textContent(),/^[a-f0-9]{64}$/);
     await screenshot('#contract-workbench','01-契约测试工作台-方案预览.png');
+    await page.locator("#contract-workbench").evaluate(e=>e.scrollIntoView({block:"start"}));
+    if(process.env.STA_WORKBENCH_SCREENSHOT_DIR){
+      await page.screenshot({path:path.join(path.resolve(process.env.STA_WORKBENCH_SCREENSHOT_DIR),"05-白色工作台主界面.png"),animations:"disabled"});
+    }
     await page.locator('#wb-confirm').check();
     assert.equal(await page.locator('#wb-execute').isEnabled(),true);
     await page.locator('#wb-execute').click();
@@ -114,9 +134,30 @@ async function main(){
     assert.equal(await page.locator('#contract-review-submit').textContent(),'核对十一份原件');
     await page.locator('#contract-review-kind').selectOption('contract-offline-stage2');
     assert.equal(await page.locator('#contract-review-submit').textContent(),'核对八份原件');
+
+    // The visual design retains explicit color/status distinction, mobile
+    // fit, and the old one-click V1 path as a real disposable UI operation.
+    const statusColors=await page.locator('#wb-result .wb-num strong').evaluateAll(els=>els.map(e=>getComputedStyle(e).color));
+    assert.notEqual(statusColors[0],statusColors[1]);
+    assert.notEqual(statusColors[1],statusColors[2]);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth+2);
+    assert(await page.locator('#wb-title').isVisible());
+    await page.setViewportSize({width:1440,height:1000});
+    await page.locator('nav a[href="#create-task"]').click();
+    await page.locator('#load-teaching-demo').click();
+    await page.waitForSelector('#task-business-scenarios article[data-scenario]');
+    assert.equal(await page.locator('#task-business-scenarios article[data-scenario]').count(),6);
+    const taskText=await page.locator('#task-detail').textContent();
+    assert(taskText.includes('P3-EVAL-DENY-001')&&taskText.includes('P3-EVAL-BUDGET-001')&&taskText.includes('INSUFFICIENT_EVIDENCE'));
+    await page.locator('#task-history').evaluate(e=>e.scrollIntoView({block:'start'}));
+    if(process.env.STA_WORKBENCH_SCREENSHOT_DIR){
+      await page.screenshot({path:path.join(path.resolve(process.env.STA_WORKBENCH_SCREENSHOT_DIR),'04-历史教学任务白色主题.png'),animations:'disabled'});
+    }
+
     assert.deepEqual(errors,[]);
     assert.deepEqual(outside,[]);
-    console.log('PASS workbench Chrome',browser.version(),'two generated runs; exact ZIP replay, compare, V1/V2/V3 route preservation; no task writes');
+    console.log('PASS workbench Chrome',browser.version(),'two generated runs; exact ZIP replay, compare, V1/V2/V3 route preservation; no workbench task writes; white palette/mobile/V1 teaching passed');
     await context.close();
   }finally{
     if(browser)await browser.close();
