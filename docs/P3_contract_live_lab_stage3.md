@@ -81,7 +81,7 @@ is disabled and does not have a dispatch handler. This does not add any
 backend route, model call or target interaction; existing Stage 3 evidence
 review is still a separate read-only entry.
 
-Stage B is independent design review. Stage C real execution integration is
+Stage B independent static design review passed on 2026-12-27. The 2026-12-28 integration tree incorporates the limited A prototype and the read-only review entry; this does not enable execution. Stage C real execution integration is
 not implemented or approved by this prototype; it requires a permitted
 environment, separate independent safety validation, and regression before
 release. The existing NOT_REPERFORMED independent real-run safety validation
@@ -162,7 +162,7 @@ hashes do not establish external authenticity or historical provenance.
 | R1 开发整改与开发侧验证 | `392821dc9aa479067fd5118e44cfc5f8770da8b3`：传输许可门禁收敛，实际应用入口计数与见证条数分离；证据格式升级为 `p3-product-local-live-evidence-v2`。作者记录 31/31 项受控回环验证及普通 `verify_offline.py all` 通过（核心 782、Web 36、1,681 链接、完整浏览器组）。 | 开发侧验证通过，不是独立整改复验。 |
 | R1 既有材料只读检查 | 已生成的 5 组正式 v2 原件中，manifest 登记 50/50 个原件的 SHA-256 与既有记录核对一致。开发及交叉复核记录中，丢失见证样例为主机记录实际应用入口 1 次、保留见证 0 条、关联处理数未知、6 项 INCONCLUSIVE。 | 仅既有材料内部一致性核查；不能认证来源、批准或替代独立重新执行。 |
 | 综合 Web 与教学候选普通验收 | Web 接入提交 `1e352f139bf2ab0928272d6fed4ceaa708af9ab7`，综合候选 `6d11edf9b828a71bb2c01b660d3d743b4be79e77`；候选实际 `verify_offline.py all` 退出码 0：核心 782/782、Web 50/50、93 份文档 1,684 链接 0 异常，官方浏览器 normal/defects/integration/live 与 20 项离线单页场景均通过。另以真实本机 Chrome 正常核验教学、阶段 2 纯内存合成、阶段 3 已生成真实回环证据的只读展示。 | 普通软件回归与正常演示通过，不执行新增真实网络安全反例。 |
-| 普通交叉复核 | Google Antigravity（反重力）独立普通回归回执报告核心 782/782、Web 50/50，历史证据 293 个跟踪路径与工作树实际字节一致，无集成冲突。 | 普通回归和只读审查，不是完整独立安全复验。 |
+| 普通交叉复核 | Google Antigravity（反重力）独立普通回归回执报告核心 782/782、Web 50/50，历史跟踪路径共 293 个（evidence/ 内 292 个，加 web/data_provenance.json 1 个），与工作树实际字节一致，无集成冲突。 | 普通回归和只读审查，不是完整独立安全复验。 |
 | R1 整改后的独立安全实跑复验 | 自动化执行环境对部分安全验证操作有限制，原定独立实跑未能重新执行。负责人于本日决定本轮不再安排该独立实跑，按受限范围交付并记录原因。 | **NOT_REPERFORMED（未重新执行、仍未独立验证）**；不得记为 PASS、全部安全验收通过或已消除风险。 |
 
 历史版本的初次检查、旧开发版 v1 原件和其它既有证据均按原样保留；本说明仅记录当前交付边界和验收状态。新 Web 独立入口只复核正式 v2 回环原件，不将旧 v1、阶段 2 合成离线或阶段 1 历史证据重新解释为实际网络结果。
@@ -170,6 +170,14 @@ hashes do not establish external authenticity or historical provenance.
 阶段 3 仅适用于明确选定范围、同进程自有本机教学回环实验，不能泛化为任意公网 API 测试、正式第三方授权、外部独立 OS 级未授权发送证明或真实业务安全认证。实际应用入口次数不证明成功处理或响应送达。总体结论仍为 `null`，人工签署 `pending`，`approval_verified=false`、`source_authenticated=false`。独立复验未完成这一限制不会因普通测试、证据哈希一致或本地合并而解除。
 
 V1 固定六项历史检查及 Canary 保留用于复现；新版有限契约从已声明并批准的 OpenAPI/Oracle/本地范围推导候选，固定回环、GET、安全大小/并发/预算/授权门禁仍属受限协议和安全不变量。未知接口、未声明复杂语法、缺失真值/证据不形成通过结论；不宣称全功能通用 API 检查能力。
+
+## 原件归档与交付限制（2026-12-27）
+
+以正式已发布 `cac95cd` Git 树核对：仓库提供[阶段 2 声明样例及验证说明](P3_contract_driven_stage2.md)、阶段 3 本机教学实验入口、测试源码与证据复核器。上述阶段 2 作者实跑的原件索引 `contract_input_binding.json`，以及阶段 3 作者实跑的 `server_witness.json`、`host_diagnostics.json`、`client_observations.json` 在该公开树中均无相应运行原件。前节 31/31、5 组及 50/50 的核查以及阶段 2 的 13 项批准模拟检查为各自既有开发记录摘要，不能由该摘要或普通 CI 推定教师能够直接取得原件，也不能认为已独立验收。
+
+2026-12-27 工作台 A（`PREVIEW_ONLY`）与 B（独立静态设计复核通过）仍为尚未合并的候选；2026-12-28 集成代码树纳入了受限 A 原型。阶段 C 网页真实执行仍为 `BLOCKED_NOT_IMPLEMENTED`，实际执行入口仍仅为独立本机 CLI，Web 限于原型及既有证据只读复核。S3 课件物理第 112 张列 P3 六项验收情境，第 117 张说明 P3 可以停在模拟器；这两页未列 Web 直接真实执行为必交项，不改变原安全、证据或正式验收边界。
+
+如课程复核需要已有运行原件，应由实际负责人确认来源、核查版本、脱敏、授权访问及交付范围后按原件、完整清单和定位说明移交；不可公开私密材料、替代性重跑或伪造新证据。当前独立安全实跑复验仍 `NOT_REPERFORMED`。历史课程证据按[总索引](INDEX.md#原始证据evidence)访问，不混入新版测试原件。
 
 ## Tests
 

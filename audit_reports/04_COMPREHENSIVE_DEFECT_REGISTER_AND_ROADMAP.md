@@ -1,5 +1,7 @@
 # 04. 全面缺陷登记表与真实业务重构路线图
 
+> **2026-12-27 版本校准（只读文档核对）**：本页原审核正文及缺陷编号保留，不是现版全部能力的重新审核。该组报告最迟已随 `18ec24c` 入库，最近既有状态同步截止 `b6098b9`；原始实查基线不能仅由入库 SHA 反推。后续正式工程基线 `a189126` 和仅 README 增量的 `cac95cd` 已包含 [有限契约驱动离线阶段 2](../docs/P3_contract_driven_stage2.md)及[自有本机回环 CLI 阶段 3](../docs/P3_contract_live_lab_stage3.md)，Web 仅复核阶段 3 已有原件。旧 V1 六项契约及 Canary 作为历史兼容保留；任意外部目标、完整 OpenAPI 泛化、原真实目标 14 项验收、结构性缺陷关闭均不能由这些新增入口推定。阶段 3 作者开发验证与普通回归不是独立安全复验，整改后独立安全实跑仍 `NOT_REPERFORMED`；截至 2026-12-27，A/B 仍为未合并候选，网页执行 C 尚未接入。2026-12-28 集成代码树纳入阶段 2 离线工作台及 A 只读授权原型、保留 B 静态设计复核；这些不增加真实网页执行能力，C 仍 BLOCKED_NOT_IMPLEMENTED。阅读下文时以其原审查对象定位，勿把“仅固定模拟／无契约驱动／无真实网络执行”的历史结论机械套用于新版有限入口；也不将部分改进夸大成缺陷全闭合。参见[当前仓库说明](../README.md#阶段-3-网页执行缺口与后续门禁2026-12-27)。
+
 > **状态同步说明（2026-12-26）**：下表保留原始审核编号与旧路径（`src/p3_core/` 已重命名为 `src/security_core/`）。其中：
 > - **DEF-09（部分修复）**：`experiments.py` 中 `actual_unauthorized_dispatches` 已改为 `None` + `'NOT_MEASURED'`（`c64000b`）；`reviewed_metrics.py` 的 `M7/M10/M12/M13` 仍保持诚实的不可核验/未测标记。
 > - **DEF-12（部分修复）**：`execution_binding.py` 与 Web 层已复用 `contract.strict_json`，`self_assessment.py` 已补 `parse_float` 有限数校验；核心多套严格 JSON / SHA-256 / 路径工具仍待进一步合并。

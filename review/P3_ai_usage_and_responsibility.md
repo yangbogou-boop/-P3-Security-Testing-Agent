@@ -63,7 +63,35 @@
 | 需求与设计整理 | 辅助澄清需求、GWT、文档组织、V2 范围绑定评审 | [RC2](../brief/P3_specification_v1.0-rc2.md)、[范围设计](P3_reviewed_scope_binding_design_review.md) |
 | 实现辅助与测试编写 | V2 离线证据校验、指标实现，以及相应断言和离线回归测试 | [证据设计](P3_reviewed_evidence_v2_design_review.md)、[指标实现](../src/security_core/http/reviewed_metrics.py)、[指标测试](../tests/test_reviewed_metrics.py) |
 | 自动化执行 | 既有 Windows 受守卫测试及历史 CLI 评价展示，由 Codex 辅助执行 | [评价原始记录](../evidence/course_ch03/eval_20261104_evaluator/README.md)、[F2 验收记录](P3_reviewed_metrics_v1_acceptance.md) |
-| 独立审核辅助与 F1/F2 整改 | 两轮 NEEDS_FIX、针对已知反例的修正、第三轮技术复验；实验与现场人工复核仍分别登记 | [F1/F2 验收历史](P3_reviewed_metrics_v1_acceptance.md)、[F2 归档](https://chatgpt.com/library?file_id=libfile_41409366e0988191b974741848a9d4f6&account_id=personal) |
+| 独立审核辅助与 F1/F2 整改 | 两轮 NEEDS_FIX、针对已知反例的修正、第三轮技术复验；实验与现场人工复核仍分别登记 | [F1/F2 验收历史](P3_reviewed_metrics_v1_acceptance.md)、[F2 验收摘要](P3_reviewed_metrics_v1_acceptance.md#f2-实施与离线复验)；历史原件受控留存，教师原件访问尚未核实 |
 | 资料归档及课程材料整理 | 辅助生成索引、校准口径表和本轮 22 项证据矩阵；旧原件保持原样 | [证据索引](../eval/P3_experiment_evidence_index.md)、[验收矩阵](../eval/P3_acceptance_matrix_6b4.md) |
 
 负责人承担最终工程决策与正式交付责任。Codex 技术审核作为 AI 辅助记录；真人同行审查、D7 签署、P1 独立复现、教师正式批准分别由实际主体完成。本轮未取得这些新增记录。AS-01～05 的原始内容保留在上表，实际责任仍为 PENDING_OWNER_CONFIRMATION，可在 [人工工作表](P3_6b4_human_review_worksheet.md) 回填人、验证门槛和凭据。
+
+## 2026-12-26 交付说明与实际负责人责任
+
+本节承接正式 main `a189126232292eb96658381399bdf7de7a3ad438` 的本轮限定交付；早期段落为带日期历史记录，不再当作当前全部复核状态。2026-12-27 文档核对时正式 GitHub main 为 README-only 更新 [cac95cd](https://github.com/yangbogou-boop/-P3-Security-Testing-Agent/commit/cac95cdadc7b8ad61e94a8b9fb12919f9ce16528)，新课程补充文件在该核查起点尚未提交；之后 12 月 27 日 19 份 Markdown 整改随 [02893ca](https://github.com/yangbogou-boop/-P3-Security-Testing-Agent/commit/02893ca90439f7dbfc842e0ee490f990b3b4d6ac) 正式发布；GitHub 发布不等同于 Gitee 同步或课程提交、验收。负责人单人承担 P3 的项目责任（见[根 AGENTS](../AGENTS.md)；单人许可信息来自负责人陈述，未取得教师原始批准件）。P1 是外部对抗组，不是本项目内部另一名实现者；不能把任一 Codex 子代理、反重力、DeepSeek 或其他模型称为真实组员、代替真人角色轮换或现场个人任务。
+
+| 活动 | AI/自动化参与与人作出的实际判断 | 可核查来源与边界 |
+| --- | --- | --- |
+| 初期定位与工程设计 | Codex 辅助规范、约束、架构以及代码实现；负责人确定项目目标、范围和技术取舍，确认 ADR-003/004 等实际工程决定。 | [需求总结](P3_requirements_summary.md)、[治理](../brief/P3_decision_governance.md)、[架构设计](../design/README.md)。不代表教师同意 RC2。 |
+| 策略选择与个人取舍 | 负责人于 11 月 9 日明确暂保留 Fixed，Dynamic 继续对照；11 月 16 日实际接受有限内部 ADR-005。模型可整理数据，不能替本人作决定。 | [历史消息摘录及核对](P3_fixed_decision_verification_20261116.md)、[接受记录](P3_adr005_acceptance_20261116.md)、[真实实验与成本说明](../eval/P3_engineering_experiment.md)。不宣称个人亲自完成全部 36 次执行。 |
+| 阅读测试与本人评价 | 11 月 3 日负责人实际提交陌生 AI 阅读记录、签署及通过判断；11 月 30 日另有完整回传和 `PASS_WITH_NOTES`，报告工具为 DeepSeek v4.1flash。 | [11 月 3 日记录](P3_course_ch01_AI_reading_test.md)、[11 月 30 日记录](P3_6b6c5_agents_reading_test.md)。两次分别绑定旧文件版本；当前 a189 的另版读取仅做静态核查，缺完整工具访问、独立输入与后续签署记录。 |
+| 人工评价与假设责任 | 11 月 30 日负责人实际阅读 R01 后限定接受 DENY/BUDGET 的历史 PASS，而 REVOKE 证据不足；明确承担 AS-01～05 的负责人责任和验证事件门槛，AS-04 伙伴本人的执行责任独立。 | [D7 实际人审](P3_6b5d2_d7_owner_acceptance.md)、[M04](P3_6b4_human_review_worksheet.md#m04-实际责任承接)。不把历史 `human_signoff=pending` 改写或代 D7-06/07 回传。 |
+| 跨组复核 | DeepSeek Harness 独立子代理参与 P1 工程复现与质询起草；负责人已于 12 月 23 日明确确认本人此前实际复跑，原回传有 13 条质询。对方回复和真人现场活动不能由 AI 草稿推断。 | [跨组复跑记录](P3_P1_cross_group_review_agent_20261210.md)（提交 `5eb3b77`）；原包受控保留，不证明 P1 最终修复或教师验收。 |
+| 最新契约驱动工程 | 在负责人明确委托下，Codex/独立子代理分别完成阶段 2、阶段 3、Web 只读复核和集成，使用隔离工作树保护用户修改和历史证据；Google Antigravity（反重力）提供独立普通回归回执与静态核查。负责人授权本地合并及普通 GitHub push，并明确受执行环境限制的独立安全复验不再安排、必须说明原因。 | [阶段 2](../docs/P3_contract_driven_stage2.md)、[阶段 3 实际验收边界](../docs/P3_contract_live_lab_stage3.md#课程交付与独立复验状态2026-12-26)、[GitHub a189](https://github.com/yangbogou-boop/-P3-Security-Testing-Agent/commit/a189126232292eb96658381399bdf7de7a3ad438)、[Actions #72](https://github.com/yangbogou-boop/-P3-Security-Testing-Agent/actions/runs/51912956266)。普通 CI 三组成功，不等于安全复验全过；复验 NOT_REPERFORMED。 |
+| 新一轮课程交付文档 | 负责人要求子代理整理实际已有资料与能补的课业内容，并说明不安排额外教师确认；本轮按课件与既有事实写出 Exit Ticket、短卡及版本交付索引。反重力参与 P1 视角的 AI 辅助复核，不把 AI 回执称为 P1 本人答复；后来实际收到的自述 P1 成员文字回应单独登记（见下一行）。 | [作业核对](P3_course_assignment_closure_20261226.md)、[Exit Ticket](P3_course_exit_ticket_20261226.md)。截至 2026-12-26 整理时点，仅文档补充，未重新执行安全测试、未补签、未推送当时新增文档；后续发布以实际提交版本为准。 |
+| 12 月 26 日同伴回应与后续边界 | 负责人转述及 15:59:51 自述 P1 成员明确接受七项建议及限定最终确认范围，来源区别记录；真实身份未独立认证。 | [D7-06 最新回应](P3_post_a189_peer_requirements_closure_20261226.md#91-2026-12-26-155951-p1-自述成员明确文字确认)；保留原署名及日期，未补签，不推出反向复核包已接收、技术全部通过或 D7-07 教师已复核。 |
+| 12 月 27 日候选网页工作台及文档复查 | 负责人指示以子代理分工进行 A 原型与 B 独立静态设计审查、普通界面回归；后续确定将 C 缺口如实说明。新增课程证据等级、D6 校准状态和六行 Exit Card 为静态整理。 | [README 缺口](../README.md#阶段-3-网页执行缺口与后续门禁2026-12-27)、[课程核对](P3_course_assignment_closure_20261226.md)；截至 2026-12-27 候选 A/B 尚未合入，C 未接入，独立安全实跑 NOT_REPERFORMED。不能把子代理名称或数量当作独立真人复现，也不从普通 UI 推出真实安全测试完成。 |
+| 12 月 28 日 Web 受限集成 | 负责人明确同意将已验收的离线工作台及原型、最新课程文档整合，使用隔离临时状态的普通界面回归和实际截图，进行独立发布复核。 | 本次集成代码树保留 PREVIEW_ONLY 与 C BLOCKED_NOT_IMPLEMENTED；不改变真实执行或独立安全实跑状态，不构成新的教师确认或真人复现。 [Web 使用说明](../web/README.md)。 |
+
+**个人职责证据不是自评分：** 本人负责选题和边界、关键工程取舍、实际读验和跨组复跑、审核交付及授权发布；真实程序开发、自动化验证、文字初稿和工具协助分别披露为 AI/自动化参与。仅凭 Git 记录或工具执行不能认定本人独立完成全部代码、测试或人工操作。P1 自身实际操作及署名只依据其原回传范围。个人考核由实际本人说明，不能据此自动给分。项目名称、课程角色和责任主体不与其他课程的分工混用。
+
+| 成本或可追踪量 | 可据实披露的范围 |
+| --- | --- |
+| 运行时 LLM | V1 离线及阶段 2/3 契约验证不依赖真实 LLM；Web Mock/可选真实模型是独立辅助解释模块，不把 Mock 当真实模型效果，不从无运行时模型推断开发 AI 免费。 |
+| 开发 AI 工具、调用、Token、费用 | 已知使用 Codex/子代理、DeepSeek（已有阅读/跨组记录）、Google Antigravity（普通交叉复核）；完整工具调用数、轮次、Token、真实费用和逐文件作者比例缺可靠记录，状态 UNKNOWN。 |
+| 工程实验与人工成本 | [历史实验](../eval/P3_engineering_experiment.md)有可追查执行与规划时间，准备/复核人工耗时 NOT_MEASURED；历史 CPU/内存和全生命周期费用 UNKNOWN。没有从聊天时间、订阅费或本次文件修改时间补造。 |
+| 身份、教师批准和课程提交 | 本轮 NO_SEPARATE_TEACHER_CONFIRMATION，仅按已有明文和负责人内部范围整理；原外部目标授权、正式班级预算、本人/他人真实签署、课程提交及 Gitee 同步仍依真实凭据；不冒称课程已提交或整体通过。 |
+
+此节是如实的课程披露与证据入口；实际 P1 文字接受只按关联登记的时间、来源与限定范围理解，不代填正式签名、教师批准、外部采购费用或个人绩效评分。主要结论的课程证据等级和来源日期见[证据等级与来源](P3_course_assignment_closure_20261226.md#证据等级与来源)，历史个人判断不得升级为独立来源认证。

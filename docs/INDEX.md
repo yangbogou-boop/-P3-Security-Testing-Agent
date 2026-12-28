@@ -5,9 +5,9 @@
 
 这是唯一的仓库级文档导航入口；[项目总体说明](../README.md)介绍产品，[开发规则](../AGENTS.md)约束开发。下列专项索引只负责各自范围，不替代规范、ADR 正文、原始证据或人工批准。
 
-[Web 平台使用说明](../web/README.md)提供静态证据浏览、本机任务管理、Mock 分析、报告导出，以及新增契约测试工作台（仅三套合成样例的显式预览、内存运行与八件证据归档，不执行真实 HTTP）的入口。
+[Web 平台使用说明](../web/README.md)提供静态证据浏览、本机任务管理、Mock 分析、报告导出，以及契约测试工作台（仅三套合成样例的显式预览、内存运行与八件证据归档，不执行真实 HTTP）、阶段 3 PREVIEW_ONLY 授权交互原型与已有工件只读复核的入口。
 
-整改前提交为 `eba1e1b7fe584331573aa3348c3b3fa9e89cebd1`。当前工程规格为 V1.0-RC2，交付范围为离线模拟与只读评价。真实 HTTP 的 14 项验收仍为 `PENDING_AUTHORIZATION`，见[状态清单](../eval/P3_http_integration_status.json)。C-3D 独立未派发证明仍为 `UNAVAILABLE`。旧测试数量按记录的阶段和版本阅读。
+整改前提交为 `eba1e1b7fe584331573aa3348c3b3fa9e89cebd1`。当前工程规格仍为 V1.0-RC2，受限交付包括 V1 离线模拟与只读评价、独立阶段 2 契约驱动离线入口、独立阶段 3 自有本机回环教学 CLI 与 Web 已有证据复核。2026-12-28 集成代码树包含已通过 2026-12-27 B 静态设计复核的 A 原型；不生成真实审批或实施执行。阶段 3 独立安全实跑复验 NOT_REPERFORMED；Web 真实执行未接入（C 为 BLOCKED_NOT_IMPLEMENTED）。原真实目标 HTTP 的 14 项验收仍为 `PENDING_AUTHORIZATION`，见[状态清单](../eval/P3_http_integration_status.json)。C-3D 独立未派发证明仍为 `UNAVAILABLE`。旧测试数量按记录的阶段和版本阅读。
 
 ## 按任务查找
 
@@ -39,7 +39,7 @@
 ## 开发规则（Harness）与运行手册（Runbook）
 
 - [AGENTS.md](../AGENTS.md)是当前开发规则，含安全约束、模块定位及验证命令。[Project Harness 草案](P3_project_harness.md)解释开发 Agent 与产品权限分工，其中“未发现 AGENTS.md”及 278 项测试属于 2026-10-28 快照。
-- [离线交付手册](P3_offline_delivery.md)提供正式离线主线（V1 `delivery offline`，默认 Fixed、无 LLM）及研究/校验子命令参数、退出码、证据、重置与恢复，入口为 [delivery.py](../src/security_core/delivery.py)。环境为 Python 3.9+ 与标准库。旧 `python -m security_core` 为历史兼容入口，`src/main.py` 及配套目录已退出正式入口（历史原件只读保留）；[V2 说明](P3_reviewed_runtime_v2.md)暂缓正式替代，仅作兼容读取与库级隔离验证。
+- [离线交付手册](P3_offline_delivery.md)提供正式离线主线（V1 `delivery offline`，默认 Fixed、无 LLM）及研究/校验子命令参数、退出码、证据、重置与恢复，入口为 [delivery.py](../src/security_core/delivery.py)。环境为 Python 3.9+ 与标准库。旧 `python -m security_core` 为历史兼容入口，`src/main.py` 及配套目录已退出正式入口（历史原件只读保留）；[旧 V2 审核运行时说明](P3_reviewed_runtime_v2.md)暂缓正式替代 V1，仅作兼容读取与库级隔离验证；[新阶段 2](P3_contract_driven_stage2.md)与[阶段 3](P3_contract_live_lab_stage3.md)各有独立显式入口。
 - [独立评价手册](P3_minimal_evaluator.md)说明 [evaluator.py](../src/security_core/evaluator.py)的 DENY、BUDGET、REVOKE 规则与校准。[参考自评手册](P3_self_assessment.md)说明冻结的 `P3-SELF-ASSESSMENT-001 v0.1` 与人工条件（仅作教学参考，不承担正式发布或独立评价职责）。
 - [伙伴复现指南](../review/P3_peer_reproduction_guide.md)按版本定位输入与证据。伙伴执行需独立记录。
 
@@ -66,6 +66,9 @@
 - 独立复审与缺陷台账：[独立复审综合报告](independent_review/independent_review.md)（含第 20 节 IR-10 验收记录）、[统一缺陷登记表](independent_review/findings_register.csv)（30 项：28 工程关闭 / 2 开放：`IR-F-019`、`IR-F-021`；全部 `待负责人复核`）。
 
 ## 审查（Review）与历史报告（Historical Report）
+
+- [历史独立架构与 QA 审核总览](../audit_reports/00_EXECUTIVE_AUDIT_SUMMARY.md)、[需求与架构](../audit_reports/01_ARCHITECTURE_AND_REQUIREMENTS_AUDIT.md)、[硬编码与伪独立](../audit_reports/02_LLM_TEST_GAMING_AND_HARDCODING_FINDINGS.md)、[实验与 QA](../audit_reports/03_DATA_EXPERIMENTS_AND_QA_AUDIT.md)、[缺陷登记与路线图](../audit_reports/04_COMPREHENSIVE_DEFECT_REGISTER_AND_ROADMAP.md)：按历史审查基线、2026-12-26 局部整改和后续阶段 2/3 的有限能力分读。不将报告旧正文视为现版全部功能，也不由新增能力推定缺陷全部关闭。
+- [阶段 2/3 原件归档与交付限制](P3_contract_live_lab_stage3.md#原件归档与交付限制2026-12-27)：分开已有作者观察、公开仓库可见原件和独立实跑复验；F2 私有日志另见 [Harness](P3_project_harness.md#6b-4-可用性证据与执行边界)。
 
 [课程交付与复核导航](../review/P3_course_delivery_index.md)汇总第一至四章及评价 Agent 材料，沿用既有章节清单，不重复维护其细项。
 
