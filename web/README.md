@@ -71,13 +71,19 @@ SQLite 位于本机用户数据目录 %LOCALAPPDATA%/P3-Agent-Web（本轮兼容
 
 只支持原 [阶段 2 合成契约](../docs/P3_contract_driven_stage2.md)的三个固定仓库样例，不支持任意未知 API 或用户自定义真实业务资料。所有工作台运行仍是 NO_NETWORK_SIMULATION，真实网络请求 NOT_MEASURED、总体判定 null、签署 pending、来源与批准未认证；无任何 Web 真实 HTTP 执行入口。原 V1 一键教学加载、任务和独立评价照常；已生成的阶段 3 自有回环 HTTP 工件仍走下方独立“契约证据复核”只读入口。阶段 3 R1 独立安全实跑复验仍 NOT_REPERFORMED，不因本功能通过而改变。
 
+## 本机 HTTP 授权工作台（阶段 3 · A 交互原型）
+
+顶部工作台和侧导航可进入“阶段 3 · 授权原型”（#stage3-preview）。这是 PaperRadar 白色风格的纯 Web 交互原型，状态始终标注 PREVIEW_ONLY。仅选择图书馆正常成员读取教学正向案例；显示拟议自有本机范围、GET 只读、1 次预算上限，同时明确未创建真实会话、未分配端口和有效期、未生成实际审批摘要。原型没有真实审批值，不能将其复制至 CLI 或作为真实授权。点击“生成范围预览”后需本人勾选核对，再点击“记录本页核对（仅原型）”；结果只为当前页面内存的核对状态，重新生成、清空或刷新即失效，不保存数据库或凭据，不产生审批/证据文件，不测量实际 HTTP 请求、无总评或人工签署。
+
+真实执行按钮禁用且未绑定任何调度逻辑；不新增后端路由，不调用模型，不提供自定义目标/凭据。实际阶段 3 仍与 Web 隔离，继续沿用独立 CLI 的人工审批与执行。原型的证据入口只导航到同页既有只读核验，不以本页核对代替真实审批。2026-12-27 B 独立静态设计审查已通过（PREVIEW_DESIGN_REVIEW_PASS）；A/B 仍是未合并候选。C 执行接入尚未实现（BLOCKED_NOT_IMPLEMENTED），仅在获准环境与独立安全验收完成后另行考虑，当前按钮保持禁用；已有独立实跑复验仍 NOT_REPERFORMED。阶段 2 实际离线工作台和原只读接口仍可独立使用。
+
 ## 契约证据复核（阶段 2 与阶段 3）
 
 启动本地服务，在“契约证据复核”选择同次运行的 report.json、manifest.json、events.jsonl、contract_input_binding.json 和当次四份精确原件（OpenAPI、独立 Oracle、Fixture、合成审批 JSON），再点击“核对八份原件”。生成运行的命令和边界见 [阶段 2 契约说明](../docs/P3_contract_driven_stage2.md)。不接受浏览器提交的自述结论、运行目录路径或真实 HTTP 类型。
 
 服务端在独立临时目录使用与 contract-check 相同的源绑定核验函数，并对同份三件套采用统一 V2 事件核验器；另核对可留存的响应投影与已绑定 Oracle。核验失败不显示结果、不登记任务。分开展示未批准候选、批准未执行、真实请求未测量、预算和事件计数、模拟 PASS/FAIL/INCONCLUSIVE；结论链不足时显示 NOT_CHECKABLE。模拟结论不是实际网络执行，原件真实性、实际授权和人工签署未核实，总体结论始终为空。仅保留页面临时结果，不写入 SQLite 或 V1 任务、模型和历史证据。真实 HTTP 使用独立显式类型与核验器，不自动解释为模拟 V2。
 
-**阶段 3：本机真实 HTTP 靶场（正式证据 v2）。** 在同一复核入口显式切换为“阶段 3 · 本机真实 HTTP 靶场”。选择从 [阶段 3 本机回环实验](../docs/P3_contract_live_lab_stage3.md) 生成的**同一个正式 v2 运行目录**的 11 份文件（旧开发 v1 证据明确拒绝），可一次选齐：openapi.json、oracle.json、scope.json、service_declaration.json、approval.json、events.jsonl、client_observations.json、server_witness.json、host_diagnostics.json、report.json、manifest.json。或者分别选取。服务端仅在临时目录复制并调用与 contract-live-check 相同的 verify_live_run 核验器，从独立源输入、控制器账本、客户端观测、Handler 见证及诊断重新导出报告并核对原件哈希，绝不向归档地址发送请求。与 V2 模拟结果、V1 历史任务分开呈现；展示实际授权尝试、连接、首发、完整送入 socket、响应、关联、Handler 请求、独立记录的实际应用入口次数和保留见证条数，以及逐候选预期、实际观测状态、已审核字段投影、证据摘要和见证状态。完整发送不等于业务处理；主机入口计数独立于见证条数，但不证明成功处理或响应送达。见证缺失时可关联处理数未知，不能从零见证推出零应用入口；未批准项不计作失败；不完整/见证不确定的有效归档结论保持 INCONCLUSIVE，缺失或不匹配原件拒绝展示。OS 独立发送证明未测，真实外部授权与来源真实性未认证，总评 null、人工签署 pending。
+**阶段 3：本机真实 HTTP 靶场（正式证据 v2）。** 在同一复核入口显式切换为“阶段 3 · 本机真实 HTTP 靶场”。也可从工作台点击“阶段 3 · 只读证据复核”直接切换。CLI 在完整 JSON 后会将本次审批摘要单独显示；必须本人审阅范围并确认，旧摘要不能复用。网页不会执行 CLI 或建立真实 HTTP 会话。选择从 [阶段 3 本机回环实验](../docs/P3_contract_live_lab_stage3.md) 生成的**同一个正式 v2 运行目录**的 11 份文件（旧开发 v1 证据明确拒绝），可一次选齐：openapi.json、oracle.json、scope.json、service_declaration.json、approval.json、events.jsonl、client_observations.json、server_witness.json、host_diagnostics.json、report.json、manifest.json。或者分别选取。服务端仅在临时目录复制并调用与 contract-live-check 相同的 verify_live_run 核验器，从独立源输入、控制器账本、客户端观测、Handler 见证及诊断重新导出报告并核对原件哈希，绝不向归档地址发送请求。与 V2 模拟结果、V1 历史任务分开呈现；展示实际授权尝试、连接、首发、完整送入 socket、响应、关联、Handler 请求、独立记录的实际应用入口次数和保留见证条数，以及逐候选预期、实际观测状态、已审核字段投影、证据摘要和见证状态。完整发送不等于业务处理；主机入口计数独立于见证条数，但不证明成功处理或响应送达。见证缺失时可关联处理数未知，不能从零见证推出零应用入口；未批准项不计作失败；不完整/见证不确定的有效归档结论保持 INCONCLUSIVE，缺失或不匹配原件拒绝展示。OS 独立发送证明未测，真实外部授权与来源真实性未认证，总评 null、人工签署 pending。
 
 实际回环 Web 专项（需本地 Web Python 环境，单独执行，不纳入禁止网络的离线发现）：
 
@@ -125,5 +131,6 @@ python -I -B tools/verify_offline.py browser
 - `node web/ir07b/exports.cjs integration` 使用进程内服务，normal、defects 分别检查正常和缺陷路径。live 复用下载断言，经 [本机驱动](ir07b/live.py) 两次运行正式 start_demo.py，使用临时用户目录、Mock 与随机回环端口。它复验六个场景（均核验三项过程规则与六项业务验收在详情、JSON 与 HTML 报告中的一致性及变更失效），不重复累计原判据，另核对错版评价附件的两种任务下载。独立运行 Node 时可用 `STA_PYTHON`（或旧 `P3_PYTHON`）指向虚拟环境解释器。
 - `node web/ir07b/offline.cjs` 直接打开单文件 HTML，检查 20 个场景（原 17 项过程规则场景 + 3 项六情境契约边界拒收场景）及两种真实下载。上述脚本使用临时浏览器上下文，关闭时移除下载。
 - `node web/ir07b/workbench.cjs` 使用独立临时状态与实际 localhost 启动入口，验证纯内存工作台的计划、明确确认、两次生成、完整 ZIP 下载和只读导入、复核对照及原页面入口；不执行真实目标测试。
+- [阶段 3 A 原型浏览器验证](ir07b/stage3_preview.cjs)（运行 `node web/ir07b/stage3_preview.cjs`，也纳入统一 browser 组）先以静态文件、再以隔离临时本机证据浏览服务验证选择、范围预览、本人核对与撤回、清空/刷新失效、禁用真实执行、11 原件只读入口及窄屏布局。限制请求为普通查看服务的启动 GET，断言原型交互不发请求、不生成真实审批或证据；不启动真实 HTTP 靶场、不调用模型。
 - 已有 a189 受限课程交付普通回归实际发现核心 782 项、Web 50 项；新工作台普通 Web 发现 60 项（旧 50 + 新 10）；原有最小发现门禁 686/31 不降低，并将新增契约核心、契约 Web 复核、教学一键加载和契约工作台测试组列为必需发现组。最低测试数用于发现完整性保护，不是安全得分或独立实跑结论。阶段 3 R1 整改后独立安全实跑仍为 NOT_REPERFORMED，详情见[课程交付限制](../docs/P3_contract_live_lab_stage3.md#课程交付与独立复验状态2026-12-26)。
 - [GitHub Actions 配置](../.github/workflows/ci_runner.yml) 分开运行核心与链接、Web、浏览器。仅在 GitHub 已启用 Actions、有可用运行器且发生匹配事件时执行。Gitee 镜像或本地仓库可运行同一入口，GitHub 配置不能证明 Gitee 已执行。

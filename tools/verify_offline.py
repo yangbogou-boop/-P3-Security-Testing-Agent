@@ -163,6 +163,7 @@ def main():
                 subprocess.run([node,"web/ir07b/exports.cjs",mode], check=True)
             subprocess.run([node,"web/ir07b/offline.cjs"], check=True)
             subprocess.run([node,"web/ir07b/workbench.cjs"], check=True)
+            subprocess.run([node,"web/ir07b/stage3_preview.cjs"], check=True)
         else:
             python_tests(group)
     print("PASS",group)

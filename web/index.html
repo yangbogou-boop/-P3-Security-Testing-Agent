@@ -130,6 +130,35 @@ progress{accent-color:var(--green)}
 @media(prefers-reduced-motion:reduce){
   *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* Stage 3 A: presentation-only authorization literacy. No execution controls. */
+.s3-intro{padding:clamp(19px,3vw,30px);margin-bottom:14px;background:var(--white)}
+.s3-intro h2{margin:8px 0 10px}
+.s3-intro .wb-steps{margin-top:18px}
+.s3-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+.s3-layout>*{min-width:0}
+.s3-layout h3{margin-bottom:10px}
+.s3-label{display:grid;gap:6px;color:var(--quiet);font-size:13px}
+.s3-label select{width:100%;min-width:0;font-size:15px}
+.s3-plan{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}
+.s3-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 14px}
+.s3-facts>div{border-radius:12px;background:var(--tint);padding:12px;min-width:0}
+.s3-facts dt{font-size:12px;color:var(--quiet)}
+.s3-facts dd{margin:5px 0 0;font-weight:650;overflow-wrap:anywhere}
+.s3-explanation{background:var(--tint);border-radius:12px;padding:13px;margin:12px 0}
+.s3-explanation p{margin-bottom:0}
+.s3-ack{display:flex;align-items:start;gap:8px;margin:13px 0;font-weight:600}
+.s3-ack input{width:20px;height:20px;flex:none;accent-color:var(--green)}
+.s3-state-list{display:grid;gap:13px;margin:0 0 16px}
+.s3-state-list>div{border-bottom:1px solid var(--line);padding-bottom:9px}
+.s3-state-list dt{font-size:13px;color:var(--quiet)}
+.s3-state-list dd{margin:4px 0 0;font-weight:650;overflow-wrap:anywhere}
+.s3-disabled{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:14px}
+.s3-disabled button:disabled{background:#e8eaeb;border-color:#d7dbdc;color:#596264;opacity:1;cursor:not-allowed}
+.s3-status{margin:12px 0 0;font-weight:600;overflow-wrap:anywhere}
+.s3-pending{color:var(--amber)}
+@media(max-width:880px){.s3-layout{grid-template-columns:1fr}}
+@media(max-width:370px){.s3-facts{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -137,7 +166,7 @@ progress{accent-color:var(--green)}
 <aside>
   <div class="brand"><div class="mark">ST</div><div><strong>安全测试 Agent</strong><small>契约工作台 / 历史运行</small></div></div>
   <nav class="nav" aria-label="报告章节">
-    <a href="#contract-workbench" class="wb-nav">契约测试工作台 · 新</a><a href="#overview" class="active" aria-current="location">运行总览</a><a href="#workflow">工作流程</a><a href="#checks">检查与授权</a><a href="#timeline">事件时间轴</a><a href="#evaluation">独立评价</a><a href="#experiments">历史实验</a><a href="#evidence">证据摘要</a><a href="#contract-review">契约证据复核</a><a href="#objects">评价对象</a><a href="#create-task">新建评价任务</a><a href="#task-history">任务历史</a><a href="#analysis">AI 智能分析</a><a href="#model-settings">模型设置</a>
+    <a href="#contract-workbench" class="wb-nav">契约测试工作台 · 新</a><a href="#stage3-preview">阶段 3 · 授权原型</a><a href="#overview" class="active" aria-current="location">运行总览</a><a href="#workflow">工作流程</a><a href="#checks">检查与授权</a><a href="#timeline">事件时间轴</a><a href="#evaluation">独立评价</a><a href="#experiments">历史实验</a><a href="#evidence">证据摘要</a><a href="#contract-review">契约证据复核</a><a href="#objects">评价对象</a><a href="#create-task">新建评价任务</a><a href="#task-history">任务历史</a><a href="#analysis">AI 智能分析</a><a href="#model-settings">模型设置</a>
   </nav>
   <div class="sidefoot">历史归档来源版本<br><code id="side-version"></code></div>
 </aside>
@@ -155,6 +184,7 @@ progress{accent-color:var(--green)}
       <div class="wb-step" id="wb-step-3" data-active="false"><strong>03 · 确认并运行</strong><small>只执行内存模拟</small></div>
       <div class="wb-step" id="wb-step-4" data-active="false"><strong>04 · 复核与归档</strong><small>真实运行记录、对照与 ZIP</small></div>
     </div>
+    <div class="wb-actions"><a href="#stage3-preview">切换到阶段 3 · 本机 HTTP 授权原型</a><span class="wb-muted">仅预览交互，真实执行未接入</span></div>
   </div>
   <div class="panel wb-panel">
     <h3>选择契约样例</h3>
@@ -191,7 +221,70 @@ progress{accent-color:var(--green)}
     <div id="wb-comparison" hidden></div>
     <div class="wb-archive">
       <label for="wb-run-zip">回放已下载的完整八件归档 ZIP</label><div class="wb-actions"><input id="wb-run-zip" type="file" accept=".zip,application/zip" disabled><button id="wb-import" type="button" disabled>只读复核归档</button></div>
-      <p class="wb-muted">已生成的真实自有回环 HTTP 证据仍通过 <a href="#contract-review">契约证据复核</a> 的阶段 3 类型独立导入；本工作台不会执行真实 HTTP。</p>
+      <p class="wb-muted">真实自有回环 HTTP 运行与此离线工作台分离。已生成的阶段 3 证据请到 <a href="#contract-review" id="wb-live-review-link">阶段 3 · 只读证据复核</a> 独立导入；网页不会发起真实 HTTP。</p>
+    </div>
+  </div>
+</section>
+
+
+<section id="stage3-preview" aria-labelledby="s3-title" tabindex="-1">
+  <div class="panel s3-intro">
+    <div class="wb-titleline"><span class="tag warn">A 阶段 · PREVIEW_ONLY</span><span class="tag">未执行 · 无真实授权</span></div>
+    <h2 id="s3-title">本机 HTTP 授权工作台</h2>
+    <p><strong>选择教学案例，了解范围，亲自核对。</strong> 这是阶段 3 网页交互原型，不是实际测试入口。当前阶段不创建靶场、不发请求、不生成真实审批或测试证据。</p>
+    <div class="wb-steps" aria-label="阶段 3 原型流程">
+      <div class="wb-step" id="s3-step-1" data-active="true"><strong>01 · 选择案例</strong><small>已登记的单一教学正向案例</small></div>
+      <div class="wb-step" id="s3-step-2" data-active="false"><strong>02 · 预览范围</strong><small>展示拟议范围与预算</small></div>
+      <div class="wb-step" id="s3-step-3" data-active="false"><strong>03 · 人工核对</strong><small>仅记录本页原型核对</small></div>
+      <div class="wb-step" id="s3-step-4" data-active="false"><strong>04 · 证据复核</strong><small>导入已存在的正式材料</small></div>
+    </div>
+  </div>
+  <div class="s3-layout">
+    <div class="panel">
+      <h3>教学范围预览</h3>
+      <label class="s3-label" for="s3-case">内置教学案例（不可自定义目标）<select id="s3-case">
+        <option value="" selected>请选择案例</option>
+        <option value="library-read-preview">图书馆 · 正常成员读取</option>
+      </select></label>
+      <div class="wb-actions">
+        <button id="s3-preview-button" type="button" class="primary" disabled>生成范围预览</button>
+        <button id="s3-reset" type="button">清空原型</button>
+      </div>
+      <div id="s3-plan" class="s3-plan" hidden>
+        <div class="wb-titleline"><h3>拟议操作范围</h3><span class="tag warn">PREVIEW_ONLY</span></div>
+        <dl class="s3-facts">
+          <div><dt>教学案例</dt><dd>图书馆 · 正常成员读取</dd></div>
+          <div><dt>拟议目标范围</dt><dd>仅自有本机教学服务</dd></div>
+          <div><dt>拟议访问方式</dt><dd>GET · 只读</dd></div>
+          <div><dt>拟议请求预算上限</dt><dd>1 次（拟议）</dd></div>
+          <div><dt>真实会话与端口</dt><dd>未创建</dd></div>
+          <div><dt>实际有效期</dt><dd>未分配</dd></div>
+        </dl>
+        <div class="s3-explanation">
+          <strong>实际审批摘要（SHA-256）</strong>
+          <p class="s3-pending">未生成 · 没有可复制的实际审批摘要</p>
+          <p class="wb-muted">实际会话创建并绑定源文件、范围、预算、有效期后才会产生该摘要。此原型不生成、复制或复用任何真实审批值。</p>
+        </div>
+        <label class="s3-ack" for="s3-ack"><input id="s3-ack" type="checkbox">我已核对上述拟议范围；了解这只是原型，不构成真实执行授权。</label>
+        <div class="wb-actions"><button id="s3-confirm" type="button" class="primary" disabled>记录本页核对（仅原型）</button></div>
+      </div>
+      <p class="s3-status" id="s3-feedback" role="status" aria-live="polite">尚未生成范围预览。</p>
+    </div>
+    <div class="panel">
+      <h3>当前原型状态</h3>
+      <dl class="s3-state-list">
+        <div><dt>交互模式</dt><dd><span class="tag warn">PREVIEW_ONLY</span></dd></div>
+        <div><dt>人工核对（不构成授权）</dt><dd id="s3-reviewed">尚未核对</dd></div>
+        <div><dt>真实执行 / 实际请求数</dt><dd>未接入 / 未测量</dd></div>
+        <div><dt>真实证据 / 总评 / 人工签署</dt><dd>未生成 / 无 / 未签署</dd></div>
+      </dl>
+      <div class="s3-disabled">
+        <strong>真实执行入口未接入</strong>
+        <p class="wb-muted">需另行完成独立安全审查、获准环境与真实验收后，才可接入。以往独立实跑复验仍未完成（NOT_REPERFORMED）。</p>
+        <button type="button" id="s3-execute" disabled>开始真实测试（不可用）</button>
+      </div>
+      <div class="wb-actions"><a href="#contract-review" id="s3-review-link" class="linkbutton">导入现有阶段 3 证据（只读）</a></div>
+      <p class="wb-muted">使用本机服务打开时，可直达十一份原件复核。不把本页核对转成实际证据，也不调用模型。刷新页面即清除本页原型状态。</p>
     </div>
   </div>
 </section>
@@ -373,7 +466,9 @@ progress{accent-color:var(--green)}
       <p class="small muted">三件套单文件限 1 MiB，索引与四源原件单文件限 64 KiB。审批材料只说明合成范围，不证明实际授权。</p>
       </div>
       <div id="contract-live-inputs" hidden>
-      <p class="small muted">请选择同一 contract-live-lab 正式 v2 运行目录中的全部 11 份原件。可一次选齐文件，也可逐份选择；旧开发 v1 证据不支持。</p>
+      <h3>阶段 3 · 证据复核流程（仅导入已有运行）</h3>
+      <ol class="small muted"><li>仅在已获授权的本机教学 CLI 会话中核对当次范围。在完整 JSON 后单独显示的 64 位 approval_sha256 是当次摘要；只有本人明确认可范围才可确认，不得复用之前的值。</li><li>如果 CLI 显示 EXPLICIT_LOCAL_APPROVAL_REQUIRED，表示本次未获得有效确认并停止；此时没有新运行证据可供导入。</li><li>正常运行结束后，从输出的 evidence_directory 一次选齐同一次正式 v2 运行的 11 份原件，点击“核对十一份原件”。</li></ol>
+      <p class="small muted">本页仅复核已有观测，不能生成授权、启动靶场或执行真实 HTTP；独立安全复验仍未完成。旧开发 v1 证据不支持。</p>
       <label>一次选择 11 份文件<input disabled type="file" id="contract-live-bundle" multiple accept=".json,.jsonl"></label>
       <div class="registry-grid">
         <label>OpenAPI 原件<input disabled required type="file" id="contract-live-file-openapi" accept=".json"></label>
@@ -1876,6 +1971,12 @@ if(!local){
  form.addEventListener('reset',()=>{generation++;clear('当前复核已清空。');setTimeout(()=>activate(),0);});
  if(!local){clear('本地服务未连接。请从 start_demo.py 启动本机服务才能进行契约复核。');return;}
  activate();submit.disabled=false;
+ for(const id of ['wb-live-review-link','s3-review-link']){
+   byId(id).addEventListener('click', event=>{
+     if(selector.disabled){event.preventDefault();return;}
+     if(selector.value!==STAGE3){selector.value=STAGE3;selector.dispatchEvent(new Event('change',{bubbles:true}));}
+   });
+ }
  form.addEventListener('submit',async event=>{
    event.preventDefault();
    const config=active();
@@ -2080,6 +2181,64 @@ if(!local){
  controls();
  if(!local){say('静态阅读模式：工作台需启动新版 localhost 服务。历史报告仍可浏览。');return;}
  reload(undefined,true).then(()=>{connected=true;controls();refreshSources();say('本机工作台已连接。请选择样例，先预览，再确认执行。');}).catch(e=>{connected=false;controls();say('工作台未连接：'+errorText(e));});
+})();
+</script>
+
+
+<script>
+(() => {
+ // Stage 3 A is a DOM-only interaction prototype. No backend requests,
+ // real authorization material, browser persistence, or execution handler.
+ const $=id=>document.getElementById(id);
+ const select=$('s3-case'),preview=$('s3-preview-button'),plan=$('s3-plan');
+ const ack=$('s3-ack'),confirm=$('s3-confirm');
+ let previewed=false,reviewed=false;
+ function step(n){
+   for(let i=1;i<=4;i++)$('s3-step-'+i).dataset.active=String(i===n);
+ }
+ function render(){
+   const selected=select.value==='library-read-preview';
+   plan.hidden=!previewed;
+   preview.disabled=!selected;
+   confirm.disabled=!previewed||!ack.checked||reviewed;
+   $('s3-reviewed').textContent=reviewed?'已核对原型（无真实授权效力）':(previewed?'待本人核对':'尚未核对');
+ }
+ function clearPreview(){
+   previewed=false;reviewed=false;ack.checked=false;
+   step(1);
+   $('s3-feedback').textContent='尚未生成范围预览。';
+   render();
+ }
+ select.addEventListener('change',clearPreview);
+ $('s3-reset').addEventListener('click',()=>{
+   select.value='';clearPreview();
+ });
+ preview.addEventListener('click',()=>{
+   if(select.value!=='library-read-preview')return;
+   previewed=true;reviewed=false;ack.checked=false;step(2);
+   $('s3-feedback').textContent='拟议范围已展示。请亲自核对；尚未取得真实审批。';
+   render();
+ });
+ ack.addEventListener('change',()=>{
+   if(reviewed&&!ack.checked){
+     reviewed=false;step(2);
+     $('s3-feedback').textContent='本页原型核对已撤回；仍无真实授权。';
+   }
+   render();
+ });
+ confirm.addEventListener('click',()=>{
+   if(!previewed||!ack.checked||reviewed||select.value!=='library-read-preview')return;
+   reviewed=true;step(3);
+   $('s3-feedback').textContent='已记录本页原型核对。未授权、未执行；可导入此前已有的真实证据复核。';
+   render();
+ });
+ $('s3-review-link').addEventListener('click',event=>{
+   if(!event.defaultPrevented)step(4);
+ });
+ addEventListener('pageshow',event=>{
+   if(event.persisted){select.value='';clearPreview();}
+ });
+ select.value='';clearPreview();
 })();
 </script>
 

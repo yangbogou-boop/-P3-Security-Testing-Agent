@@ -34,7 +34,12 @@ python -m security_core.delivery contract-live-lab --scenario library --operator
 
 Review the first JSON line: actual ephemeral authority, session ID, source
 hashes, review reference, approved identities/operations/parameters, expected
-status, expiry and max requests. Enter its exact approval_sha256 at the prompt.
+status, expiry and max requests. The complete first JSON line stays unchanged;
+for readability the CLI displays the current 64-character approval_sha256 on a
+separate line immediately before the prompt. Only if you accept the reviewed
+scope, enter that exact current-session digest yourself. No previous-session
+digest is reusable. The Web page can only review evidence after a successful run;
+it does not issue approvals or execute real HTTP.
 No request is sent before confirmation. Incorrect, empty, expired or mismatched
 confirmation fails closed. The underlying local host binds an approval draft
 to its actual fresh session; the operator's exact digest selection is a separate
@@ -62,6 +67,25 @@ never dispatches HTTP, does not save a V1 task, and rejects obsolete developer
 v1 evidence rather than reinterpreting it. The browser distinguishes actual
 application entry counts from retained handler witness rows and unresolved
 association, not successful processing or independently authenticated source.
+
+## Web Stage 3 A: authorization-preview prototype
+
+The [Web platform](../web/README.md#本机-http-授权工作台阶段-3--a-交互原型)
+adds a DOM-only, explicitly PREVIEW_ONLY interface for the single positive
+library teaching example. It shows proposed local-only scope, read-only GET
+and a proposed one-request budget; no actual lab session, port, approval
+digest, validity period, request count, run evidence or signature is created.
+The explicit acknowledgement and confirmation button record only a transient
+page review, never authorization for execution. The actual execution button
+is disabled and does not have a dispatch handler. This does not add any
+backend route, model call or target interaction; existing Stage 3 evidence
+review is still a separate read-only entry.
+
+Stage B is independent design review. Stage C real execution integration is
+not implemented or approved by this prototype; it requires a permitted
+environment, separate independent safety validation, and regression before
+release. The existing NOT_REPERFORMED independent real-run safety validation
+status does not change.
 
 ## Controller and evidence boundaries
 

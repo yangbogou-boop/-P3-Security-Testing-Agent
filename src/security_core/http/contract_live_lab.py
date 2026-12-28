@@ -297,6 +297,8 @@ def cli_run(scenario, operator_ref, review_ref, output, approved_ids=None, max_r
                                   approved_ids=approved_ids, max_requests=max_requests)
         reviewed = preview(lab, approval)
         print(json.dumps(reviewed, ensure_ascii=False), flush=True)
+        print("\nReview the JSON above. Current-session approval_sha256 (64 hex characters):", file=sys.stderr, flush=True)
+        print(reviewed["approval_sha256"], file=sys.stderr, flush=True)
         print("Confirm exact approval_sha256 for only this self-owned local lab:", file=sys.stderr, flush=True)
         from queue import Queue, Empty
         from threading import Thread
