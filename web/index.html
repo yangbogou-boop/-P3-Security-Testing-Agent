@@ -159,19 +159,165 @@ progress{accent-color:var(--green)}
 .s3-pending{color:var(--amber)}
 @media(max-width:880px){.s3-layout{grid-template-columns:1fr}}
 @media(max-width:370px){.s3-facts{grid-template-columns:1fr}}
+
+/* P3 AI Studio visual shell candidate: presentational adaptation only.
+   Existing HTML evidence, source metadata, business scripts and CSP stay intact. */
+:root{
+  --shell-page-x:clamp(20px,3vw,42px);
+  --shell-section-gap:32px;--shell-panel-pad:22px;--shell-row-y:11px;
+  --shell-row-x:13px;--shell-radius:12px;--shell-nav-y:7px;
+  --shell-top:72px;--side:244px;
+  --shell-border:#e3e6e7;--shell-soft:#f5f6f7;--shell-teal:#15695f;
+}
+html[data-shell-density="compact"]{
+  --shell-page-x:clamp(16px,2.4vw,34px);--shell-section-gap:20px;
+  --shell-panel-pad:15px;--shell-row-y:7px;--shell-row-x:11px;
+  --shell-radius:9px;--shell-nav-y:4px;--shell-top:64px;
+}
+body{font-family:var(--sans);font-variant-numeric:tabular-nums}
+aside{gap:14px;padding:16px 12px 14px;scrollbar-width:thin}
+.brand{min-width:0;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;padding:3px 1px 13px;border-bottom:1px solid var(--shell-border)}
+.brand .mark{width:34px;height:34px;display:grid;place-items:center;padding:0;flex:none;border-radius:9px;background:#eef6f5}
+.brand strong{font-size:16px;line-height:1.25;letter-spacing:-.02em}
+.brand small{font-size:10px;margin-top:3px}
+.shell-collapse{min-height:32px;width:32px;padding:0;font-size:17px;color:var(--quiet);border-color:var(--shell-border);border-radius:7px}
+.shell-collapse svg{display:block;margin:auto;width:17px;height:17px}
+.nav{display:grid;gap:9px}
+.nav-group{display:grid;gap:2px;min-width:0}
+.nav-group-label{color:#727c7d;font-size:10px;font-weight:650;letter-spacing:.04em;padding:3px 8px 2px}
+.nav a{position:relative;display:flex;align-items:center;gap:8px;min-height:31px;padding:var(--shell-nav-y) 8px;border-radius:7px;font-size:13px;line-height:1.3;border-left-width:2px;min-width:0}
+.nav a::before{content:attr(data-shell-glyph);flex:none;font:650 10px/1 var(--sans);color:var(--quiet);display:grid;place-items:center;border:1px solid var(--shell-border);border-radius:5px;background:var(--white);width:24px;height:20px}
+.nav a.active::before,.nav a.wb-nav::before{background:#eef6f5;border-color:#cbdedb;color:var(--green)}
+.shell-link-text{min-width:0;overflow-wrap:anywhere}
+.nav a.wb-nav{background:transparent}
+.nav a.wb-nav:hover,.nav a.wb-nav.active{background:#edf5f2}
+.sidefoot{padding:10px 8px 0;line-height:1.5}
+main{padding:0 var(--shell-page-x) 56px}
+.frame{max-width:1460px;min-width:0}
+.top{position:sticky;top:0;z-index:4;min-height:var(--shell-top);border-bottom:1px solid var(--shell-border);display:flex;align-items:center;justify-content:space-between;gap:9px 14px;flex-wrap:wrap;background:var(--white);margin:0 0 20px;padding:8px 0}
+.shell-top-path{display:flex;flex-direction:column;gap:2px;min-width:0}
+.shell-top-path .shell-caption{color:var(--ink);font-size:14px;font-weight:650}
+.shell-top-path .shell-context{font-size:11px;color:var(--quiet)}
+.shell-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.shell-toolbar .tag{font-size:11px;line-height:1.35;max-width:100%}
+.shell-controls{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--shell-border);border-radius:7px;background:var(--shell-soft)}
+.shell-controls button{min-height:27px;padding:3px 8px;border:0;background:transparent;color:var(--quiet);border-radius:5px;font:600 11px/1.4 var(--sans);white-space:nowrap}
+.shell-controls button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 3px #1d1d1f15;color:var(--ink)}
+.shell-controls button:hover:not(:disabled){color:var(--green)}
+section{margin-bottom:var(--shell-section-gap);scroll-margin-top:calc(var(--shell-top) + 10px)}
+.panel,.rule,.s3-intro,.wb-intro,.wb-compare>div,.hero,.metric,.wb-num{border-radius:var(--shell-radius)}
+.panel,.rule{padding:var(--shell-panel-pad)}
+.batch-panel{padding:calc(var(--shell-panel-pad) * .66) var(--shell-panel-pad)}
+.hero,.wb-intro,.s3-intro{padding:calc(var(--shell-panel-pad) + 4px)}
+.wb-intro h2{font-size:clamp(28px,3vw,40px)}
+.wb-step{border-radius:var(--shell-radius)}
+th,td{padding:var(--shell-row-y) var(--shell-row-x)}
+html[data-shell-density="compact"] body{font-size:14px;line-height:1.5}
+html[data-shell-density="compact"] .wb-step{padding:6px 9px}
+html[data-shell-density="compact"] .wb-step[data-active=true]{padding:5px 8px}
+html[data-shell-density="compact"] .metric,html[data-shell-density="compact"] .wb-num{padding:11px 13px}
+html[data-shell-density="compact"] .toolbar{gap:7px 10px;margin-bottom:8px}
+html[data-shell-density="compact"] .nav{gap:6px}
+html[data-shell-density="compact"] .nav a{min-height:28px}
+html[data-shell-nav="collapsed"]{--side:69px}
+html[data-shell-nav="collapsed"] aside{padding-inline:8px}
+html[data-shell-nav="collapsed"] .brand{grid-template-columns:1fr;justify-items:center;padding-bottom:10px;gap:7px}
+html[data-shell-nav="collapsed"] .brand-text,html[data-shell-nav="collapsed"] .nav-group-label,
+html[data-shell-nav="collapsed"] .shell-link-text,html[data-shell-nav="collapsed"] .sidefoot{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;margin:0;border:0
+}
+html[data-shell-nav="collapsed"] .nav a{justify-content:center;min-height:32px;padding:5px 0}
+html[data-shell-nav="collapsed"] .nav a::before{width:29px;height:24px}
+html[data-shell-nav="collapsed"] .shell-collapse svg{transform:scaleX(-1)}
+/* Optional glass reading surface: CSS only, no gradient assets or external fonts. */
+html[data-shell-visual="glass"] body{
+  background:#edf2f1 radial-gradient(ellipse at 15% 0%,#dcece8 0,transparent 52%) fixed;
+}
+html[data-shell-visual="glass"] aside,
+html[data-shell-visual="glass"] .top{background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border-color:#d9e4e1}
+html[data-shell-visual="glass"] :is(.panel,.hero,.rule,.wb-intro,.metric,.wb-num){
+  background:rgba(255,255,255,.94);border:1px solid #dce7e4;
+  box-shadow:0 6px 24px -18px #334d4740;
+}
+html[data-shell-visual="glass"] .wb-step{background:#f6f9f8}
+html[data-shell-visual="glass"] .wb-step[data-active=true]{background:#e6f2ee}
+@media(max-width:1150px){:root{--side:218px}.nav a{font-size:12px}.brand strong{font-size:15px}}
+@media(max-width:960px){:root{--side:194px}.top{position:static;min-height:0}.shell-toolbar{justify-content:flex-start}.brand .mark{width:31px;height:31px}.brand{grid-template-columns:31px minmax(0,1fr) auto}.brand small{font-size:9px}section{scroll-margin-top:12px}}
+@media(max-width:820px){
+  aside{position:static;width:auto;gap:12px;padding:13px 14px;border-right:none;border-bottom:1px solid var(--shell-border)}
+  .brand{grid-template-columns:34px minmax(0,1fr) auto;padding-bottom:10px}
+  .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+  .nav a{min-height:30px}
+  .sidefoot{display:block;margin-top:0;padding:6px 0 0}
+  html[data-shell-nav="collapsed"] .brand{grid-template-columns:34px minmax(0,1fr) auto;justify-items:stretch}
+  html[data-shell-nav="collapsed"] .brand-text{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
+  html[data-shell-nav="collapsed"] .nav,html[data-shell-nav="collapsed"] .sidefoot{display:none}
+  html[data-shell-nav="collapsed"] aside{padding-inline:14px}
+  main{margin-left:0;padding:0 14px 44px}
+  .top{position:static;min-height:0;padding:11px 0;margin-bottom:14px}
+  section{scroll-margin-top:12px}
+}
+@media(max-width:430px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.nav a{font-size:11px;gap:6px;padding-inline:5px}.nav a::before{width:22px}.nav-group-label{padding-left:5px}.shell-controls button{padding-inline:6px}.hero,.wb-intro,.s3-intro{padding:16px}.shell-top-path .shell-caption{font-size:13px}}
 </style>
 </head>
 <body>
 <a class="skip" href="#overview">跳到运行总览</a>
 <aside>
-  <div class="brand"><div class="mark">ST</div><div><strong>安全测试 Agent</strong><small>契约工作台 / 历史运行</small></div></div>
-  <nav class="nav" aria-label="报告章节">
-    <a href="#contract-workbench" class="wb-nav">契约测试工作台 · 新</a><a href="#stage3-preview">阶段 3 · 授权原型</a><a href="#overview" class="active" aria-current="location">运行总览</a><a href="#workflow">工作流程</a><a href="#checks">检查与授权</a><a href="#timeline">事件时间轴</a><a href="#evaluation">独立评价</a><a href="#experiments">历史实验</a><a href="#evidence">证据摘要</a><a href="#contract-review">契约证据复核</a><a href="#objects">评价对象</a><a href="#create-task">新建评价任务</a><a href="#task-history">任务历史</a><a href="#analysis">AI 智能分析</a><a href="#model-settings">模型设置</a>
+  <div class="brand"><div class="mark">ST</div><div class="brand-text"><strong>安全测试 Agent</strong><small>契约工作台 / 历史运行</small></div><button type="button" class="shell-collapse" id="shell-toggle-nav" aria-label="折叠导航" aria-expanded="true" aria-controls="shell-nav" title="折叠导航"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></svg></button></div>
+  <nav class="nav" aria-label="报告章节" id="shell-nav">
+    <div class="nav-group" role="group" aria-label="项目总览">
+      <div class="nav-group-label" aria-hidden="true">项目总览</div>
+      <a href="#overview" class="active" aria-current="location" title="运行总览" data-shell-glyph="总"><span class="shell-link-text">运行总览</span></a>
+      <a href="#workflow" title="工作流程" data-shell-glyph="流程"><span class="shell-link-text">工作流程</span></a>
+    </div>
+    <div class="nav-group" role="group" aria-label="测试工作台">
+      <div class="nav-group-label" aria-hidden="true">测试工作台</div>
+      <a href="#contract-workbench" class="wb-nav" title="契约测试工作台 · 新" data-shell-glyph="S2"><span class="shell-link-text">契约测试工作台 · 新</span></a>
+      <a href="#stage3-preview" title="阶段 3 · 授权原型" data-shell-glyph="S3"><span class="shell-link-text">阶段 3 · 授权原型</span></a>
+      <a href="#checks" title="检查与授权" data-shell-glyph="授权"><span class="shell-link-text">检查与授权</span></a>
+    </div>
+    <div class="nav-group" role="group" aria-label="证据中心">
+      <div class="nav-group-label" aria-hidden="true">证据中心</div>
+      <a href="#evidence" title="证据摘要" data-shell-glyph="摘要"><span class="shell-link-text">证据摘要</span></a>
+      <a href="#contract-review" title="契约证据复核" data-shell-glyph="复核"><span class="shell-link-text">契约证据复核</span></a>
+    </div>
+    <div class="nav-group" role="group" aria-label="结果对照">
+      <div class="nav-group-label" aria-hidden="true">结果对照</div>
+      <a href="#experiments" title="历史实验" data-shell-glyph="对照"><span class="shell-link-text">历史实验</span></a>
+    </div>
+    <div class="nav-group" role="group" aria-label="历史批次">
+      <div class="nav-group-label" aria-hidden="true">历史批次</div>
+      <a href="#timeline" title="事件时间轴" data-shell-glyph="事件"><span class="shell-link-text">事件时间轴</span></a>
+      <a href="#task-history" title="任务历史" data-shell-glyph="历史"><span class="shell-link-text">任务历史</span></a>
+    </div>
+    <div class="nav-group" role="group" aria-label="独立评价">
+      <div class="nav-group-label" aria-hidden="true">独立评价</div>
+      <a href="#evaluation" title="独立评价" data-shell-glyph="评价"><span class="shell-link-text">独立评价</span></a>
+      <a href="#objects" title="评价对象" data-shell-glyph="对象"><span class="shell-link-text">评价对象</span></a>
+      <a href="#create-task" title="新建评价任务" data-shell-glyph="新建"><span class="shell-link-text">新建评价任务</span></a>
+    </div>
+    <div class="nav-group" role="group" aria-label="模型与系统设置">
+      <div class="nav-group-label" aria-hidden="true">模型与系统设置</div>
+      <a href="#analysis" title="AI 智能分析" data-shell-glyph="AI"><span class="shell-link-text">AI 智能分析</span></a>
+      <a href="#model-settings" title="模型设置" data-shell-glyph="设置"><span class="shell-link-text">模型设置</span></a>
+    </div>
   </nav>
   <div class="sidefoot">历史归档来源版本<br><code id="side-version"></code></div>
 </aside>
 <main id="main"><div class="frame">
-<div class="top"><span>软件验收阶段 / 离线运行证据</span><span class="tag good" id="provenance"></span></div>
+<header class="top">
+  <div class="shell-top-path"><span class="shell-caption">工程验收工作台</span><span class="shell-context">软件验收阶段 / 离线运行证据</span></div>
+  <div class="shell-toolbar">
+    <span class="tag" title="仅界面视觉调整，原有归档、核验与功能边界不变">界面候选 · 仅视觉</span>
+    <span class="tag good" id="provenance"></span>
+    <div class="shell-controls" role="group" aria-label="视觉风格">
+      <button type="button" data-shell-visual-choice="white" aria-pressed="true">白底</button><button type="button" data-shell-visual-choice="glass" aria-pressed="false">轻玻璃</button>
+    </div>
+    <div class="shell-controls" role="group" aria-label="排版密度">
+      <button type="button" data-shell-density-choice="comfortable" aria-pressed="true">舒展</button><button type="button" data-shell-density-choice="compact" aria-pressed="false">紧凑</button>
+    </div>
+  </div>
+</header>
 
 <section id="contract-workbench" aria-labelledby="wb-title" tabindex="-1">
   <div class="wb-intro">
@@ -279,7 +425,7 @@ progress{accent-color:var(--green)}
         <div><dt>真实证据 / 总评 / 人工签署</dt><dd>未生成 / 无 / 未签署</dd></div>
       </dl>
       <div class="s3-disabled">
-        <strong>真实执行入口未接入</strong>
+        <strong>真实执行入口未接入</strong> <span class="tag warn">BLOCKED_NOT_IMPLEMENTED</span>
         <p class="wb-muted">需另行完成独立安全审查、获准环境与真实验收后，才可接入。以往独立实跑复验仍未完成（NOT_REPERFORMED）。</p>
         <button type="button" id="s3-execute" disabled>开始真实测试（不可用）</button>
       </div>
@@ -2239,6 +2385,34 @@ if(!local){
    if(event.persisted){select.value='';clearPreview();}
  });
  select.value='';clearPreview();
+})();
+</script>
+
+<script id="shell-presentation-only">
+/* Session-only visual preferences. No storage, API, data, authorization or execution access. */
+(() => {
+  'use strict';
+  const root=document.documentElement;
+  const fold=document.getElementById('shell-toggle-nav');
+  const controls=(attribute,property,initial)=>{
+    const buttons=[...document.querySelectorAll('['+attribute+']')];
+    const select=value=>{
+      root.dataset[property]=value;
+      buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.getAttribute(attribute)===value)));
+    };
+    buttons.forEach(button=>button.addEventListener('click',()=>select(button.getAttribute(attribute))));
+    select(initial);
+  };
+  controls('data-shell-density-choice','shellDensity','comfortable');
+  controls('data-shell-visual-choice','shellVisual','white');
+  fold.addEventListener('click',()=>{
+    const collapsed=root.dataset.shellNav!=='collapsed';
+    root.dataset.shellNav=collapsed?'collapsed':'expanded';
+    const label=collapsed?'展开导航':'折叠导航';
+    fold.setAttribute('aria-expanded',String(!collapsed));
+    fold.setAttribute('aria-label',label);
+    fold.title=label;
+  });
 })();
 </script>
 

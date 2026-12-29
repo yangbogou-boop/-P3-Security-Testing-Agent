@@ -25,19 +25,19 @@
 
 ## Web 证据展示与辅助分析
 
-![新版白色契约工作台总览](web/assets/workbench-white.png)
+本轮视觉更新基于正式版本 `8150aed`，参考 Google AI Studio 导出原型的设计语言，在既有单文件前端上迁移了七类导航分组、可折叠侧栏、轻量顶栏、白底／轻玻璃主题以及舒展／紧凑排版密度。保留全部 15 个原入口、原有业务脚本、数据与证据复核逻辑；不引入 React 工具链、原型内置合成结果、外部字体或新的执行接口。
 
-上图为当前集成代码实际本机普通浏览器截图，使用隔离临时状态的排班合成样例，未访问目标地址或真实模型。
+![白底舒展历史运行总览](web/assets/visual-overview-white.png)
 
-![实际生成并复核的阶段 2 离线证据](web/assets/workbench-evidence.png)
+![轻玻璃紧凑契约测试工作台](web/assets/visual-workbench-glass.png)
 
-阶段 2 新建的模拟证据来自真实的软件操作（仅内存离线模拟），不是实网请求记录或真实系统通过结论。
+![阶段 3 只读预览与明确禁用状态](web/assets/visual-stage3-preview.png)
 
-![阶段 3 授权交互原型](web/assets/stage3-preview.png)
+以上为 2026-12-29 最终视觉候选页面的实际 Chrome 截图，直接以本地 HTML 文件打开、未连接后台服务；工作台中的操作按钮未启用是静态阅读模式的正常表现。截图中的历史记录来自原有内置归档，不是本轮生成的测试结果。另见 [轻玻璃紧凑总览](web/assets/visual-overview-glass.png)、[折叠导航](web/assets/visual-sidebar-collapsed.png) 和 [390px 窄屏布局](web/assets/visual-workbench-mobile.png)。默认白底、舒展；顶栏可立即切换主题和密度，左侧品牌栏按钮可折叠导航，刷新恢复默认。完整入口和视觉验证范围见 [Web 使用说明](web/README.md#视觉界面与导航)。
 
-阶段 3 页面始终为 PREVIEW_ONLY，真实执行按钮不可用；此截图不展示实际授权或 HTTP 请求。更多操作见 [Web 使用说明](web/README.md)。2026-12-28 集成普通回归：Web 60/60、完整 browser 组通过（含旧历史查看、20 个静态离线场景、阶段 2 工作台及阶段 3 原型 21 项交互）；不重新报告核心 782 项为本次实跑，也未运行真实靶场或独立安全复验。
+阶段 3 依然为 `PREVIEW_ONLY`，网页真实执行为 `BLOCKED_NOT_IMPLEMENTED`，R1 后独立安全实跑复验为 `NOT_REPERFORMED`。本轮仅更新视觉与导航层，不改变批准、执行、证据或安全结论。2026-12-29 作者普通静态视觉检查与独立 Chrome 离线视觉复验（41/41）通过，覆盖 15 个原入口、七组导航、样式切换、侧栏、窄屏及三项状态标识；未重跑正式核心、Web 业务套件、真实模型、真实 HTTP 实验或独立安全实跑。发布范围以实际 main 提交为准。
 
-历史展板保留供版本对照：[2026-12-10 迁移前总览](web/assets/overview.png)、[同期 Mock 示例](web/assets/mock-analysis.png)。
+历史展板保留供版本对照：[2026-12-10 迁移前总览](web/assets/overview.png)、[同期 Mock 示例](web/assets/mock-analysis.png)、[2026-12-28 白色契约工作台](web/assets/workbench-white.png)、[当时实际生成并复核的阶段 2 离线模拟证据](web/assets/workbench-evidence.png)、[当时的阶段 3 授权原型](web/assets/stage3-preview.png)。2026-12-28 受限 Web 集成版曾实际通过 Web 60/60 与完整 browser 组（含旧历史查看、20 个静态离线场景、阶段 2 工作台及阶段 3 原型 21 项交互）；这些是前版运行记录，不是本轮视觉变更重新执行的结果。阶段 2 模拟证据不是实网请求记录或真实系统通过结论。
 
 打开 [静态页面](web/index.html) 可离线查看、导入多批证据、回放历史运行并导出摘要。启动本机服务后，可管理评价对象与任务、通过 SQLite 保存材料及结果，并可选使用 Mock 或已获授权的单模型接口辅助解读。Web 平台保留原证据管理和展示职责，并新增醒目的[契约测试工作台](web/README.md)：选择仓储、排班或图书教学样例，先编译并预览批准范围和预算，再明确确认完整审批 SHA-256，由现有阶段 2 纯内存核心生成可重查证据、下载八件 ZIP、复核回放和两次对照。Web 不新增真实传输执行入口。核心离线流程不依赖任何 LLM 服务，独立评价与模型分析分别展示；原任务分析仍限于已关联的离线运行。
 
