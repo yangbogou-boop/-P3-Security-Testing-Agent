@@ -9,3 +9,6 @@
 /evidence/course_ch04/strategy_history_36/archive_manifest.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /web/data_provenance.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /examples/contract_driven/**/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve the exact author-side offline validation archive and hash record.
+/review/independent_validation_20261230/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

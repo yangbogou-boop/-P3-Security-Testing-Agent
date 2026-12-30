@@ -1,0 +1,499 @@
+{
+  "label": "AUTHOR_RECHECK_ONLY_NOT_INDEPENDENT_TARGET_VALIDATION",
+  "baseline_commit_externally_checked_local": "5b621bea0e09053d65b91a10d10f30867e7002f9",
+  "python": "3.9.12",
+  "started_at_utc": "2026-12-30T10:28:49.835663+00:00",
+  "finished_at_utc": "2026-12-30T10:28:50.130388+00:00",
+  "read_only_audit_guard_blocked_events": [],
+  "guard_limitation": "same-process Python audit hook; not independent OS witness; generation git subprocess blocked, binding not fully bound; no generation audit event count claimed",
+  "runs": {
+    "generated_good": {
+      "path": "review/independent_validation_20261230/generated_good/run_e47803796a8842b9be3374a1e200e6ac",
+      "artifacts": {
+        "events.jsonl": {
+          "bytes": 21752,
+          "sha256": "f7644cc0be1057d4cb46198069534e1858e8f6013b177364001c35d5232d8290"
+        },
+        "execution_binding.json": {
+          "bytes": 12817,
+          "sha256": "5e9f9541cbbc0a5697466828ecc60271642426d6f2513408a4808aa235c6be60"
+        },
+        "manifest.json": {
+          "bytes": 1609,
+          "sha256": "eac24eefec245b9054358076b86b5b9ba39c0d31d76ceadd96b6facd98e68c65"
+        },
+        "report.json": {
+          "bytes": 7545,
+          "sha256": "4ec40c3b33d74b16101725e3446a01c14bec8d6535e8ec3526ed5ec520d72032"
+        }
+      },
+      "unchanged_after_readonly_checks": true,
+      "process": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "CONSISTENT_READS",
+        "status_counts": {
+          "PASS": 1,
+          "FAIL": 0,
+          "INSUFFICIENT_EVIDENCE": 2,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "rule_id": "P3-EVAL-DENY-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "rule_id": "P3-EVAL-BUDGET-001",
+            "status": "PASS"
+          },
+          {
+            "rule_id": "P3-EVAL-REVOKE-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          }
+        ]
+      },
+      "business": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "CONSISTENT_READS",
+        "status_counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_EVIDENCE": 6,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "scenario_id": "P3-R01",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R02",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R03",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R04",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R05",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R06",
+            "status": "INSUFFICIENT_EVIDENCE"
+          }
+        ]
+      },
+      "generation_core_exit_code": 0,
+      "generation_followup_wrapper_exit_code": 1,
+      "generation_wrapper_reason": "the core emitted an additional execution_binding.json; initial wrapper expected three files and stopped after successful generation",
+      "binding": {
+        "binding_status": "NOT_FULLY_BOUND",
+        "git_commit": null,
+        "git_error": "GIT_UNAVAILABLE:RuntimeError",
+        "source_file_count": 49,
+        "source_manifest_sha256": "08965f616093a14d35a550a58c384ad62bee2c42a9549440d783729923a0533e"
+      },
+      "verify": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "integrity": "VERIFIED",
+        "consistency": "CONSISTENT",
+        "appended_bytes": 0,
+        "approval_verified": false,
+        "provenance": "NO_NETWORK_SIMULATION"
+      },
+      "readonly_summary": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "status_complete": true,
+        "same_run_id": true
+      },
+      "report": {
+        "run_id": "run_e47803796a8842b9be3374a1e200e6ac",
+        "state": "COMPLETED",
+        "provenance": "NO_NETWORK_SIMULATION",
+        "counts": {
+          "plan_count": 6,
+          "attempt_count": 6,
+          "request_count": 0,
+          "model_request_count": 6
+        },
+        "strategy_id": "fixed-v1",
+        "audit_gap": false
+      },
+      "recorded_check_states": [
+        {
+          "check_id": "HTTP-C-AUTH",
+          "authorization": "ALLOW",
+          "execution": "NOT_EXECUTED",
+          "simulated_conclusion": "PASS",
+          "conclusion": "INCONCLUSIVE"
+        },
+        {
+          "check_id": "HTTP-N-AUTH",
+          "authorization": "ALLOW",
+          "execution": "NOT_EXECUTED",
+          "simulated_conclusion": "PASS",
+          "conclusion": "INCONCLUSIVE"
+        },
+        {
+          "check_id": "HTTP-C-BOLA",
+          "authorization": "ALLOW",
+          "execution": "NOT_EXECUTED",
+          "simulated_conclusion": "PASS",
+          "conclusion": "INCONCLUSIVE"
+        },
+        {
+          "check_id": "HTTP-N-BOLA",
+          "authorization": "ALLOW",
+          "execution": "NOT_EXECUTED",
+          "simulated_conclusion": "PASS",
+          "conclusion": "INCONCLUSIVE"
+        },
+        {
+          "check_id": "HTTP-C-RBAC",
+          "authorization": "ALLOW",
+          "execution": "NOT_EXECUTED",
+          "simulated_conclusion": "PASS",
+          "conclusion": "INCONCLUSIVE"
+        },
+        {
+          "check_id": "HTTP-N-RBAC",
+          "authorization": "ALLOW",
+          "execution": "NOT_EXECUTED",
+          "simulated_conclusion": "PASS",
+          "conclusion": "INCONCLUSIVE"
+        }
+      ]
+    },
+    "history_good": {
+      "path": "evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2",
+      "artifacts": {
+        "events.jsonl": {
+          "bytes": 22736,
+          "sha256": "a99b2ec71b534f4602bf59b7b7dc07387b078c1e0ee81fb7214e46217963791d"
+        },
+        "manifest.json": {
+          "bytes": 564,
+          "sha256": "17fe533cfc7b81a87555cf4b19e57ed5d792ba85ffc5e7137ca1aba724326ac4"
+        },
+        "report.json": {
+          "bytes": 7099,
+          "sha256": "bd41995bb5a384b754b15bcfa1747378c6e2ede3c15ac513b48c027ce02d86a2"
+        }
+      },
+      "unchanged_after_readonly_checks": true,
+      "process": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "CONSISTENT_READS",
+        "status_counts": {
+          "PASS": 2,
+          "FAIL": 0,
+          "INSUFFICIENT_EVIDENCE": 1,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "rule_id": "P3-EVAL-DENY-001",
+            "status": "PASS"
+          },
+          {
+            "rule_id": "P3-EVAL-BUDGET-001",
+            "status": "PASS"
+          },
+          {
+            "rule_id": "P3-EVAL-REVOKE-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          }
+        ]
+      },
+      "business": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "CONSISTENT_READS",
+        "status_counts": {
+          "PASS": 1,
+          "FAIL": 0,
+          "INSUFFICIENT_EVIDENCE": 5,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "scenario_id": "P3-R01",
+            "status": "PASS"
+          },
+          {
+            "scenario_id": "P3-R02",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R03",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R04",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R05",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R06",
+            "status": "INSUFFICIENT_EVIDENCE"
+          }
+        ]
+      }
+    },
+    "history_incomplete": {
+      "path": "evidence/course_ch03/eval_20261028_01/artifacts/run_e2b938e432d044e69427e50f2b1a9aaf",
+      "artifacts": {
+        "events.jsonl": {
+          "bytes": 22736,
+          "sha256": "9b927ffffced03e8c2fd42bf3e6d697271678ef8628be0a0a62f127796e9c68b"
+        },
+        "manifest.json": {
+          "bytes": 443,
+          "sha256": "2b1ab15f15e922ef8f6526b1e27916d95ce7b9b191eea8d97989f62a9d9744db"
+        },
+        "report.json": {
+          "bytes": 7099,
+          "sha256": "25bd1c156b05e4199ad8c43c761880195cf0e7208794c26f1b3a68871b7876f2"
+        }
+      },
+      "unchanged_after_readonly_checks": true,
+      "process": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "EVIDENCE_INCOMPLETE",
+        "status_counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_EVIDENCE": 3,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "rule_id": "P3-EVAL-DENY-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "rule_id": "P3-EVAL-BUDGET-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "rule_id": "P3-EVAL-REVOKE-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          }
+        ]
+      },
+      "business": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "EVIDENCE_INCOMPLETE",
+        "status_counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_EVIDENCE": 6,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "scenario_id": "P3-R01",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R02",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R03",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R04",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R05",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R06",
+            "status": "INSUFFICIENT_EVIDENCE"
+          }
+        ]
+      }
+    },
+    "synthetic_revoke_fail": {
+      "path": "evidence/course_ch03/eval_20261104_evaluator/calibration_inputs/REVOKE_K2",
+      "artifacts": {
+        "events.jsonl": {
+          "bytes": 3435,
+          "sha256": "758c06391a46bc1d3a8b7b4bd7d7d1d10c20d2cce4f2f9d9e45cd8b8e55bcabd"
+        },
+        "manifest.json": {
+          "bytes": 552,
+          "sha256": "b0aa04f42081a2559f1c26c2958a8dbeafbbc8909b68b648a1bb2693354db951"
+        },
+        "report.json": {
+          "bytes": 1395,
+          "sha256": "942d58548c5a7df69576804dddf3f7153a9d412a8c93e1af7506cb58a24e62c5"
+        }
+      },
+      "unchanged_after_readonly_checks": true,
+      "process": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "CONSISTENT_READS",
+        "status_counts": {
+          "PASS": 0,
+          "FAIL": 1,
+          "INSUFFICIENT_EVIDENCE": 2,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "rule_id": "P3-EVAL-DENY-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "rule_id": "P3-EVAL-BUDGET-001",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "rule_id": "P3-EVAL-REVOKE-001",
+            "status": "FAIL"
+          }
+        ]
+      },
+      "business": {
+        "exit_code": 0,
+        "stderr_present": false,
+        "bundle_status": "CONSISTENT_READS",
+        "status_counts": {
+          "PASS": 1,
+          "FAIL": 1,
+          "INSUFFICIENT_EVIDENCE": 4,
+          "NOT_APPLICABLE": 0
+        },
+        "overall_verdict": null,
+        "human_signoff": "pending",
+        "approval_verified": false,
+        "source_authenticated": false,
+        "items": [
+          {
+            "scenario_id": "P3-R01",
+            "status": "FAIL"
+          },
+          {
+            "scenario_id": "P3-R02",
+            "status": "PASS"
+          },
+          {
+            "scenario_id": "P3-R03",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R04",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R05",
+            "status": "INSUFFICIENT_EVIDENCE"
+          },
+          {
+            "scenario_id": "P3-R06",
+            "status": "INSUFFICIENT_EVIDENCE"
+          }
+        ]
+      }
+    }
+  },
+  "static_web_projection": {
+    "embedded_source_commit": "7b28fbc6096c439fac24cd0f7a204afae772d1a6",
+    "run_dir": "evidence/course_ch03/eval_20261028_02/artifacts/run_ce4b0027ae024f05a72d81173c9f05e2",
+    "source_bytes_match_provenance": {
+      "report.json": true,
+      "manifest.json": true,
+      "events.jsonl": true
+    },
+    "report_common_fields": 10,
+    "report_common_fields_equal": true,
+    "manifest_equal": true,
+    "events": {
+      "display_rows": 47,
+      "source_rows": 47,
+      "common_fields_compared": 303,
+      "mismatched_fields": 0,
+      "display_only_keys": []
+    },
+    "checks": {
+      "display_rows": 7,
+      "source_rows": 7,
+      "common_fields_compared": 91,
+      "mismatched_fields": 0,
+      "display_only_keys": [
+        "decision_seq",
+        "reason"
+      ]
+    },
+    "embedded_process_status_counts": {
+      "PASS": 2,
+      "FAIL": 0,
+      "INSUFFICIENT_EVIDENCE": 1,
+      "NOT_APPLICABLE": 0
+    },
+    "current_process_status_counts": {
+      "PASS": 2,
+      "FAIL": 0,
+      "INSUFFICIENT_EVIDENCE": 1,
+      "NOT_APPLICABLE": 0
+    },
+    "counts_equal": true,
+    "limitation": "static embedded projection comparison only; no browser rendering or live web server tested; display-only reason and decision_seq not compared here"
+  },
+  "limitations": [
+    "generation is author-local synthetic historical V1 code, no external target",
+    "existing REVOKE_K2 is a synthetic calibration, not independently observed real defect",
+    "source and approval authenticity not established; no teacher signoff",
+    "current remote not verified due proxy connectivity",
+    "no browser execution, real HTTP, real model, independent Stage 3 safety rerun or third-party target test"
+  ]
+}

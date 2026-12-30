@@ -9,6 +9,8 @@
 
 整改前提交为 `eba1e1b7fe584331573aa3348c3b3fa9e89cebd1`。当前工程规格仍为 V1.0-RC2，受限交付包括 V1 离线模拟与只读评价、独立阶段 2 契约驱动离线入口、独立阶段 3 自有本机回环教学 CLI 与 Web 已有证据复核。2026-12-28 集成代码树包含已通过 2026-12-27 B 静态设计复核的 A 原型；不生成真实审批或实施执行。阶段 3 独立安全实跑复验 NOT_REPERFORMED；Web 真实执行未接入（C 为 BLOCKED_NOT_IMPLEMENTED）。原真实目标 HTTP 的 14 项验收仍为 `PENDING_AUTHORIZATION`，见[状态清单](../eval/P3_http_integration_status.json)。C-3D 独立未派发证明仍为 `UNAVAILABLE`。旧测试数量按记录的阶段和版本阅读。
 
+- **2026-12-30 答辩整改候选**：[老师意见—证据—缺口矩阵](../review/P3_teacher_feedback_independent_validation_20261230.md)、[教师/独立评阅者复跑指南](P3_teacher_reproduction_guide.md)、[双向对抗组发现矩阵](../review/P3_bidirectional_findings_matrix_20261230.md)、[独立被测对象桌面评估](P3_independent_target_feasibility_20261230.md)、[Gitea 准入准备与兼容性缺口](P3_gitea_admission_readiness_20261230.md)、[当日实际离线与原件复核记录](../review/independent_validation_20261230/validation_record.json)。不改变既有真实测试、独立复验和教师签署的未完成状态。
+
 ## 按任务查找
 
 首次阅读建议：项目总体说明 → 开发规则 → 本页选择任务 → 相关需求与设计 → 实现／验证 → 证据及限制。
