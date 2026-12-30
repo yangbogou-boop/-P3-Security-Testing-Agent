@@ -45,6 +45,8 @@
 - [独立评价手册](P3_minimal_evaluator.md)说明 [evaluator.py](../src/security_core/evaluator.py)的 DENY、BUDGET、REVOKE 规则与校准。[参考自评手册](P3_self_assessment.md)说明冻结的 `P3-SELF-ASSESSMENT-001 v0.1` 与人工条件（仅作教学参考，不承担正式发布或独立评价职责）。
 - [伙伴复现指南](../review/P3_peer_reproduction_guide.md)按版本定位输入与证据。伙伴执行需独立记录。
 
+- [OpenAPI 契约清点（只读桌面评估）](P3_contract_inventory_readonly.md)：独立、有限的本地规范聚合统计和差距提示，不生成授权、请求或执行结论。
+
 ## 验收与追踪（Evaluation）
 
 | 验证目标 | 规范与评价 | 实现和测试 | 记录 |
