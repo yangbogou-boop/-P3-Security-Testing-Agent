@@ -8,6 +8,8 @@
 
 2026-12-30 答辩反馈整改候选：[教师独立复跑指南](docs/P3_teacher_reproduction_guide.md)、[老师意见与证据缺口](review/P3_teacher_feedback_independent_validation_20261230.md)、[双向对抗组发现矩阵](review/P3_bidirectional_findings_matrix_20261230.md)、[独立对象可行性评估](docs/P3_independent_target_feasibility_20261230.md)、[Gitea 准入准备](docs/P3_gitea_admission_readiness_20261230.md)。仅作者侧离线运行与只读核验、桌面评估，不代表新真实第三方测试或独立验收。
 
+2026-12-31 候选补充：[真实软件接入准备与证据归档](docs/P3_gitea_local_runtime_evidence_20261231.md)与[三份官方契约静态验收](docs/P3_independent_contract_static_acceptance_20261230.md)。Gitea 29.0.0 普通本地初始化已实际观察；原始运行工件未交付入仓，不是 P3 对真实系统执行安全测试。独立授权、真值、隔离及正式验收仍未完成。
+
 新增[契约驱动离线验证（阶段 2）](docs/P3_contract_driven_stage2.md)，使用受限 OpenAPI、独立 oracle、声明式合成夹具和显式选择的批准范围；新旧入口分离，仍为无网模拟，不表示真实系统验收。
 另有显式实验入口：[自有环回教学 HTTP 验证（阶段 3）](docs/P3_contract_live_lab_stage3.md)。由 Controller 对自有本机服务执行受限真实 GET，并绑定独立 oracle 和实际服务端见证；不接受外部目标，不代表教师授权或公网安全认证。旧离线主线不改变。
 

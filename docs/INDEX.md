@@ -11,6 +11,8 @@
 
 - **2026-12-30 答辩整改候选**：[老师意见—证据—缺口矩阵](../review/P3_teacher_feedback_independent_validation_20261230.md)、[教师/独立评阅者复跑指南](P3_teacher_reproduction_guide.md)、[双向对抗组发现矩阵](../review/P3_bidirectional_findings_matrix_20261230.md)、[独立被测对象桌面评估](P3_independent_target_feasibility_20261230.md)、[Gitea 准入准备与兼容性缺口](P3_gitea_admission_readiness_20261230.md)、[当日实际离线与原件复核记录](../review/independent_validation_20261230/validation_record.json)。不改变既有真实测试、独立复验和教师签署的未完成状态。
 
+- **2026-12-31 候选证据补充**：[真实软件接入准备与证据归档](P3_gitea_local_runtime_evidence_20261231.md)、[三份官方契约静态验收](P3_independent_contract_static_acceptance_20261230.md)、[原 Gitea 发布网站契约阻塞记录](P3_gitea_contract_static_acceptance_20261230.md)。官方软件普通本地运行已观察，不代表 P3 真实安全测试或独立安全复验；原始运行工件尚未交付入仓。
+
 ## 按任务查找
 
 首次阅读建议：项目总体说明 → 开发规则 → 本页选择任务 → 相关需求与设计 → 实现／验证 → 证据及限制。
