@@ -12,3 +12,6 @@
 
 # Preserve the exact author-side offline validation archive and hash record.
 /review/independent_validation_20261230/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve exact bytes of the explicitly synthetic review calibration materials.
+/examples/independent_review_calibration/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

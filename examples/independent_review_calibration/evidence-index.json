@@ -1,0 +1,21 @@
+{
+  "schema_version": "p3-external-review-index-v1",
+  "review_id": "calibration-001",
+  "subject": {
+    "subject_ref": "sample-document",
+    "subject_version": "1.0",
+    "scope_sha256": "f47b1d2b22688a77716d792f68c0701ee94733178b5bdd5be3bb58776b01b9a8"
+  },
+  "rubric_sha256": "671e2b6dc1c7a80cfbb39071366363ae3d577e2e8edea82d9f95a0f7a5c9fe26",
+  "custodian_ref": "synthetic-custodian",
+  "source_kind": "SYNTHETIC_CALIBRATION",
+  "registered_at_utc": "2026-01-01T00:00:02Z",
+  "artifacts": [
+    {
+      "artifact_id": "record-1",
+      "producer_ref": "synthetic-producer",
+      "bytes": 578,
+      "sha256": "919625188c18e36aa438a80ddc6e5b3729f50f0102906889559f85ba1c24a9cd"
+    }
+  ]
+}

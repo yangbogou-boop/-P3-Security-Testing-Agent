@@ -1,0 +1,18 @@
+{
+  "schema_version": "p3-external-review-observation-v1",
+  "review_id": "calibration-001",
+  "subject": {
+    "subject_ref": "sample-document",
+    "subject_version": "1.0",
+    "scope_sha256": "f47b1d2b22688a77716d792f68c0701ee94733178b5bdd5be3bb58776b01b9a8"
+  },
+  "rubric_sha256": "671e2b6dc1c7a80cfbb39071366363ae3d577e2e8edea82d9f95a0f7a5c9fe26",
+  "artifact_id": "record-1",
+  "producer_ref": "synthetic-producer",
+  "source_kind": "SYNTHETIC_CALIBRATION",
+  "observed_at_utc": "2026-01-01T00:00:01Z",
+  "facts": {
+    "page_count": 12,
+    "has_appendix": false
+  }
+}

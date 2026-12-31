@@ -13,6 +13,10 @@
 
 - **2026-12-31 候选证据补充**：[真实软件接入准备与证据归档](P3_gitea_local_runtime_evidence_20261231.md)、[三份官方契约静态验收](P3_independent_contract_static_acceptance_20261230.md)、[原 Gitea 发布网站契约阻塞记录](P3_gitea_contract_static_acceptance_20261230.md)。官方软件普通本地运行已观察，不代表 P3 真实安全测试或独立安全复验；原始运行工件尚未交付入仓。[本人授权事实补记](P3_gitea_local_runtime_evidence_20261231.md#本人授权事实补记)仅登记有限时段的本人确认，不改变正式验收状态。
 
+- [真实第三方安全试验尚未开展的原因说明（2026-12-31）](P3_real_test_blocker_20261231.md)：教师复核入口，集中说明已完成工作、尚未开展的原因及后续可独立检查的准入条件；不改变正式验收状态。
+
+- [答辩后双向对抗组证据再评价（2026-12-31）](../review/P3_peer_reassessment_20261231.md)：P3→P1 与 P1→P3 两方向原件回读、摘要核验及限定历史评价；列明已有反证、证据不足及待关闭问题，未重新实跑，不公开受控原件。
+
 ## 按任务查找
 
 首次阅读建议：项目总体说明 → 开发规则 → 本页选择任务 → 相关需求与设计 → 实现／验证 → 证据及限制。
@@ -45,6 +49,7 @@
 - [AGENTS.md](../AGENTS.md)是当前开发规则，含安全约束、模块定位及验证命令。[Project Harness 草案](P3_project_harness.md)解释开发 Agent 与产品权限分工，其中“未发现 AGENTS.md”及 278 项测试属于 2026-10-28 快照。
 - [离线交付手册](P3_offline_delivery.md)提供正式离线主线（V1 `delivery offline`，默认 Fixed、无 LLM）及研究/校验子命令参数、退出码、证据、重置与恢复，入口为 [delivery.py](../src/security_core/delivery.py)。环境为 Python 3.9+ 与标准库。旧 `python -m security_core` 为历史兼容入口，`src/main.py` 及配套目录已退出正式入口（历史原件只读保留）；[旧 V2 审核运行时说明](P3_reviewed_runtime_v2.md)暂缓正式替代 V1，仅作兼容读取与库级隔离验证；[新阶段 2](P3_contract_driven_stage2.md)与[阶段 3](P3_contract_live_lab_stage3.md)各有独立显式入口。
 - [独立评价手册](P3_minimal_evaluator.md)说明 [evaluator.py](../src/security_core/evaluator.py)的 DENY、BUDGET、REVOKE 规则与校准。[参考自评手册](P3_self_assessment.md)说明冻结的 `P3-SELF-ASSESSMENT-001 v0.1` 与人工条件（仅作教学参考，不承担正式发布或独立评价职责）。
+- [外部独立评阅资料的只读核验与复核](P3_independent_review_materials.md)：单独钉住规则、索引与观察原件，核对材料身份及有限标量比较；仅合成校准，不认证外部身份、不生成真实执行或正式通过结论。
 - [伙伴复现指南](../review/P3_peer_reproduction_guide.md)按版本定位输入与证据。伙伴执行需独立记录。
 
 - [OpenAPI 契约清点（只读桌面评估）](P3_contract_inventory_readonly.md)：独立、有限的本地规范聚合统计和差距提示，不生成授权、请求或执行结论。

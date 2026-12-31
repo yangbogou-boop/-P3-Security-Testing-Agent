@@ -11,8 +11,12 @@
 - **真实第三方软件：** 独立维护的官方 Gitea 29.0.0 已在既有教学虚拟机内完成普通本地安装、初始化与登录；观察到实际界面和本地运行日志，原始运行工件未交付入仓。[软件来源、运行观察与剩余验收条件](docs/P3_gitea_local_runtime_evidence_20261231.md)
 - **真实契约静态分析：** 已完成 Gitea 固定官方源树、Kubernetes apps/v1、Nextcloud Files 三份规范原件的本地只读清点，并复核原件和输出摘要；仅证明静态结构清点，不代表完整规范合规、真实请求或漏洞检测。[静态验收记录与原件边界](docs/P3_independent_contract_static_acceptance_20261230.md)。
 - **证据与独立评价：** [老师意见—证据—缺口矩阵](review/P3_teacher_feedback_independent_validation_20261230.md)、[教师／独立评阅者复跑指南](docs/P3_teacher_reproduction_guide.md)、[双向对抗组发现矩阵](review/P3_bidirectional_findings_matrix_20261230.md)、[独立对象评估](docs/P3_independent_target_feasibility_20261230.md)、[Gitea 准入准备](docs/P3_gitea_admission_readiness_20261230.md)均已归档，完整导航见[文档索引](docs/INDEX.md)。
+- **外部独立评阅资料复核：** [只读资料核验与比较](docs/P3_independent_review_materials.md)新增离线核心 CLI，绑定外部给定的规则、证据索引摘要及显式观察记录，分别显示标量相符、不符、不可比较。只有合成校准单测与示例运行，不是真实第三方安全实测或独立评阅者已签署的结果；身份、总体评价与人工签认未完成，不接入真实执行。
+- **双向对抗组原件再评价：** [2026-12-31 证据再评价](review/P3_peer_reassessment_20261231.md)区分 P3→P1 和 P1→P3，回读受控历史原件、重算摘要与固定 Git 对象的静态核对。保留已有负面结果、证据不足与未关闭事项，不把历史复现写成本轮重新执行或对方当前正式版本验收；报告仅公开去敏摘要，原件不随仓库发布。
 
-**尚未完成真实安全试验：** 已观察到的普通登录、主页 HTTP 200、官方发行物签名核验、既有离线 CI 及[有时限的本人范围确认](docs/P3_gitea_local_runtime_evidence_20261231.md#本人授权事实补记)均不能替代独立试验准入或安全检测结果。[实际目标 HTTP 的 14 项验收](eval/P3_http_integration_status.json)仍为 `PENDING_AUTHORIZATION`；独立真值、隔离与正式执行能力、原始证据及独立／教师签认未落实；独立安全复验 `NOT_REPERFORMED`、阶段 3 网页真实执行 `BLOCKED_NOT_IMPLEMENTED`。
+**尚未开展真实第三方安全试验（P3 针对 Gitea 等第三方真实对象实际安全试验 0 次；自有本机回环教学实验另计）：** 已观察到的普通登录、主页 HTTP 200、官方发行物签名核验、既有离线 CI 及[有时限的本人范围确认](docs/P3_gitea_local_runtime_evidence_20261231.md#本人授权事实补记)均不能替代独立试验准入或安全检测结果。[实际目标 HTTP 的 14 项验收](eval/P3_http_integration_status.json)仍为 `PENDING_AUTHORIZATION`；独立真值、隔离与正式执行能力、原始证据及独立／教师签认未落实；独立安全复验 `NOT_REPERFORMED`、阶段 3 网页真实执行 `BLOCKED_NOT_IMPLEMENTED`。
+
+教师复核入口：[真实第三方安全试验尚未开展的原因说明（2026-12-31）](docs/P3_real_test_blocker_20261231.md)，区分已完成的普通运行、静态清点、离线资料核验与仍未满足的正式试验条件。
 
 新增[契约驱动离线验证（阶段 2）](docs/P3_contract_driven_stage2.md)，使用受限 OpenAPI、独立 oracle、声明式合成夹具和显式选择的批准范围；新旧入口分离，仍为无网模拟，不表示真实系统验收。
 另有显式实验入口：[自有环回教学 HTTP 验证（阶段 3）](docs/P3_contract_live_lab_stage3.md)。由 Controller 对自有本机服务执行受限真实 GET，并绑定独立 oracle 和实际服务端见证；不接受外部目标，不代表教师授权或公网安全认证。旧离线主线不改变。
